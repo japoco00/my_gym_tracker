@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.room.withTransaction
 import com.jacopo.mygymtracker.data.backup.BackupFile
+import com.jacopo.mygymtracker.data.backup.strongCsvToWorkouts
 import com.jacopo.mygymtracker.data.backup.workoutsToCsv
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.local.dao.BodyWeightDao
@@ -13,6 +14,7 @@ import com.jacopo.mygymtracker.data.local.dao.WorkoutDao
 import com.jacopo.mygymtracker.data.mapper.toBackup
 import com.jacopo.mygymtracker.data.mapper.toDomain
 import com.jacopo.mygymtracker.data.mapper.toEntity
+import com.jacopo.mygymtracker.domain.model.WeightUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -25,6 +27,7 @@ enum class ImportResult { IMPORTED, INVALID_FILE, WORKOUT_IN_PROGRESS }
 /**
  * Saves settings, catalog, routines, finished workouts and body weights to a JSON [BackupFile], and restores one.
  * Restoring replaces everything; a workout in progress blocks it, since the backup can't hold one.
+ * Workouts exported from the Strong app are added to the history instead, see [importStrongCsv].
  */
 class BackupRepository(
     private val database: AppDatabase,
@@ -55,12 +58,18 @@ class BackupRepository(
 
     /** Restores the backup at [uri], a document the user picked; see [importJson]. */
     suspend fun importFrom(uri: Uri): ImportResult = withContext(Dispatchers.IO) {
-        val text = try {
-            contentResolver.openInputStream(uri)?.reader()?.use { it.readText() }
-        } catch (e: IOException) {
-            null
-        }
-        text?.let { importJson(it) } ?: ImportResult.INVALID_FILE
+        read(uri)?.let { importJson(it) } ?: ImportResult.INVALID_FILE
+    }
+
+    /** Adds the workouts in the Strong export at [uri], a document the user picked; see [importStrongCsv]. */
+    suspend fun importStrongCsvFrom(uri: Uri, unit: WeightUnit): ImportResult = withContext(Dispatchers.IO) {
+        read(uri)?.let { importStrongCsv(it, unit, ZoneId.systemDefault()) } ?: ImportResult.INVALID_FILE
+    }
+
+    private fun read(uri: Uri): String? = try {
+        contentResolver.openInputStream(uri)?.reader()?.use { it.readText() }
+    } catch (e: IOException) {
+        null
     }
 
     suspend fun exportJson(): String {
@@ -114,6 +123,24 @@ class BackupRepository(
         }
         if (!imported) return ImportResult.WORKOUT_IN_PROGRESS
         settingsRepository.replaceAll(backup.settings.toDomain())
+        return ImportResult.IMPORTED
+    }
+
+    /**
+     * Adds the workouts in [text], a Strong CSV export (see [strongCsvToWorkouts]), to the history; nothing else
+     * changes. Workouts whose start time is already there are skipped, so importing the same file twice adds nothing.
+     * Exercises are matched to the catalog by name, and missing ones are added to it.
+     */
+    suspend fun importStrongCsv(text: String, unit: WeightUnit, zone: ZoneId): ImportResult {
+        val workouts = strongCsvToWorkouts(text, unit, zone)?.takeIf { it.isNotEmpty() }
+            ?: return ImportResult.INVALID_FILE
+        database.withTransaction {
+            val existing = workoutDao.getStartTimes().toSet()
+            workouts.filter { it.startedAt.toEpochMilli() !in existing }.forEach { workout ->
+                val sessionId = workoutDao.insertSession(workout.toEntity()).toInt()
+                workoutDao.writeExercises(sessionId, workout.exercises, exerciseDao)
+            }
+        }
         return ImportResult.IMPORTED
     }
 

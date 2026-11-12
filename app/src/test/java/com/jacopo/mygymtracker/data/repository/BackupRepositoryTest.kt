@@ -8,6 +8,7 @@ import com.jacopo.mygymtracker.data.backup.BackupFile
 import com.jacopo.mygymtracker.data.createTestDatabase
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.local.entity.BodyWeightEntity
+import com.jacopo.mygymtracker.data.mapper.toDomain
 import com.jacopo.mygymtracker.data.newExercise
 import com.jacopo.mygymtracker.data.routineOf
 import com.jacopo.mygymtracker.data.withAllSetsCompleted
@@ -31,6 +32,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
+import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class BackupRepositoryTest {
@@ -119,6 +121,21 @@ class BackupRepositoryTest {
         assertEquals(ImportResult.WORKOUT_IN_PROGRESS, app.backup.importJson(exported))
 
         assertEquals("Push", app.workouts.observeActiveWorkout().first()?.routineName)
+    }
+
+    @Test
+    fun strongImport_addsNewWorkoutsOnce_andMatchesTheCatalogByName() = runTest {
+        app.fill()
+        val csv = "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Seconds\n" +
+            "2024-05-01 18:30:00,Legs,1h,SQUAT,1,100,5,0\n" +
+            "2024-05-01 18:30:00,Legs,1h,Lunge,1,20,10,0\n"
+
+        repeat(2) { assertEquals(ImportResult.IMPORTED, app.backup.importStrongCsv(csv, WeightUnit.KG, ZoneOffset.UTC)) }
+
+        val workouts = app.database.workoutDao().getFinishedWithExercises().map { it.toDomain() }
+        assertEquals(listOf("Push", "Legs"), workouts.map { it.routineName })
+        assertEquals(listOf("Squat", "Lunge"), workouts.last().exercises.map { it.exercise.name })
+        assertEquals(listOf("Lunge", "Plank", "Squat"), app.database.exerciseDao().getAll().map { it.name })
     }
 
     /** One app's worth of storage: a fresh database and settings. */

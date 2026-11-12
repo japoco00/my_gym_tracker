@@ -91,6 +91,7 @@ com.jacopo.mygymtracker
 - The `@Serializable` DTOs in `data/backup/` are the file format, mapped in `data/mapper/BackupMappers.kt`. Exercises are referenced by name, routines by a file-local id.
 - When you add a persisted field (entity column or setting), add it to the DTOs too, or backups silently drop it, and fill it in `BackupRepositoryTest.fill()` so the round-trip test covers it. When the DTOs change, bump `BackupFile.CURRENT_FORMAT_VERSION` and give new fields a default so older files still import.
 - The JSON is written with `encodeDefaults = true`: every value is in the file, so changing a default later never changes what a restore brings back.
+- Strong CSV import (`data/backup/StrongCsv.kt`) is a merge, not a restore: it only adds finished workouts, skipping any whose start time already exists, and links exercises by name through `resolveCatalogId`, creating missing ones. Columns are found by header name, because Strong's layout differs between versions and platforms.
 
 ---
 

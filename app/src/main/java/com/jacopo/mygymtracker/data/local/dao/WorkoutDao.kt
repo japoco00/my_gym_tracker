@@ -33,6 +33,9 @@ interface WorkoutDao {
     @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions WHERE finishedAtEpochMs IS NULL)")
     suspend fun hasActive(): Boolean
 
+    @Query("SELECT startedAtEpochMs FROM workout_sessions")
+    suspend fun getStartTimes(): List<Long>
+
     @Insert
     suspend fun insertWorkoutExercise(workoutExercise: WorkoutExerciseEntity): Long
 
