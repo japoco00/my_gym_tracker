@@ -74,6 +74,17 @@ class SettingsViewModel(
         _backupMessage.value = null
     }
 
+    /** Adds the workouts in the Strong export at [uri]; weights are in [unit] unless the file names its own. */
+    fun importStrong(uri: Uri, unit: WeightUnit) {
+        viewModelScope.launch {
+            _backupMessage.value = if (backupRepository.importStrongCsvFrom(uri, unit) == ImportResult.IMPORTED) {
+                R.string.strong_imported
+            } else {
+                R.string.strong_invalid_file
+            }
+        }
+    }
+
     fun setName(name: String) {
         viewModelScope.launch { settingsRepository.setName(name) }
     }

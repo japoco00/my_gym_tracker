@@ -89,12 +89,14 @@ fun SettingsScreen(
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onExportCsv: () -> Unit,
+    onImportStrong: (WeightUnit) -> Unit,
     onBackupMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmImport by rememberSaveable { mutableStateOf(false) }
+    var strongUnit by rememberSaveable { mutableStateOf<WeightUnit?>(null) }
     var editName by rememberSaveable { mutableStateOf(false) }
     BackupMessageSnackbar(message = backupMessage, snackbarHostState = snackbarHostState, onShown = onBackupMessageShown)
     if (confirmImport) {
@@ -104,6 +106,17 @@ fun SettingsScreen(
                 onImportBackup()
             },
             onDismiss = { confirmImport = false },
+        )
+    }
+    strongUnit?.let { unit ->
+        StrongImportDialog(
+            unit = unit,
+            onUnitChange = { strongUnit = it },
+            onConfirm = {
+                strongUnit = null
+                onImportStrong(unit)
+            },
+            onDismiss = { strongUnit = null },
         )
     }
     if (editName && settings != null) {
@@ -246,24 +259,31 @@ fun SettingsScreen(
             SectionLabel(text = stringResource(R.string.settings_backup), modifier = Modifier.padding(top = 16.dp))
             SegmentedListItem(
                 onClick = onExportBackup,
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
                 supportingContent = { Text(text = stringResource(R.string.settings_backup_export_description)) },
             ) {
                 Text(text = stringResource(R.string.settings_backup_export))
             }
             SegmentedListItem(
                 onClick = { confirmImport = true },
-                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
                 supportingContent = { Text(text = stringResource(R.string.settings_backup_import_description)) },
             ) {
                 Text(text = stringResource(R.string.settings_backup_import))
             }
             SegmentedListItem(
                 onClick = onExportCsv,
-                shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+                shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
                 supportingContent = { Text(text = stringResource(R.string.settings_csv_export_description)) },
             ) {
                 Text(text = stringResource(R.string.settings_csv_export))
+            }
+            SegmentedListItem(
+                onClick = { strongUnit = settings.weightUnit },
+                shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+                supportingContent = { Text(text = stringResource(R.string.settings_strong_import_description)) },
+            ) {
+                Text(text = stringResource(R.string.settings_strong_import))
             }
         }
     }
@@ -307,6 +327,35 @@ private fun ConfirmImportDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         text = { Text(text = stringResource(R.string.backup_import_confirm_message)) },
         confirmButton = {
             TextButton(onClick = onConfirm) { Text(text = stringResource(R.string.backup_import_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+/**
+ * Older Strong exports don't say which unit their weights are in, so it's asked before the file picker opens;
+ * files that name it in their header use that instead.
+ */
+@Composable
+private fun StrongImportDialog(
+    unit: WeightUnit,
+    onUnitChange: (WeightUnit) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.settings_strong_import)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(text = stringResource(R.string.strong_import_message))
+                ConnectedToggles(options = WeightUnit.entries, selected = unit, onSelect = onUnitChange, label = { it.label() })
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(text = stringResource(R.string.strong_import_confirm)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.action_cancel)) }
@@ -458,6 +507,7 @@ private fun SettingsScreenPreview() {
             onExportBackup = {},
             onImportBackup = {},
             onExportCsv = {},
+            onImportStrong = {},
             onBackupMessageShown = {},
         )
     }

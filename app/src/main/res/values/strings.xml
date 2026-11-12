@@ -395,6 +395,12 @@
     <string name="settings_csv_export_description">Save your finished workouts as a spreadsheet, one row per set. It can\'t be imported back.</string>
     <string name="csv_exported">Workouts exported</string>
     <string name="csv_export_failed">Couldn\'t export the workouts</string>
+    <string name="settings_strong_import">Import from Strong</string>
+    <string name="settings_strong_import_description">Add the workouts from a Strong CSV export to your history.</string>
+    <string name="strong_import_message">Choose the unit you used in Strong. Workouts already in your history are skipped, and missing exercises are added.</string>
+    <string name="strong_import_confirm">Choose file</string>
+    <string name="strong_imported">Strong workouts imported</string>
+    <string name="strong_invalid_file">Not a Strong CSV export</string>
 
     <!-- Home screen widgets -->
     <string name="widget_up_next">Up next</string>
