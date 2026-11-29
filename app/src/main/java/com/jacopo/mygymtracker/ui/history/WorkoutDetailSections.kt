@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -26,7 +25,9 @@ import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.PrTag
+import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetMarker
 import com.jacopo.mygymtracker.ui.components.SetRow
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
@@ -63,13 +64,12 @@ fun LoggedExerciseSection(
 /** One exercise of a finished workout being edited: tap a set to edit it, swipe it to delete it. */
 @Composable
 fun EditableExerciseSection(
-    exercise: EditableExerciseUiState,
+    exercise: ExerciseUiState,
     weightUnit: WeightUnit,
-    onAddSet: () -> Unit,
-    onOpenSet: (setKey: String) -> Unit,
-    onDeleteSet: (setKey: String) -> Unit,
+    onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val exerciseKey = exercise.key
     Column(
         modifier = modifier
             .padding(top = 20.dp, bottom = 4.dp)
@@ -79,16 +79,16 @@ fun EditableExerciseSection(
         val numbers = exercise.sets.map { it.type }.normalSetNumbers()
         exercise.sets.forEachIndexed { index, set ->
             key(set.key) {
-                SwipeToDeleteContainer(onDelete = { onDeleteSet(set.key) }) {
+                SwipeToDeleteContainer(onDelete = { onEditSet(SetEdit.Delete(exerciseKey, set.key)) }) {
                     SetRow(
                         value = formatSet(exercise.exercise.trackingType, weightUnit, set.reps, set.weightKg, set.durationSeconds, set.rpe),
                         leading = { SetMarker(label = setMarker(numbers[index], set.type)) },
-                        onClick = { onOpenSet(set.key) },
+                        onClick = { onEditSet(SetEdit.Open(exerciseKey, set.key)) },
                     )
                 }
             }
         }
-        AddSetButton(onClick = onAddSet, modifier = Modifier.padding(start = 52.dp))
+        AddSetButton(onClick = { onEditSet(SetEdit.Add(exerciseKey)) }, modifier = Modifier.padding(start = 52.dp))
     }
 }
 

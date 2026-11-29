@@ -56,16 +56,15 @@ import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
-import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
-import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.AddExercisesSheet
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.Pill
+import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetEditorSheet
 import com.jacopo.mygymtracker.ui.components.ShapeBadge
 import com.jacopo.mygymtracker.ui.format.formatDate
@@ -103,15 +102,8 @@ fun WorkoutDetailScreen(
     onOpenAddExercises: () -> Unit,
     onDismissAddExercises: () -> Unit,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
-    onAddSet: (exerciseKey: String) -> Unit,
-    onOpenSetEditor: (exerciseKey: String, setKey: String) -> Unit,
+    onEditSet: (SetEdit) -> Unit,
     onCloseSetEditor: () -> Unit,
-    onDeleteSet: (exerciseKey: String, setKey: String) -> Unit,
-    onRepsChange: (exerciseKey: String, setKey: String, Int) -> Unit,
-    onWeightChange: (exerciseKey: String, setKey: String, Double) -> Unit,
-    onDurationChange: (exerciseKey: String, setKey: String, seconds: Int) -> Unit,
-    onTypeChange: (exerciseKey: String, setKey: String, type: SetType) -> Unit,
-    onRpeChange: (exerciseKey: String, setKey: String, rpe: Double?) -> Unit,
     modifier: Modifier = Modifier,
     celebrate: Boolean = false,
 ) {
@@ -178,13 +170,10 @@ fun WorkoutDetailScreen(
                     }
                 }
                 items(items = editedExercises, key = { it.key }) { exercise ->
-                    val exerciseKey = exercise.key
                     EditableExerciseSection(
                         exercise = exercise,
                         weightUnit = uiState.weightUnit,
-                        onAddSet = { onAddSet(exerciseKey) },
-                        onOpenSet = { setKey -> onOpenSetEditor(exerciseKey, setKey) },
-                        onDeleteSet = { setKey -> onDeleteSet(exerciseKey, setKey) },
+                        onEditSet = onEditSet,
                         modifier = Modifier
                             .fillMaxWidth()
                             .animateItem(),
@@ -204,32 +193,15 @@ fun WorkoutDetailScreen(
         }
     }
 
-    uiState.editingSet?.let { editing ->
-        val exercise = uiState.editedExercises?.find { it.key == editing.exerciseKey } ?: return@let
-        val index = exercise.sets.indexOfFirst { it.key == editing.setKey }.takeIf { it >= 0 } ?: return@let
-        val exerciseKey = exercise.key
-        val setKey = editing.setKey
-        val set = exercise.sets[index]
-        SetEditorSheet(
-            exerciseName = exercise.exercise.name,
-            number = exercise.sets.map { it.type }.normalSetNumbers()[index],
-            trackingType = exercise.exercise.trackingType,
-            weightUnit = uiState.weightUnit,
-            reps = set.reps,
-            weightKg = set.weightKg,
-            durationSeconds = set.durationSeconds,
-            type = set.type,
-            onRepsChange = { onRepsChange(exerciseKey, setKey, it) },
-            onWeightChange = { onWeightChange(exerciseKey, setKey, it) },
-            onDurationChange = { onDurationChange(exerciseKey, setKey, it) },
-            onTypeChange = { onTypeChange(exerciseKey, setKey, it) },
-            onDelete = { onDeleteSet(exerciseKey, setKey) },
-            onDismiss = onCloseSetEditor,
-            plates = uiState.plates.takeIf { exercise.exercise.isBarbell },
-            rpe = set.rpe,
-            onRpeChange = { onRpeChange(exerciseKey, setKey, it) },
-        )
-    }
+    SetEditorSheet(
+        exercises = uiState.editedExercises.orEmpty(),
+        editingSet = uiState.editingSet,
+        weightUnit = uiState.weightUnit,
+        plates = uiState.plates,
+        hasRpe = true,
+        onEdit = onEditSet,
+        onDismiss = onCloseSetEditor,
+    )
 
     if (uiState.isAddExercisesSheetOpen) {
         AddExercisesSheet(
@@ -404,15 +376,8 @@ private fun WorkoutDetailScreenPreview() {
             onOpenAddExercises = {},
             onDismissAddExercises = {},
             onConfirmAddExercises = {},
-            onAddSet = {},
-            onOpenSetEditor = { _, _ -> },
+            onEditSet = {},
             onCloseSetEditor = {},
-            onDeleteSet = { _, _ -> },
-            onRepsChange = { _, _, _ -> },
-            onWeightChange = { _, _, _ -> },
-            onDurationChange = { _, _, _ -> },
-            onTypeChange = { _, _, _ -> },
-            onRpeChange = { _, _, _ -> },
         )
     }
 }

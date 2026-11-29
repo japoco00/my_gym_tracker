@@ -19,6 +19,7 @@ import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.PlannedSet
 import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
+import com.jacopo.mygymtracker.ui.components.SetEdit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -59,10 +60,11 @@ class WorkoutDetailViewModelTest {
         val sessionId = finishedWorkout()
         val viewModel = editingViewModel(sessionId)
         val squat = viewModel.uiState.value.editedExercises!!.single()
-        viewModel.updateSetReps(squat.key, squat.sets.first().key, 7)
-        viewModel.updateSetType(squat.key, squat.sets.first().key, SetType.FAILURE)
-        viewModel.updateSetRpe(squat.key, squat.sets.first().key, 9.5)
-        viewModel.removeSet(squat.key, squat.sets.last().key)
+        val firstSet = squat.sets.first().key
+        viewModel.editSet(SetEdit.Reps(squat.key, firstSet, 7))
+        viewModel.editSet(SetEdit.Type(squat.key, firstSet, SetType.FAILURE))
+        viewModel.editSet(SetEdit.Rpe(squat.key, firstSet, 9.5))
+        viewModel.editSet(SetEdit.Delete(squat.key, squat.sets.last().key))
 
         viewModel.saveEdits()
 
@@ -79,7 +81,7 @@ class WorkoutDetailViewModelTest {
         val viewModel = editingViewModel(sessionId)
         val before = viewModel.uiState.value.workout
         val squat = viewModel.uiState.value.editedExercises!!.single()
-        viewModel.updateSetReps(squat.key, squat.sets.first().key, 7)
+        viewModel.editSet(SetEdit.Reps(squat.key, squat.sets.first().key, 7))
 
         viewModel.cancelEditing()
 
@@ -94,7 +96,7 @@ class WorkoutDetailViewModelTest {
         val viewModel = editingViewModel(sessionId)
         val before = viewModel.uiState.value.workout
         val squat = viewModel.uiState.value.editedExercises!!.single()
-        squat.sets.forEach { viewModel.removeSet(squat.key, it.key) }
+        squat.sets.forEach { viewModel.editSet(SetEdit.Delete(squat.key, it.key)) }
 
         viewModel.saveEdits()
 
@@ -111,7 +113,7 @@ class WorkoutDetailViewModelTest {
         assertEquals(listOf(null), viewModel.uiState.value.prSetIndexes)
         val squat = viewModel.uiState.value.editedExercises!!.single()
 
-        viewModel.updateSetWeight(squat.key, squat.sets.last().key, 105.0)
+        viewModel.editSet(SetEdit.Weight(squat.key, squat.sets.last().key, 105.0))
         viewModel.saveEdits()
 
         assertEquals(listOf(1), viewModel.uiState.first { !it.isEditing }.prSetIndexes)

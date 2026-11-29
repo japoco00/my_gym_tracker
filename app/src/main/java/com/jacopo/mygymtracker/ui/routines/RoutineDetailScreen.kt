@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
@@ -39,18 +38,19 @@ import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
-import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.TrackingType
-import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.AddExercisesSheet
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.ExerciseEditorSheet
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.RestEditorSheet
+import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetEditorSheet
+import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.headerTitle
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
@@ -69,17 +69,11 @@ fun RoutineDetailScreen(
     onDismissNewExercise: () -> Unit,
     onConfirmNewExercise: (name: String, Category, TrackingType, isBarbell: Boolean) -> Unit,
     onRemoveExercise: (exerciseKey: String) -> Unit,
-    onAddSet: (exerciseKey: String) -> Unit,
     onOpenRestEditor: (exerciseKey: String) -> Unit,
     onCloseRestEditor: () -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
-    onOpenSetEditor: (exerciseKey: String, setKey: String) -> Unit,
+    onEditSet: (SetEdit) -> Unit,
     onCloseSetEditor: () -> Unit,
-    onDeleteSet: (exerciseKey: String, setKey: String) -> Unit,
-    onRepsChange: (exerciseKey: String, setKey: String, Int) -> Unit,
-    onWeightChange: (exerciseKey: String, setKey: String, Double) -> Unit,
-    onDurationChange: (exerciseKey: String, setKey: String, seconds: Int) -> Unit,
-    onTypeChange: (exerciseKey: String, setKey: String, type: SetType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -115,10 +109,8 @@ fun RoutineDetailScreen(
                     weightUnit = uiState.weightUnit,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
-                    onAddSet = { onAddSet(exerciseKey) },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
-                    onOpenSet = { setKey -> onOpenSetEditor(exerciseKey, setKey) },
-                    onDeleteSet = { setKey -> onDeleteSet(exerciseKey, setKey) },
+                    onEditSet = onEditSet,
                     modifier = Modifier
                         .fillMaxWidth()
                         .animateItem(),
@@ -152,36 +144,20 @@ fun RoutineDetailScreen(
         }
     }
 
-    uiState.editingSet?.let { editing ->
-        val exercise = uiState.exercises.find { it.key == editing.exerciseKey } ?: return@let
-        val index = exercise.sets.indexOfFirst { it.key == editing.setKey }.takeIf { it >= 0 } ?: return@let
-        val exerciseKey = exercise.key
-        val setKey = editing.setKey
-        val set = exercise.sets[index]
-        // No isCompleted: a planned set has nothing to tick, so the main button just closes.
-        SetEditorSheet(
-            exerciseName = exercise.name,
-            number = exercise.sets.map { it.type }.normalSetNumbers()[index],
-            trackingType = exercise.trackingType,
-            weightUnit = uiState.weightUnit,
-            reps = set.reps,
-            weightKg = set.weightKg,
-            durationSeconds = set.durationSeconds,
-            type = set.type,
-            plates = uiState.plates.takeIf { exercise.isBarbell },
-            onRepsChange = { onRepsChange(exerciseKey, setKey, it) },
-            onWeightChange = { onWeightChange(exerciseKey, setKey, it) },
-            onDurationChange = { onDurationChange(exerciseKey, setKey, it) },
-            onTypeChange = { onTypeChange(exerciseKey, setKey, it) },
-            onDelete = { onDeleteSet(exerciseKey, setKey) },
-            onDismiss = onCloseSetEditor,
-        )
-    }
+    // No canComplete or hasRpe: a planned set has nothing to tick or rate, so the main button just closes.
+    SetEditorSheet(
+        exercises = uiState.exercises,
+        editingSet = uiState.editingSet,
+        weightUnit = uiState.weightUnit,
+        plates = uiState.plates,
+        onEdit = onEditSet,
+        onDismiss = onCloseSetEditor,
+    )
 
     uiState.editingRestKey?.let { exerciseKey ->
         val exercise = uiState.exercises.find { it.key == exerciseKey } ?: return@let
         RestEditorSheet(
-            exerciseName = exercise.name,
+            exerciseName = exercise.exercise.name,
             restSeconds = exercise.restSeconds,
             defaultSeconds = uiState.defaultRestSeconds,
             onRestChange = { onRestChange(exerciseKey, it) },
@@ -307,18 +283,18 @@ private fun RoutineDetailScreenPreview() {
                 name = "Push day",
                 isLoading = false,
                 exercises = listOf(
-                    RoutineExerciseUiState(
-                        exerciseId = 1,
-                        name = "Bench Press",
-                        category = Category.CHEST,
-                        sets = List(3) { PlannedSetUiState(reps = 8, weightKg = 80.0) },
+                    ExerciseUiState(
+                        exercise = Exercise(id = 1, name = "Bench Press", category = Category.CHEST),
+                        sets = List(3) { SetUiState(reps = 8, weightKg = 80.0) },
                     ),
-                    RoutineExerciseUiState(
-                        exerciseId = 2,
-                        name = "Plank",
-                        category = Category.CORE,
-                        trackingType = TrackingType.DURATION,
-                        sets = List(2) { PlannedSetUiState(durationSeconds = 60) },
+                    ExerciseUiState(
+                        exercise = Exercise(
+                            id = 2,
+                            name = "Plank",
+                            category = Category.CORE,
+                            trackingType = TrackingType.DURATION,
+                        ),
+                        sets = List(2) { SetUiState(durationSeconds = 60) },
                     ),
                 ),
             ),
@@ -332,17 +308,11 @@ private fun RoutineDetailScreenPreview() {
             onDismissNewExercise = {},
             onConfirmNewExercise = { _, _, _, _ -> },
             onRemoveExercise = {},
-            onAddSet = {},
             onOpenRestEditor = {},
             onCloseRestEditor = {},
             onRestChange = { _, _ -> },
-            onOpenSetEditor = { _, _ -> },
+            onEditSet = {},
             onCloseSetEditor = {},
-            onDeleteSet = { _, _ -> },
-            onRepsChange = { _, _, _ -> },
-            onWeightChange = { _, _, _ -> },
-            onDurationChange = { _, _, _ -> },
-            onTypeChange = { _, _, _ -> },
         )
     }
 }

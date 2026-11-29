@@ -25,6 +25,7 @@ import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.resttimer.RestTimerController
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
 import com.jacopo.mygymtracker.ui.components.EditingSet
+import com.jacopo.mygymtracker.ui.components.SetEdit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -175,8 +176,8 @@ class WorkoutViewModelTest {
         val squat = viewModel.uiState.value.exercises.single()
         val firstSet = squat.sets.first().key
 
-        viewModel.updateSetType(squat.key, firstSet, SetType.WARM_UP)
-        viewModel.updateSetRpe(squat.key, firstSet, 8.5)
+        viewModel.editSet(SetEdit.Type(squat.key, firstSet, SetType.WARM_UP))
+        viewModel.editSet(SetEdit.Rpe(squat.key, firstSet, 8.5))
 
         val saved = awaitActiveSets { it.first().rpe == 8.5 }.first()
         assertEquals(SetType.WARM_UP, saved.type)
@@ -216,7 +217,7 @@ class WorkoutViewModelTest {
         val squat = viewModel.uiState.value.exercises.single()
         val firstSet = squat.sets.first()
 
-        viewModel.openSetEditor(squat.key, firstSet.key)
+        viewModel.editSet(SetEdit.Open(squat.key, firstSet.key))
         assertEquals(EditingSet(squat.key, firstSet.key), viewModel.uiState.value.editingSet)
 
         viewModel.closeSetEditor()
@@ -229,11 +230,11 @@ class WorkoutViewModelTest {
         val squat = viewModel.uiState.value.exercises.single()
         val (firstSet, secondSet) = squat.sets
 
-        viewModel.openSetEditor(squat.key, firstSet.key)
-        viewModel.removeSet(squat.key, secondSet.key)
+        viewModel.editSet(SetEdit.Open(squat.key, firstSet.key))
+        viewModel.editSet(SetEdit.Delete(squat.key, secondSet.key))
         assertEquals(EditingSet(squat.key, firstSet.key), viewModel.uiState.value.editingSet)
 
-        viewModel.removeSet(squat.key, firstSet.key)
+        viewModel.editSet(SetEdit.Delete(squat.key, firstSet.key))
         assertNull(viewModel.uiState.value.editingSet)
     }
 
@@ -242,7 +243,7 @@ class WorkoutViewModelTest {
         val viewModel = loadedViewModel(startWorkout())
         val squat = viewModel.uiState.value.exercises.single()
 
-        viewModel.openSetEditor(squat.key, squat.sets.first().key)
+        viewModel.editSet(SetEdit.Open(squat.key, squat.sets.first().key))
         viewModel.confirmRemoveExercise(squat.key)
 
         assertNull(viewModel.uiState.value.editingSet)
@@ -275,10 +276,10 @@ class WorkoutViewModelTest {
         viewModel.completeFirstSet() // 5 x 100 kg only ties the earlier best
         assertEquals(emptySet<String>(), viewModel.uiState.value.prSetKeys)
 
-        viewModel.updateSetWeight(squat.key, firstSet.key, 105.0)
+        viewModel.editSet(SetEdit.Weight(squat.key, firstSet.key, 105.0))
         assertEquals(setOf(firstSet.key), viewModel.uiState.value.prSetKeys)
 
-        viewModel.setCompleted(squat.key, firstSet.key, completed = false)
+        viewModel.editSet(SetEdit.Completed(squat.key, firstSet.key, completed = false))
         assertEquals(emptySet<String>(), viewModel.uiState.value.prSetKeys)
     }
 
@@ -286,17 +287,17 @@ class WorkoutViewModelTest {
     fun nextSet_followsLastToggledSet_thenWrapsToSkippedOnes() = runTest {
         val viewModel = loadedViewModel(startWorkout())
         val squatKey = viewModel.uiState.value.exercises.single().key
-        viewModel.addSet(squatKey)
+        viewModel.editSet(SetEdit.Add(squatKey))
         val (first, second, third) = viewModel.uiState.value.exercises.single().sets.map { it.key }
         assertEquals(first, viewModel.uiState.value.nextSetKey)
 
-        viewModel.setCompleted(squatKey, second, completed = true) // skips the first
+        viewModel.editSet(SetEdit.Completed(squatKey, second, completed = true)) // skips the first
         assertEquals(third, viewModel.uiState.value.nextSetKey)
 
-        viewModel.setCompleted(squatKey, third, completed = true)
+        viewModel.editSet(SetEdit.Completed(squatKey, third, completed = true))
         assertEquals(first, viewModel.uiState.value.nextSetKey)
 
-        viewModel.setCompleted(squatKey, second, completed = false)
+        viewModel.editSet(SetEdit.Completed(squatKey, second, completed = false))
         assertEquals(second, viewModel.uiState.value.nextSetKey)
     }
 
@@ -306,11 +307,11 @@ class WorkoutViewModelTest {
         val squat = viewModel.uiState.value.exercises.single()
         val (firstSet, secondSet) = squat.sets
 
-        viewModel.setCompleted(squat.key, firstSet.key, completed = true)
+        viewModel.editSet(SetEdit.Completed(squat.key, firstSet.key, completed = true))
         assertEquals(UserSettings.DEFAULT_REST_SECONDS, viewModel.uiState.value.restTimer?.totalSeconds)
 
         viewModel.setRest(squat.key, 180)
-        viewModel.setCompleted(squat.key, secondSet.key, completed = true)
+        viewModel.editSet(SetEdit.Completed(squat.key, secondSet.key, completed = true))
         assertEquals(180, viewModel.uiState.value.restTimer?.totalSeconds)
     }
 
@@ -336,7 +337,7 @@ class WorkoutViewModelTest {
         viewModel.uiState.first { !it.autoStartRest }
         val squat = viewModel.uiState.value.exercises.single()
 
-        viewModel.setCompleted(squat.key, squat.sets.first().key, completed = true)
+        viewModel.editSet(SetEdit.Completed(squat.key, squat.sets.first().key, completed = true))
         assertNull(viewModel.uiState.value.restTimer)
 
         viewModel.startRest(squat.key)
@@ -400,11 +401,11 @@ class WorkoutViewModelTest {
 
     private fun WorkoutViewModel.updateFirstSetReps(reps: Int) {
         val squat = uiState.value.exercises.single()
-        updateSetReps(squat.key, squat.sets.first().key, reps)
+        editSet(SetEdit.Reps(squat.key, squat.sets.first().key, reps))
     }
 
     private fun WorkoutViewModel.completeFirstSet() {
         val squat = uiState.value.exercises.single()
-        setCompleted(squat.key, squat.sets.first().key, completed = true)
+        editSet(SetEdit.Completed(squat.key, squat.sets.first().key, completed = true))
     }
 }

@@ -11,9 +11,11 @@ import com.jacopo.mygymtracker.data.repository.SettingsRepository
 import com.jacopo.mygymtracker.di.appContainer
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
-import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.TrackingType
-import com.jacopo.mygymtracker.ui.components.EditingSet
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.SetEdit
+import com.jacopo.mygymtracker.ui.components.apply
+import com.jacopo.mygymtracker.ui.components.updateExercise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -123,7 +125,7 @@ class RoutineDetailViewModel(
     fun addCatalogExercises(selected: List<Exercise>) {
         editRoutine { state ->
             // By name: an exercise typed here has no id, but autosave already put it in the catalog.
-            val existingNames = state.exercises.map { it.name.lowercase() }.toSet()
+            val existingNames = state.exercises.map { it.exercise.name.lowercase() }.toSet()
             val toAdd = selected
                 .filter { it.name.lowercase() !in existingNames }
                 .map { it.toUiState() }
@@ -157,47 +159,21 @@ class RoutineDetailViewModel(
         updateExercise(exerciseKey) { it.copy(restSeconds = seconds) }
     }
 
-    fun addSet(exerciseKey: String) {
-        updateExercise(exerciseKey) { exercise ->
-            val lastSet = exercise.sets.lastOrNull()
-            val nextSet = PlannedSetUiState(
-                reps = lastSet?.reps ?: 0,
-                weightKg = lastSet?.weightKg ?: 0.0,
-                durationSeconds = lastSet?.durationSeconds ?: 0,
+    fun editSet(edit: SetEdit) {
+        if (edit is SetEdit.Open) {
+            _uiState.update { it.copy(editingSet = it.editingSet.apply(edit)) }
+            return
+        }
+        editRoutine { state ->
+            state.copy(
+                exercises = state.exercises.apply(edit),
+                editingSet = state.editingSet.apply(edit),
             )
-            exercise.copy(sets = exercise.sets + nextSet)
         }
-    }
-
-    fun removeSet(exerciseKey: String, setKey: String) {
-        updateExercise(exerciseKey) { exercise ->
-            exercise.copy(sets = exercise.sets.filterNot { it.key == setKey })
-        }
-        _uiState.update { state -> state.copy(editingSet = state.editingSet?.takeIf { it.setKey != setKey }) }
-    }
-
-    fun openSetEditor(exerciseKey: String, setKey: String) {
-        _uiState.update { it.copy(editingSet = EditingSet(exerciseKey, setKey)) }
     }
 
     fun closeSetEditor() {
         _uiState.update { it.copy(editingSet = null) }
-    }
-
-    fun updateSetReps(exerciseKey: String, setKey: String, reps: Int) {
-        updateSet(exerciseKey, setKey) { it.copy(reps = reps.coerceAtLeast(0)) }
-    }
-
-    fun updateSetWeight(exerciseKey: String, setKey: String, weightKg: Double) {
-        updateSet(exerciseKey, setKey) { it.copy(weightKg = weightKg.coerceAtLeast(0.0)) }
-    }
-
-    fun updateSetDuration(exerciseKey: String, setKey: String, seconds: Int) {
-        updateSet(exerciseKey, setKey) { it.copy(durationSeconds = seconds.coerceAtLeast(0)) }
-    }
-
-    fun updateSetType(exerciseKey: String, setKey: String, type: SetType) {
-        updateSet(exerciseKey, setKey) { it.copy(type = type) }
     }
 
     /** viewModelScope is already cancelled here, so pending edits are saved in the app scope. */
@@ -240,28 +216,10 @@ class RoutineDetailViewModel(
 
     private inline fun updateExercise(
         exerciseKey: String,
-        crossinline transform: (RoutineExerciseUiState) -> RoutineExerciseUiState,
+        crossinline transform: (ExerciseUiState) -> ExerciseUiState,
     ) {
         editRoutine { state ->
-            state.copy(
-                exercises = state.exercises.map { exercise ->
-                    if (exercise.key == exerciseKey) transform(exercise) else exercise
-                },
-            )
-        }
-    }
-
-    private inline fun updateSet(
-        exerciseKey: String,
-        setKey: String,
-        crossinline transform: (PlannedSetUiState) -> PlannedSetUiState,
-    ) {
-        updateExercise(exerciseKey) { exercise ->
-            exercise.copy(
-                sets = exercise.sets.map { set ->
-                    if (set.key == setKey) transform(set) else set
-                },
-            )
+            state.copy(exercises = state.exercises.updateExercise(exerciseKey, transform))
         }
     }
 

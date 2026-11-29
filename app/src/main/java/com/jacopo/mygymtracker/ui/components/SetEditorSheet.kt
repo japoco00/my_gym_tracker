@@ -42,80 +42,191 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
+import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.WeightUnit
+import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.formatWeight
+import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.domain.plates.platesPerSide
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.format.setName
 import com.jacopo.mygymtracker.ui.theme.AppTheme
+import kotlin.uuid.Uuid
+
+/**
+ * An exercise being planned or logged. [key] is a stable UI identity for list keys and callbacks,
+ * unique even when the same catalog exercise appears twice.
+ * [restSeconds] is the rest after each of its sets; null uses the default from the settings.
+ */
+data class ExerciseUiState(
+    val key: String = Uuid.random().toString(),
+    val exercise: Exercise,
+    val sets: List<SetUiState> = emptyList(),
+    val restSeconds: Int? = null,
+) {
+    /** The weight warm-up sets ramp up to: the first normal set's, or null when there's no weight to warm up for. */
+    val warmUpTargetKg: Double? = sets.firstOrNull { it.type == SetType.NORMAL }?.weightKg
+        ?.takeIf { exercise.trackingType == TrackingType.WEIGHT_REPS && it > 0 }
+}
+
+data class SetUiState(
+    val key: String = Uuid.random().toString(),
+    val reps: Int = 0,
+    val weightKg: Double = 0.0,
+    val durationSeconds: Int = 0,
+    val isCompleted: Boolean = false,
+    val type: SetType = SetType.NORMAL,
+    val rpe: Double? = null,
+)
 
 /** Which set is open in a [SetEditorSheet], by the UI keys of its exercise and of itself. */
 data class EditingSet(val exerciseKey: String, val setKey: String)
 
+/** An edit to an exercise's set list or to the [EditingSet] open in [SetEditorSheet]. */
+sealed interface SetEdit {
+    val exerciseKey: String
+
+    /** Adds a set that copies the last one, so the next set is usually one tap away. */
+    data class Add(override val exerciseKey: String) : SetEdit
+    data class Delete(override val exerciseKey: String, val setKey: String) : SetEdit
+    data class Open(override val exerciseKey: String, val setKey: String) : SetEdit
+    data class Reps(override val exerciseKey: String, val setKey: String, val reps: Int) : SetEdit
+    data class Weight(override val exerciseKey: String, val setKey: String, val weightKg: Double) : SetEdit
+    data class Duration(override val exerciseKey: String, val setKey: String, val seconds: Int) : SetEdit
+    data class Type(override val exerciseKey: String, val setKey: String, val type: SetType) : SetEdit
+    data class Rpe(override val exerciseKey: String, val setKey: String, val rpe: Double?) : SetEdit
+    data class Completed(override val exerciseKey: String, val setKey: String, val completed: Boolean) : SetEdit
+}
+
+fun List<ExerciseUiState>.apply(edit: SetEdit): List<ExerciseUiState> = when (edit) {
+    is SetEdit.Open -> this
+    is SetEdit.Add -> updateExercise(edit.exerciseKey) { exercise ->
+        val lastSet = exercise.sets.lastOrNull()
+        val nextSet = SetUiState(
+            reps = lastSet?.reps ?: 0,
+            weightKg = lastSet?.weightKg ?: 0.0,
+            durationSeconds = lastSet?.durationSeconds ?: 0,
+        )
+        exercise.copy(sets = exercise.sets + nextSet)
+    }
+    is SetEdit.Delete -> updateExercise(edit.exerciseKey) { exercise ->
+        exercise.copy(sets = exercise.sets.filterNot { it.key == edit.setKey })
+    }
+    is SetEdit.Reps -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(reps = edit.reps.coerceAtLeast(0)) }
+    is SetEdit.Weight -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(weightKg = edit.weightKg.coerceAtLeast(0.0)) }
+    is SetEdit.Duration -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(durationSeconds = edit.seconds.coerceAtLeast(0)) }
+    is SetEdit.Type -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(type = edit.type) }
+    is SetEdit.Rpe -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(rpe = edit.rpe) }
+    is SetEdit.Completed -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(isCompleted = edit.completed) }
+}
+
+fun EditingSet?.apply(edit: SetEdit): EditingSet? = when (edit) {
+    is SetEdit.Open -> EditingSet(edit.exerciseKey, edit.setKey)
+    is SetEdit.Delete -> this?.takeIf { it.setKey != edit.setKey }
+    else -> this
+}
+
+inline fun List<ExerciseUiState>.updateExercise(
+    exerciseKey: String,
+    transform: (ExerciseUiState) -> ExerciseUiState,
+): List<ExerciseUiState> = map { exercise ->
+    if (exercise.key == exerciseKey) transform(exercise) else exercise
+}
+
+private inline fun List<ExerciseUiState>.updateSet(
+    exerciseKey: String,
+    setKey: String,
+    transform: (SetUiState) -> SetUiState,
+): List<ExerciseUiState> = updateExercise(exerciseKey) { exercise ->
+    exercise.copy(sets = exercise.sets.map { set -> if (set.key == setKey) transform(set) else set })
+}
+
+fun WorkoutExercise.toUiState(): ExerciseUiState = ExerciseUiState(
+    exercise = exercise,
+    sets = sets.map { it.toUiState() },
+    restSeconds = restSeconds,
+)
+
+fun LoggedSet.toUiState(): SetUiState = SetUiState(
+    reps = reps,
+    weightKg = weightKg,
+    durationSeconds = durationSeconds,
+    isCompleted = isCompleted,
+    type = type,
+    rpe = rpe,
+)
+
+fun ExerciseUiState.toWorkoutExercise(): WorkoutExercise = WorkoutExercise(
+    exercise = exercise,
+    sets = sets.map { it.toLoggedSet() },
+    restSeconds = restSeconds,
+)
+
+fun SetUiState.toLoggedSet(): LoggedSet = LoggedSet(
+    reps = reps,
+    weightKg = weightKg,
+    durationSeconds = durationSeconds,
+    isCompleted = isCompleted,
+    type = type,
+    rpe = rpe,
+)
+
 /**
- * Edits one set with big stepper cards. Values are saved as they change; the buttons
+ * Edits the set at [editingSet] with big stepper cards. Values are saved as they change; the buttons
  * slide the sheet away first and then act, so it never vanishes mid-animation.
  *
- * @param number the set's number among the normal sets, null for the other [type]s.
- * @param previous the same set last time; a chip copies its values in.
- * @param isCompleted whether a live workout's set is ticked; the main button toggles it.
- * Null for sets that can't be ticked (a plan, a finished workout): the main button just closes.
- * @param plates the plates owned, in [weightUnit], to show what to load per side; null for non-barbell exercises.
- * @param onRpeChange edits the set's [rpe]; null hides the field, for sets that aren't logged (a plan).
+ * @param previousSets sets performed last time, by catalog exercise id; a chip copies the matching set in.
+ * @param canComplete whether a live workout's set can be ticked; false for a plan or a finished workout.
+ * @param hasRpe whether the set tracks RPE; false hides the field, for sets that aren't logged (a plan).
  */
 @Composable
 fun SetEditorSheet(
-    exerciseName: String,
-    number: Int?,
-    trackingType: TrackingType,
+    exercises: List<ExerciseUiState>,
+    editingSet: EditingSet?,
     weightUnit: WeightUnit,
-    reps: Int,
-    weightKg: Double,
-    durationSeconds: Int,
-    type: SetType,
-    onRepsChange: (Int) -> Unit,
-    onWeightChange: (Double) -> Unit,
-    onDurationChange: (seconds: Int) -> Unit,
-    onTypeChange: (SetType) -> Unit,
-    onDelete: () -> Unit,
+    plates: List<Double>,
+    onEdit: (SetEdit) -> Unit,
     onDismiss: () -> Unit,
-    previous: LoggedSet? = null,
-    isCompleted: Boolean? = null,
-    onCompletedChange: (Boolean) -> Unit = {},
-    plates: List<Double>? = null,
-    rpe: Double? = null,
-    onRpeChange: ((Double?) -> Unit)? = null,
+    previousSets: Map<Int, List<LoggedSet>> = emptyMap(),
+    canComplete: Boolean = false,
+    hasRpe: Boolean = false,
 ) {
+    val editing = editingSet ?: return
+    val exercise = exercises.find { it.key == editing.exerciseKey } ?: return
+    val index = exercise.sets.indexOfFirst { it.key == editing.setKey }.takeIf { it >= 0 } ?: return
+    val exerciseKey = exercise.key
+    val setKey = editing.setKey
+    val set = exercise.sets[index]
     AppBottomSheet(onDismissRequest = onDismiss) { hideThen ->
         SetEditorContent(
-            exerciseName = exerciseName,
-            number = number,
-            trackingType = trackingType,
+            exerciseName = exercise.exercise.name,
+            number = exercise.sets.map { it.type }.normalSetNumbers()[index],
+            trackingType = exercise.exercise.trackingType,
             weightUnit = weightUnit,
-            reps = reps,
-            weightKg = weightKg,
-            durationSeconds = durationSeconds,
-            type = type,
-            previous = previous,
-            isCompleted = isCompleted,
-            plates = plates,
-            rpe = rpe,
-            onRepsChange = onRepsChange,
-            onWeightChange = onWeightChange,
-            onDurationChange = onDurationChange,
-            onTypeChange = onTypeChange,
-            onRpeChange = onRpeChange,
+            reps = set.reps,
+            weightKg = set.weightKg,
+            durationSeconds = set.durationSeconds,
+            type = set.type,
+            previous = exercise.exercise.id?.let { previousSets[it]?.getOrNull(index) },
+            isCompleted = set.isCompleted.takeIf { canComplete },
+            plates = plates.takeIf { exercise.exercise.isBarbell },
+            rpe = set.rpe,
+            onRepsChange = { onEdit(SetEdit.Reps(exerciseKey, setKey, it)) },
+            onWeightChange = { onEdit(SetEdit.Weight(exerciseKey, setKey, it)) },
+            onDurationChange = { onEdit(SetEdit.Duration(exerciseKey, setKey, it)) },
+            onTypeChange = { onEdit(SetEdit.Type(exerciseKey, setKey, it)) },
+            onRpeChange = if (hasRpe) { { onEdit(SetEdit.Rpe(exerciseKey, setKey, it)) } } else null,
             onPrimary = {
                 hideThen {
-                    if (isCompleted != null) onCompletedChange(!isCompleted)
+                    if (canComplete) onEdit(SetEdit.Completed(exerciseKey, setKey, !set.isCompleted))
                     onDismiss()
                 }
             },
-            onDelete = { hideThen(onDelete) },
+            onDelete = { hideThen { onEdit(SetEdit.Delete(exerciseKey, setKey)) } },
         )
     }
 }

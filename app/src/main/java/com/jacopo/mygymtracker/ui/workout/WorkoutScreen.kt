@@ -57,15 +57,16 @@ import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
-import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.UserSettings
-import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.resttimer.RestTimer
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.AddExercisesSheet
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.RestEditorSheet
+import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetEditorSheet
+import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.format.formatDuration
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 import java.time.Instant
@@ -91,20 +92,12 @@ fun WorkoutScreen(
     onOpenWarmUp: (exerciseKey: String) -> Unit,
     onCloseWarmUp: () -> Unit,
     onAddWarmUpSets: (exerciseKey: String) -> Unit,
-    onAddSet: (exerciseKey: String) -> Unit,
     onOpenRestEditor: (exerciseKey: String) -> Unit,
     onStartRest: (exerciseKey: String) -> Unit,
     onCloseRestEditor: () -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
-    onOpenSetEditor: (exerciseKey: String, setKey: String) -> Unit,
+    onEditSet: (SetEdit) -> Unit,
     onCloseSetEditor: () -> Unit,
-    onDeleteSet: (exerciseKey: String, setKey: String) -> Unit,
-    onRepsChange: (exerciseKey: String, setKey: String, Int) -> Unit,
-    onWeightChange: (exerciseKey: String, setKey: String, Double) -> Unit,
-    onDurationChange: (exerciseKey: String, setKey: String, seconds: Int) -> Unit,
-    onTypeChange: (exerciseKey: String, setKey: String, type: SetType) -> Unit,
-    onRpeChange: (exerciseKey: String, setKey: String, rpe: Double?) -> Unit,
-    onSetCompletedChange: (exerciseKey: String, setKey: String, completed: Boolean) -> Unit,
     onAdjustRest: (deltaSeconds: Int) -> Unit,
     onSkipRest: () -> Unit,
     onConfirmFinish: () -> Unit,
@@ -176,12 +169,9 @@ fun WorkoutScreen(
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
                     onWarmUp = if (exercise.warmUpTargetKg == null) null else { { onOpenWarmUp(exerciseKey) } },
-                    onAddSet = { onAddSet(exerciseKey) },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onStartRest = if (uiState.autoStartRest) null else { { onStartRest(exerciseKey) } },
-                    onOpenSet = { setKey -> onOpenSetEditor(exerciseKey, setKey) },
-                    onDeleteSet = { setKey -> onDeleteSet(exerciseKey, setKey) },
-                    onCompletedChange = { setKey, completed -> onSetCompletedChange(exerciseKey, setKey, completed) },
+                    onEditSet = onEditSet,
                     modifier = Modifier
                         .fillMaxWidth()
                         .animateItem(),
@@ -200,35 +190,17 @@ fun WorkoutScreen(
         }
     }
 
-    uiState.editingSet?.let { editing ->
-        val exercise = uiState.exercises.find { it.key == editing.exerciseKey } ?: return@let
-        val index = exercise.sets.indexOfFirst { it.key == editing.setKey }.takeIf { it >= 0 } ?: return@let
-        val exerciseKey = exercise.key
-        val setKey = editing.setKey
-        val set = exercise.sets[index]
-        SetEditorSheet(
-            exerciseName = exercise.exercise.name,
-            number = exercise.sets.map { it.type }.normalSetNumbers()[index],
-            trackingType = exercise.exercise.trackingType,
-            weightUnit = uiState.weightUnit,
-            reps = set.reps,
-            weightKg = set.weightKg,
-            durationSeconds = set.durationSeconds,
-            type = set.type,
-            onRepsChange = { onRepsChange(exerciseKey, setKey, it) },
-            onWeightChange = { onWeightChange(exerciseKey, setKey, it) },
-            onDurationChange = { onDurationChange(exerciseKey, setKey, it) },
-            onTypeChange = { onTypeChange(exerciseKey, setKey, it) },
-            onDelete = { onDeleteSet(exerciseKey, setKey) },
-            onDismiss = onCloseSetEditor,
-            previous = exercise.exercise.id?.let { uiState.previousSets[it]?.getOrNull(index) },
-            isCompleted = set.isCompleted,
-            onCompletedChange = { onSetCompletedChange(exerciseKey, setKey, it) },
-            plates = uiState.plates.takeIf { exercise.exercise.isBarbell },
-            rpe = set.rpe,
-            onRpeChange = { onRpeChange(exerciseKey, setKey, it) },
-        )
-    }
+    SetEditorSheet(
+        exercises = uiState.exercises,
+        editingSet = uiState.editingSet,
+        weightUnit = uiState.weightUnit,
+        plates = uiState.plates,
+        previousSets = uiState.previousSets,
+        canComplete = true,
+        hasRpe = true,
+        onEdit = onEditSet,
+        onDismiss = onCloseSetEditor,
+    )
 
     uiState.editingRestKey?.let { exerciseKey ->
         val exercise = uiState.exercises.find { it.key == exerciseKey } ?: return@let
@@ -513,21 +485,21 @@ private fun WorkoutScreenSample(restTimer: RestTimer?) {
                 routineName = "Push Day",
                 startedAt = Instant.now().minusSeconds(754),
                 exercises = listOf(
-                    WorkoutExerciseUiState(
+                    ExerciseUiState(
                         exercise = Exercise(id = 1, name = "Bench Press", category = Category.CHEST),
                         sets = listOf(
-                            WorkoutSetUiState(reps = 8, weightKg = 80.0, isCompleted = true),
-                            WorkoutSetUiState(reps = 8, weightKg = 80.0),
+                            SetUiState(reps = 8, weightKg = 80.0, isCompleted = true),
+                            SetUiState(reps = 8, weightKg = 80.0),
                         ),
                     ),
-                    WorkoutExerciseUiState(
+                    ExerciseUiState(
                         exercise = Exercise(
                             id = 2,
                             name = "Plank",
                             category = Category.CORE,
                             trackingType = TrackingType.DURATION,
                         ),
-                        sets = listOf(WorkoutSetUiState(durationSeconds = 60)),
+                        sets = listOf(SetUiState(durationSeconds = 60)),
                     ),
                 ),
                 previousSets = mapOf(1 to listOf(LoggedSet(reps = 8, weightKg = 77.5, isCompleted = true))),
@@ -544,20 +516,12 @@ private fun WorkoutScreenSample(restTimer: RestTimer?) {
             onOpenWarmUp = {},
             onCloseWarmUp = {},
             onAddWarmUpSets = {},
-            onAddSet = {},
             onOpenRestEditor = {},
             onStartRest = {},
             onCloseRestEditor = {},
             onRestChange = { _, _ -> },
-            onOpenSetEditor = { _, _ -> },
+            onEditSet = {},
             onCloseSetEditor = {},
-            onDeleteSet = { _, _ -> },
-            onRepsChange = { _, _, _ -> },
-            onWeightChange = { _, _, _ -> },
-            onDurationChange = { _, _, _ -> },
-            onTypeChange = { _, _, _ -> },
-            onRpeChange = { _, _, _ -> },
-            onSetCompletedChange = { _, _, _ -> },
             onAdjustRest = {},
             onSkipRest = {},
             onConfirmFinish = {},
