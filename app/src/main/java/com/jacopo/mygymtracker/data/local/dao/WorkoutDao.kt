@@ -25,6 +25,9 @@ interface WorkoutDao {
     @Query("DELETE FROM workout_sessions WHERE sessionId = :sessionId")
     suspend fun deleteSession(sessionId: Int)
 
+    @Query("DELETE FROM workout_sessions WHERE sessionId IN (:sessionIds)")
+    suspend fun deleteSessions(sessionIds: Set<Int>)
+
     @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions WHERE sessionId = :sessionId AND finishedAtEpochMs IS NULL)")
     suspend fun isActive(sessionId: Int): Boolean
 

@@ -1,5 +1,6 @@
 package com.jacopo.mygymtracker.ui.history
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +15,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialShapes
@@ -23,13 +30,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -67,14 +81,75 @@ fun HistoryScreen(
     uiState: HistoryUiState,
     onWorkoutClick: (sessionId: Int) -> Unit,
     onBodyWeightClick: () -> Unit,
+    onToggleSelection: (sessionId: Int) -> Unit,
+    onClearSelection: () -> Unit,
+    onDeleteSelected: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val haptics = LocalHapticFeedback.current
+    var isDeleteDialogOpen by rememberSaveable { mutableStateOf(false) }
+
+    BackHandler(enabled = uiState.isSelecting, onBack = onClearSelection)
+
+    if (isDeleteDialogOpen && uiState.isSelecting) {
+        val selectedCount = uiState.selectedEntries.size
+        AlertDialog(
+            onDismissRequest = { isDeleteDialogOpen = false },
+            title = {
+                Text(pluralStringResource(R.plurals.history_delete_selected_title, selectedCount, selectedCount))
+            },
+            text = {
+                Text(pluralStringResource(R.plurals.history_delete_selected_message, selectedCount, selectedCount))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        isDeleteDialogOpen = false
+                        onDeleteSelected()
+                    },
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { isDeleteDialogOpen = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
     Scaffold(
         topBar = {
+            val selectedCount = uiState.selectedEntries.size
             AppHeader(
-                title = stringResource(R.string.history_title),
+                title = if (uiState.isSelecting) {
+                    pluralStringResource(R.plurals.history_selected_count, selectedCount, selectedCount)
+                } else {
+                    stringResource(R.string.history_title)
+                },
                 scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    if (uiState.isSelecting) {
+                        IconButton(onClick = onClearSelection) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.action_cancel),
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    if (uiState.isSelecting) {
+                        IconButton(onClick = { isDeleteDialogOpen = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = stringResource(R.string.action_delete),
+                            )
+                        }
+                    }
+                },
                 pills = { if (!uiState.isLoading) HeaderPills(uiState.workoutCount, uiState.streakWeeks) },
             ) {
                 WeekStrip(days = uiState.weekDays, today = uiState.today, trainedDays = uiState.trainedDays)
@@ -118,11 +193,25 @@ fun HistoryScreen(
                     )
                 }
                 itemsIndexed(items = week.workouts, key = { _, workout -> workout.id }) { index, workout ->
+                    val isSelected = workout.id in uiState.selectedEntries
+                    fun toggleWithHaptics() {
+                        val feedback = if (isSelected) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
+                        haptics.performHapticFeedback(feedback)
+                        onToggleSelection(workout.id)
+                    }
                     WorkoutListItem(
                         workout = workout,
                         weightUnit = uiState.weightUnit,
+                        selected = isSelected,
                         shapes = ListItemDefaults.segmentedShapes(index = index, count = week.workouts.size),
-                        onClick = { onWorkoutClick(workout.id) },
+                        onClick = {
+                            if (uiState.isSelecting) {
+                                toggleWithHaptics()
+                            } else {
+                                onWorkoutClick(workout.id)
+                            }
+                        },
+                        onLongClick = { toggleWithHaptics() },
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -237,13 +326,17 @@ private fun BodyWeightItem(
 private fun WorkoutListItem(
     workout: WorkoutSummary,
     weightUnit: WeightUnit,
+    selected: Boolean,
     shapes: ListItemShapes,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val durationSeconds = Duration.between(workout.startedAt, workout.finishedAt).seconds
     SegmentedListItem(
-        onClick = onClick,
+        checked = selected,
+        onCheckedChange = { onClick() },
+        onLongClick = onLongClick,
         shapes = shapes,
         modifier = modifier,
         overlineContent = {
@@ -299,6 +392,9 @@ private fun HistoryScreenPreview() {
             ),
             onWorkoutClick = {},
             onBodyWeightClick = {},
+            onToggleSelection = {},
+            onClearSelection = {},
+            onDeleteSelected = {},
         )
     }
 }

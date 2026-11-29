@@ -33,6 +33,9 @@ fun NavGraphBuilder.historyDestination(
             uiState = uiState,
             onWorkoutClick = onOpenWorkoutDetail,
             onBodyWeightClick = onOpenBodyWeight,
+            onToggleSelection = viewModel::toggleSelection,
+            onClearSelection = viewModel::clearSelection,
+            onDeleteSelected = viewModel::deleteWorkouts,
         )
     }
 }
