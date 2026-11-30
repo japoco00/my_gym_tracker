@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,15 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.jacopo.mygymtracker.ui.components.DockItem
 import com.jacopo.mygymtracker.ui.components.FloatingDock
-import com.jacopo.mygymtracker.ui.components.floatingDockItemColors
 import com.jacopo.mygymtracker.ui.navigation.AppNavHost
 import com.jacopo.mygymtracker.ui.navigation.TopLevelDestination
 import com.jacopo.mygymtracker.ui.navigation.navigateFromWidget
@@ -73,22 +69,15 @@ fun MyGymTrackerApp(
             exit = slideOutVertically(dockSpec) { it },
         ) {
             FloatingDock(
+                items = DockItems,
                 selectedIndex = shownTab.ordinal,
-                itemCount = TopLevelDestination.entries.size,
+                onSelect = { navController.navigateToTopLevelDestination(TopLevelDestination.entries[it]) },
                 modifier = Modifier
                     .navigationBarsPadding()
                     .padding(bottom = 16.dp),
-            ) {
-                TopLevelDestination.entries.forEach { tab ->
-                    ShortNavigationBarItem(
-                        selected = tab == shownTab,
-                        onClick = { navController.navigateToTopLevelDestination(tab) },
-                        icon = { Icon(painterResource(tab.iconRes), contentDescription = stringResource(tab.labelRes)) },
-                        label = null,
-                        colors = floatingDockItemColors(),
-                    )
-                }
-            }
+            )
         }
     }
 }
+
+private val DockItems = TopLevelDestination.entries.map { DockItem(it.iconRes, it.labelRes) }
