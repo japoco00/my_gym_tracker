@@ -6,8 +6,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 
 /** Space a tab screen leaves under its last row: the dock, its margin and a gap. */
 val FloatingDockClearance = 96.dp
@@ -47,9 +48,11 @@ private val ActionButtonGap = 4.dp
 private val ActionSlotWidth = ActionButtonGap + ActionButtonSize
 
 /**
- * The tab bar as a floating pill, with the current tab's [action] attached as a "+" segment.
+ * The tab bar as a floating pill, with the current tab's [action] attached as a "+" segment
+ * that slides out from under the bar's right end.
  * Off spec: M3 has no floating navigation bar, so this wraps a [ShortNavigationBar] with icons only.
- * Equal slots on both sides keep the bar centered while the "+" pops in and out on the right.
+ * Fixed, equal slots on both sides keep the bar still on every tab, with or without the "+".
+ * Trade-off: on screens under 440dp the bar is narrower on every tab (192dp at 360dp).
  */
 @Composable
 fun FloatingDock(action: DockAction?, modifier: Modifier = Modifier, items: @Composable () -> Unit) {
@@ -69,6 +72,8 @@ fun FloatingDock(action: DockAction?, modifier: Modifier = Modifier, items: @Com
             modifier = Modifier
                 .weight(1f, fill = false)
                 .widthIn(max = 272.dp)
+                // Drawn over the "+", so the "+" comes out from under it.
+                .zIndex(1f)
                 .shadow(DockElevation, barShape),
             windowInsets = WindowInsets(0),
             content = items,
@@ -76,7 +81,7 @@ fun FloatingDock(action: DockAction?, modifier: Modifier = Modifier, items: @Com
         Box(modifier = Modifier.width(ActionSlotWidth)) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = hasAction,
-                enter = scaleIn(motion.defaultSpatialSpec(), initialScale = 0.6f) +
+                enter = slideInHorizontally(motion.defaultSpatialSpec()) { -it } +
                     fadeIn(motion.defaultEffectsSpec()),
                 exit = fadeOut(tween(100, easing = LinearEasing)) +
                     scaleOut(tween(150, easing = StandardAccelerate), targetScale = 0.6f),
