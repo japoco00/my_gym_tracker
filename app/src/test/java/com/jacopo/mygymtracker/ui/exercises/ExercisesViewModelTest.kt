@@ -60,6 +60,19 @@ class ExercisesViewModelTest {
     }
 
     @Test
+    fun saveExercise_clearsTheSearchAfterCreatingAnExercise() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onQueryChange("rdl")
+        viewModel.openNewExercise(name = "Rdl")
+
+        viewModel.saveExercise("Rdl", Category.LEGS, TrackingType.WEIGHT_REPS, isBarbell = true)
+
+        val state = viewModel.uiState.first { it.query.isEmpty() }
+        assertEquals(listOf("Rdl"), exercises.observeCatalog().first().map { it.name })
+        assertNull(state.dialog)
+    }
+
+    @Test
     fun isNameTaken_ignoresCaseSpacesAndTheEditedExercise() {
         val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
         val squat = Exercise(id = 2, name = "Front Squat", category = Category.LEGS)
