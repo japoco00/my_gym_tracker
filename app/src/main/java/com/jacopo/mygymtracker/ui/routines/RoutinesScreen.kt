@@ -73,6 +73,7 @@ import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.StartConflictDialog
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
+import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
 import com.jacopo.mygymtracker.ui.components.sharedContainer
 import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.formatRelativeDay
@@ -129,7 +130,7 @@ fun RoutinesScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = FloatingDockClearance)) },
-        containerColor = Color.Transparent,
+        containerColor = TabScreenContainerColor,
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold

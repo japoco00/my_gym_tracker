@@ -46,7 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -77,8 +76,9 @@ import com.jacopo.mygymtracker.domain.model.WorkoutSummary
 import com.jacopo.mygymtracker.domain.progress.PersonalRecord
 import com.jacopo.mygymtracker.ui.components.ActiveWorkoutCard
 import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
-import com.jacopo.mygymtracker.ui.components.LocalTabEntrance
 import com.jacopo.mygymtracker.ui.components.StartConflictDialog
+import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
+import com.jacopo.mygymtracker.ui.components.isEnteredFromTab
 import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.components.tabSpinIn
 import com.jacopo.mygymtracker.ui.format.formatRelativeDay
@@ -124,9 +124,9 @@ fun HomeScreen(
 
     // Here rather than in the header, so scrolling the header away and back doesn't replay it. Coming from
     // another tab the greeting cascades in sideways with everything else instead.
-    val fromTab = LocalTabEntrance.current != null
+    val fromTab = isEnteredFromTab()
     val greetingShown = remember { MutableTransitionState(fromTab).apply { targetState = true } }
-    Scaffold(modifier = modifier, containerColor = Color.Transparent) { innerPadding ->
+    Scaffold(modifier = modifier, containerColor = TabScreenContainerColor) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
         LazyColumn(
             // Edge to edge, so the header's shape runs under the status bar; the bottom clears the floating dock.

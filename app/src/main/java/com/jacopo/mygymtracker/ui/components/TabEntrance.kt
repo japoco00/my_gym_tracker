@@ -12,10 +12,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -43,6 +45,18 @@ class TabEntrance(val direction: TabDirection, val visibilityScope: AnimatedVisi
 
 /** Set on a tab screen entered from another tab; null otherwise, which turns [tabCascade] and [tabSpinIn] off. */
 val LocalTabEntrance = staticCompositionLocalOf<TabEntrance?> { null }
+
+/** Whether this tab screen was entered from another tab, so its elements cascade in. */
+@Composable
+@ReadOnlyComposable
+fun isEnteredFromTab(): Boolean = LocalTabEntrance.current != null
+
+/**
+ * The container color of every tab screen's Scaffold. On a tab switch the new tab stays still on top while
+ * the old one slides out beneath it, so an opaque container would hide that exit; the app shell paints the
+ * background instead.
+ */
+val TabScreenContainerColor = Color.Transparent
 
 private const val CascadeStepMillis = 28
 private const val CascadeMaxSteps = 8
