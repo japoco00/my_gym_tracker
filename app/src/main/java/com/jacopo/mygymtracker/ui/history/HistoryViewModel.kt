@@ -60,6 +60,7 @@ class HistoryViewModel(
     firstDayOfWeek: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
 ) : ViewModel() {
 
+    // Raw taps. uiState drops workouts deleted elsewhere; their IDs are never reused, so stale ones here are harmless.
     private val selectedEntries = MutableStateFlow<Set<Int>>(emptySet())
     val uiState: StateFlow<HistoryUiState> = combine(
         workoutRepository.observeHistory(),
