@@ -23,6 +23,8 @@ import androidx.navigation.compose.NavHost
 import com.jacopo.mygymtracker.ui.components.LocalSharedTransitionScope
 import kotlin.math.sign
 
+// Hand-timed on purpose (AGENT.md §5.2 Motion): the old tab accelerates away and is gone before the new tab's
+// cascade lands, and the motion scheme's springs only decelerate.
 private const val TabExitMillis = 150
 private val TabExitDistance = 48.dp
 

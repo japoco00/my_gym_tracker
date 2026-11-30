@@ -5,11 +5,9 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +40,6 @@ val LocalTabEntrance = staticCompositionLocalOf<TabEntrance?> { null }
 
 private const val CascadeStepMillis = 28
 private const val CascadeMaxSteps = 8
-private const val CascadeFadeMillis = 150
 private val CascadeDistance = 90.dp
 
 /**
@@ -54,10 +51,10 @@ fun Modifier.tabCascade(): Modifier {
     val entrance = LocalTabEntrance.current ?: return this
     val distance = with(LocalDensity.current) { CascadeDistance.roundToPx() } * entrance.direction
     val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val enter = remember(entrance) {
         val delay = entrance.nextPlace().coerceAtMost(CascadeMaxSteps) * CascadeStepMillis
-        fadeIn(tween(CascadeFadeMillis, delay, LinearOutSlowInEasing)) +
-            slideInHorizontally(slide.delayed(delay)) { distance }
+        fadeIn(fade.delayed(delay)) + slideInHorizontally(slide.delayed(delay)) { distance }
     }
     return then(with(entrance.visibilityScope) { Modifier.animateEnterExit(enter, ExitTransition.None) })
 }
