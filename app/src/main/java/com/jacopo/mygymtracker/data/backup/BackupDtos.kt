@@ -29,8 +29,9 @@ data class BackupFile(
          * 2 added the theme, dynamic colour, rest auto-start and keep-screen-on settings.
          * 3 added set types, RPE and body weights.
          * 4 added the user's name.
+         * 5 added the seed colour.
          */
-        const val CURRENT_FORMAT_VERSION = 4
+        const val CURRENT_FORMAT_VERSION = 5
     }
 }
 
@@ -42,6 +43,7 @@ data class BackupSettings(
     val plates: Map<WeightUnit, List<Double>>,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
+    val seedColor: Int = UserSettings.DEFAULT_SEED_COLOR,
     val autoStartRest: Boolean = true,
     val keepScreenOn: Boolean = true,
     val name: String = "",

@@ -39,6 +39,7 @@ class SettingsRepository(
                     ?.let { name -> ThemeMode.entries.find { it.name == name } }
                     ?: ThemeMode.SYSTEM,
                 dynamicColor = preferences[DYNAMIC_COLOR] ?: true,
+                seedColor = preferences[SEED_COLOR] ?: UserSettings.DEFAULT_SEED_COLOR,
                 autoStartRest = preferences[AUTO_START_REST] ?: true,
                 keepScreenOn = preferences[KEEP_SCREEN_ON] ?: true,
                 name = preferences[NAME] ?: "",
@@ -72,6 +73,11 @@ class SettingsRepository(
         dataStore.edit { it[DYNAMIC_COLOR] = enabled }
     }
 
+    /** Stores [argb] as the palette's seed, always opaque. */
+    suspend fun setSeedColor(argb: Int) {
+        dataStore.edit { it[SEED_COLOR] = argb.opaque() }
+    }
+
     suspend fun setAutoStartRest(enabled: Boolean) {
         dataStore.edit { it[AUTO_START_REST] = enabled }
     }
@@ -101,6 +107,7 @@ class SettingsRepository(
             }
             preferences[THEME_MODE] = settings.themeMode.name
             preferences[DYNAMIC_COLOR] = settings.dynamicColor
+            preferences[SEED_COLOR] = settings.seedColor.opaque()
             preferences[AUTO_START_REST] = settings.autoStartRest
             preferences[KEEP_SCREEN_ON] = settings.keepScreenOn
             preferences[NAME] = settings.name.trim()
@@ -112,9 +119,13 @@ class SettingsRepository(
         val REST_SECONDS = intPreferencesKey("rest_seconds")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val SEED_COLOR = intPreferencesKey("seed_color")
         val AUTO_START_REST = booleanPreferencesKey("auto_start_rest")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val NAME = stringPreferencesKey("name")
+
+        /** A see-through seed would tint nothing; the alpha byte is forced to FF. */
+        fun Int.opaque() = this or 0xFF000000.toInt()
 
         /** Plates as `Double.toString()` texts; a missing key means the [WeightUnit.defaultPlates]. */
         fun platesKey(unit: WeightUnit) = stringSetPreferencesKey("plates_${unit.name.lowercase()}")

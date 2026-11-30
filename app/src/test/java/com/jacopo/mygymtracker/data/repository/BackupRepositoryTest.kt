@@ -77,6 +77,7 @@ class BackupRepositoryTest {
         val expected = app.settings.observeSettings().first().copy(
             themeMode = defaults.themeMode,
             dynamicColor = defaults.dynamicColor,
+            seedColor = defaults.seedColor,
             autoStartRest = defaults.autoStartRest,
             keepScreenOn = defaults.keepScreenOn,
             name = defaults.name,
@@ -161,6 +162,7 @@ class BackupRepositoryTest {
             settings.togglePlate(WeightUnit.KG, 25.0)
             settings.setThemeMode(ThemeMode.DARK)
             settings.setDynamicColor(false)
+            settings.setSeedColor(0xFF2E7D32.toInt())
             settings.setAutoStartRest(false)
             settings.setKeepScreenOn(false)
             settings.setName("Jacopo")

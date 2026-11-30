@@ -48,6 +48,13 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun seedColor_isStoredOpaque() = runTest {
+        repository.setSeedColor(0x00336699)
+
+        assertEquals(0xFF336699.toInt(), repository.observeSettings().first().seedColor)
+    }
+
+    @Test
     fun togglePlate_changesOnlyThatUnitAndKeepsHeaviestFirst() = runTest {
         repository.togglePlate(WeightUnit.KG, 25.0)
         repository.togglePlate(WeightUnit.KG, 0.5)
