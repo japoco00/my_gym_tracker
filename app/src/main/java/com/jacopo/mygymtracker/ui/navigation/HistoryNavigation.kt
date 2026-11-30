@@ -33,6 +33,9 @@ fun NavGraphBuilder.historyDestination(
             uiState = uiState,
             onWorkoutClick = onOpenWorkoutDetail,
             onBodyWeightClick = onOpenBodyWeight,
+            onToggleSelection = viewModel::toggleSelection,
+            onClearSelection = viewModel::clearSelection,
+            onDeleteSelected = viewModel::deleteWorkouts,
         )
     }
 }
@@ -63,15 +66,8 @@ fun NavGraphBuilder.workoutDetailDestination(
             onOpenAddExercises = viewModel::openAddExercisesSheet,
             onDismissAddExercises = viewModel::closeAddExercisesSheet,
             onConfirmAddExercises = viewModel::addExercises,
-            onAddSet = viewModel::addSet,
-            onOpenSetEditor = viewModel::openSetEditor,
+            onEditSet = viewModel::editSet,
             onCloseSetEditor = viewModel::closeSetEditor,
-            onDeleteSet = viewModel::removeSet,
-            onRepsChange = viewModel::updateSetReps,
-            onWeightChange = viewModel::updateSetWeight,
-            onDurationChange = viewModel::updateSetDuration,
-            onTypeChange = viewModel::updateSetType,
-            onRpeChange = viewModel::updateSetRpe,
             celebrate = route.celebrate,
         )
     }

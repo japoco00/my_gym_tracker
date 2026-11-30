@@ -11,11 +11,13 @@ import com.jacopo.mygymtracker.data.repository.WorkoutRepository
 import com.jacopo.mygymtracker.di.appContainer
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
-import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
 import com.jacopo.mygymtracker.domain.progress.prSetIndex
-import com.jacopo.mygymtracker.ui.components.EditingSet
+import com.jacopo.mygymtracker.ui.components.SetEdit
+import com.jacopo.mygymtracker.ui.components.apply
+import com.jacopo.mygymtracker.ui.components.toUiState
+import com.jacopo.mygymtracker.ui.components.toWorkoutExercise
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,7 +77,7 @@ class WorkoutDetailViewModel(
 
     fun startEditing() {
         val workout = _uiState.value.workout ?: return
-        _uiState.update { it.copy(editedExercises = workout.exercises.map { exercise -> exercise.toEditableUiState() }) }
+        _uiState.update { it.copy(editedExercises = workout.exercises.map { exercise -> exercise.toUiState() }) }
     }
 
     /** Leaves edit mode, dropping the unsaved changes. */
@@ -104,59 +106,24 @@ class WorkoutDetailViewModel(
                     .filter { it.id in ids && it.id !in editedExerciseIds(state) }
                     .map { exercise ->
                         val sets = lastTime[exercise.id].orEmpty().ifEmpty { listOf(LoggedSet()) }
-                        WorkoutExercise(exercise, sets).toEditableUiState()
+                        WorkoutExercise(exercise, sets).toUiState()
                     }
                 state.copy(editedExercises = edited + added)
             }
         }
     }
 
-    fun openSetEditor(exerciseKey: String, setKey: String) {
-        _uiState.update { it.copy(editingSet = EditingSet(exerciseKey, setKey)) }
+    fun editSet(edit: SetEdit) {
+        _uiState.update { state ->
+            state.copy(
+                editedExercises = state.editedExercises?.apply(edit),
+                editingSet = state.editingSet.apply(edit),
+            )
+        }
     }
 
     fun closeSetEditor() {
         _uiState.update { it.copy(editingSet = null) }
-    }
-
-    /** Adds a set that copies the last one, like during a workout. */
-    fun addSet(exerciseKey: String) {
-        updateExercise(exerciseKey) { exercise ->
-            val lastSet = exercise.sets.lastOrNull()
-            val nextSet = EditableSetUiState(
-                reps = lastSet?.reps ?: 0,
-                weightKg = lastSet?.weightKg ?: 0.0,
-                durationSeconds = lastSet?.durationSeconds ?: 0,
-            )
-            exercise.copy(sets = exercise.sets + nextSet)
-        }
-    }
-
-    fun removeSet(exerciseKey: String, setKey: String) {
-        updateExercise(exerciseKey) { exercise ->
-            exercise.copy(sets = exercise.sets.filterNot { it.key == setKey })
-        }
-        _uiState.update { state -> state.copy(editingSet = state.editingSet?.takeIf { it.setKey != setKey }) }
-    }
-
-    fun updateSetReps(exerciseKey: String, setKey: String, reps: Int) {
-        updateSet(exerciseKey, setKey) { it.copy(reps = reps.coerceAtLeast(0)) }
-    }
-
-    fun updateSetWeight(exerciseKey: String, setKey: String, weightKg: Double) {
-        updateSet(exerciseKey, setKey) { it.copy(weightKg = weightKg.coerceAtLeast(0.0)) }
-    }
-
-    fun updateSetDuration(exerciseKey: String, setKey: String, seconds: Int) {
-        updateSet(exerciseKey, setKey) { it.copy(durationSeconds = seconds.coerceAtLeast(0)) }
-    }
-
-    fun updateSetType(exerciseKey: String, setKey: String, type: SetType) {
-        updateSet(exerciseKey, setKey) { it.copy(type = type) }
-    }
-
-    fun updateSetRpe(exerciseKey: String, setKey: String, rpe: Double?) {
-        updateSet(exerciseKey, setKey) { it.copy(rpe = rpe) }
     }
 
     /** Stores the edits; exercises left without sets are dropped. */
@@ -166,7 +133,7 @@ class WorkoutDetailViewModel(
         if (!state.canSave || saveJob?.isActive == true) return
         saveJob = viewModelScope.launch {
             val saved = withContext(NonCancellable) {
-                workoutRepository.updateFinishedWorkout(sessionId, edited.map { it.toDomain() })
+                workoutRepository.updateFinishedWorkout(sessionId, edited.map { it.toWorkoutExercise() })
             }
             val prSetIndexes = saved?.let { prSetIndexes(it) }.orEmpty()
             _uiState.update {
@@ -194,29 +161,6 @@ class WorkoutDetailViewModel(
 
     private fun editedExerciseIds(state: WorkoutDetailUiState): Set<Int> =
         state.editedExercises.orEmpty().mapNotNull { it.exercise.id }.toSet()
-
-    private inline fun updateExercise(
-        exerciseKey: String,
-        crossinline transform: (EditableExerciseUiState) -> EditableExerciseUiState,
-    ) {
-        _uiState.update { state ->
-            state.copy(
-                editedExercises = state.editedExercises?.map { exercise ->
-                    if (exercise.key == exerciseKey) transform(exercise) else exercise
-                },
-            )
-        }
-    }
-
-    private inline fun updateSet(
-        exerciseKey: String,
-        setKey: String,
-        crossinline transform: (EditableSetUiState) -> EditableSetUiState,
-    ) {
-        updateExercise(exerciseKey) { exercise ->
-            exercise.copy(sets = exercise.sets.map { set -> if (set.key == setKey) transform(set) else set })
-        }
-    }
 
     companion object {
         fun factory(sessionId: Int): ViewModelProvider.Factory = viewModelFactory {

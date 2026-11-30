@@ -68,9 +68,12 @@ import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.PrTag
 import com.jacopo.mygymtracker.ui.components.RestChip
+import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetRow
+import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.setMarker
@@ -92,7 +95,7 @@ private const val PR_HAPTIC_DELAY_MS = 150L
  */
 @Composable
 fun WorkoutExerciseSection(
-    exercise: WorkoutExerciseUiState,
+    exercise: ExerciseUiState,
     previousSets: List<LoggedSet>,
     prSetKeys: Set<String>,
     nextSetKey: String?,
@@ -100,14 +103,12 @@ fun WorkoutExerciseSection(
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
     onWarmUp: (() -> Unit)?,
-    onAddSet: () -> Unit,
     onEditRest: () -> Unit,
     onStartRest: (() -> Unit)?,
-    onOpenSet: (setKey: String) -> Unit,
-    onDeleteSet: (setKey: String) -> Unit,
-    onCompletedChange: (setKey: String, completed: Boolean) -> Unit,
+    onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val exerciseKey = exercise.key
     val sets = exercise.sets
     val doneCount = sets.count { it.isCompleted }
     val numbers = sets.map { it.type }.normalSetNumbers()
@@ -135,7 +136,7 @@ fun WorkoutExerciseSection(
         }
         sets.forEachIndexed { index, set ->
             key(set.key) {
-                SwipeToDeleteContainer(onDelete = { onDeleteSet(set.key) }) {
+                SwipeToDeleteContainer(onDelete = { onEditSet(SetEdit.Delete(exerciseKey, set.key)) }) {
                     val trackingType = exercise.exercise.trackingType
                     val previous = previousSets.getOrNull(index)
                     val number = numbers[index]
@@ -147,10 +148,12 @@ fun WorkoutExerciseSection(
                                 // Normal sets keep the plain ring; the others show their letter until ticked.
                                 letter = if (set.type != SetType.NORMAL) setMarker(number, set.type) else null,
                                 checked = set.isCompleted,
-                                onCheckedChange = { completed -> onCompletedChange(set.key, completed) },
+                                onCheckedChange = { completed ->
+                                    onEditSet(SetEdit.Completed(exerciseKey, set.key, completed))
+                                },
                             )
                         },
-                        onClick = { onOpenSet(set.key) },
+                        onClick = { onEditSet(SetEdit.Open(exerciseKey, set.key)) },
                         isHighlighted = set.key == nextSetKey,
                         isDimmed = set.isCompleted,
                     ) {
@@ -175,7 +178,7 @@ fun WorkoutExerciseSection(
                 .fillMaxWidth()
                 .padding(start = 52.dp, end = 20.dp),
         ) {
-            AddSetButton(onClick = onAddSet)
+            AddSetButton(onClick = { onEditSet(SetEdit.Add(exerciseKey)) })
             Spacer(modifier = Modifier.weight(1f))
             RestChip(restSeconds = exercise.restSeconds, defaultSeconds = defaultRestSeconds, onClick = onEditRest)
             if (onStartRest != null) {
@@ -293,17 +296,17 @@ private fun SetCheck(name: String, letter: String?, checked: Boolean, onCheckedC
 @Preview(showBackground = true)
 @Composable
 private fun WorkoutExerciseSectionPreview() {
-    val record = WorkoutSetUiState(reps = 8, weightKg = 80.0, isCompleted = true)
-    val next = WorkoutSetUiState(reps = 8, weightKg = 80.0)
+    val record = SetUiState(reps = 8, weightKg = 80.0, isCompleted = true)
+    val next = SetUiState(reps = 8, weightKg = 80.0)
     AppTheme {
         WorkoutExerciseSection(
-            exercise = WorkoutExerciseUiState(
+            exercise = ExerciseUiState(
                 exercise = Exercise(id = 1, name = "Bench Press", category = Category.CHEST),
                 sets = listOf(
-                    WorkoutSetUiState(reps = 10, weightKg = 40.0, isCompleted = true, type = SetType.WARM_UP),
+                    SetUiState(reps = 10, weightKg = 40.0, isCompleted = true, type = SetType.WARM_UP),
                     record,
                     next,
-                    WorkoutSetUiState(reps = 8, weightKg = 80.0),
+                    SetUiState(reps = 8, weightKg = 80.0),
                 ),
             ),
             previousSets = listOf(LoggedSet(reps = 8, weightKg = 77.5, isCompleted = true)),
@@ -313,12 +316,9 @@ private fun WorkoutExerciseSectionPreview() {
             defaultRestSeconds = 90,
             onRemove = {},
             onWarmUp = {},
-            onAddSet = {},
             onEditRest = {},
             onStartRest = null,
-            onOpenSet = {},
-            onDeleteSet = {},
-            onCompletedChange = { _, _ -> },
+            onEditSet = {},
         )
     }
 }

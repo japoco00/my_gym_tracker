@@ -2,6 +2,7 @@ package com.jacopo.mygymtracker.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.MapColumn
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
@@ -23,6 +24,9 @@ interface WorkoutDao {
 
     @Query("DELETE FROM workout_sessions WHERE sessionId = :sessionId")
     suspend fun deleteSession(sessionId: Int)
+
+    @Query("DELETE FROM workout_sessions WHERE sessionId IN (:sessionIds)")
+    suspend fun deleteSessions(sessionIds: Set<Int>)
 
     @Query("SELECT EXISTS(SELECT 1 FROM workout_sessions WHERE sessionId = :sessionId AND finishedAtEpochMs IS NULL)")
     suspend fun isActive(sessionId: Int): Boolean
@@ -110,4 +114,23 @@ interface WorkoutDao {
         """,
     )
     fun observeExerciseHistory(exerciseId: Int): Flow<List<ExerciseHistoryRow>>
+
+    /** Every completed set of [exerciseIds] in finished sessions started before [beforeEpochMs]. */
+    @Query(
+        """
+        SELECT we.exerciseId, ls.*
+        FROM logged_sets ls
+        JOIN workout_exercises we ON we.workoutExerciseId = ls.workoutExerciseId
+        JOIN workout_sessions s ON s.sessionId = we.sessionId
+        WHERE we.exerciseId IN (:exerciseIds)
+          AND s.finishedAtEpochMs IS NOT NULL
+          AND s.startedAtEpochMs < :beforeEpochMs
+          AND ls.isCompleted = 1
+        ORDER BY s.startedAtEpochMs, we.position, ls.position
+        """,
+    )
+    suspend fun getEarlierSets(
+        exerciseIds: Collection<Int>,
+        beforeEpochMs: Long,
+    ): Map<@MapColumn(columnName = "exerciseId") Int, List<LoggedSetEntity>>
 }

@@ -15,14 +15,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
+import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.RestChip
+import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetMarker
 import com.jacopo.mygymtracker.ui.components.SetRow
+import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.label
@@ -35,27 +39,26 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
  */
 @Composable
 fun RoutineExerciseSection(
-    exercise: RoutineExerciseUiState,
+    exercise: ExerciseUiState,
     weightUnit: WeightUnit,
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
-    onAddSet: () -> Unit,
     onEditRest: () -> Unit,
-    onOpenSet: (setKey: String) -> Unit,
-    onDeleteSet: (setKey: String) -> Unit,
+    onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val exerciseKey = exercise.key
     Column(
         modifier = modifier
             .padding(top = 20.dp, bottom = 4.dp)
             .animateContentSize(),
     ) {
         ExerciseTitle(
-            name = exercise.name,
+            name = exercise.exercise.name,
             subtitle = stringResource(
                 R.string.routine_exercise_subtitle,
-                exercise.category.label(),
-                exercise.trackingType.label(),
+                exercise.exercise.category.label(),
+                exercise.exercise.trackingType.label(),
             ),
         ) {
             DestructiveOverflowMenu(action = stringResource(R.string.action_remove_exercise), onAction = onRemove)
@@ -63,11 +66,17 @@ fun RoutineExerciseSection(
         val numbers = exercise.sets.map { it.type }.normalSetNumbers()
         exercise.sets.forEachIndexed { index, set ->
             key(set.key) {
-                SwipeToDeleteContainer(onDelete = { onDeleteSet(set.key) }) {
+                SwipeToDeleteContainer(onDelete = { onEditSet(SetEdit.Delete(exerciseKey, set.key)) }) {
                     SetRow(
-                        value = formatSet(exercise.trackingType, weightUnit, set.reps, set.weightKg, set.durationSeconds),
+                        value = formatSet(
+                            exercise.exercise.trackingType,
+                            weightUnit,
+                            set.reps,
+                            set.weightKg,
+                            set.durationSeconds,
+                        ),
                         leading = { SetMarker(label = setMarker(numbers[index], set.type)) },
-                        onClick = { onOpenSet(set.key) },
+                        onClick = { onEditSet(SetEdit.Open(exerciseKey, set.key)) },
                     )
                 }
             }
@@ -78,7 +87,7 @@ fun RoutineExerciseSection(
                 .fillMaxWidth()
                 .padding(start = 52.dp, end = 20.dp),
         ) {
-            AddSetButton(onClick = onAddSet)
+            AddSetButton(onClick = { onEditSet(SetEdit.Add(exerciseKey)) })
             Spacer(modifier = Modifier.weight(1f))
             RestChip(restSeconds = exercise.restSeconds, defaultSeconds = defaultRestSeconds, onClick = onEditRest)
         }
@@ -90,19 +99,15 @@ fun RoutineExerciseSection(
 private fun RoutineExerciseSectionPreview() {
     AppTheme {
         RoutineExerciseSection(
-            exercise = RoutineExerciseUiState(
-                exerciseId = 1,
-                name = "Bench Press",
-                category = Category.CHEST,
-                sets = List(3) { PlannedSetUiState(reps = 8, weightKg = 80.0) },
+            exercise = ExerciseUiState(
+                exercise = Exercise(id = 1, name = "Bench Press", category = Category.CHEST),
+                sets = List(3) { SetUiState(reps = 8, weightKg = 80.0) },
             ),
             weightUnit = WeightUnit.KG,
             defaultRestSeconds = 90,
             onRemove = {},
-            onAddSet = {},
             onEditRest = {},
-            onOpenSet = {},
-            onDeleteSet = {},
+            onEditSet = {},
         )
     }
 }

@@ -15,10 +15,13 @@ import com.jacopo.mygymtracker.domain.history.weekStart
 import com.jacopo.mygymtracker.domain.history.weekStreak
 import com.jacopo.mygymtracker.domain.model.BodyWeight
 import com.jacopo.mygymtracker.domain.model.WeightUnit
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -41,26 +44,31 @@ data class HistoryUiState(
     val weightUnit: WeightUnit = WeightUnit.KG,
     val latestBodyWeight: BodyWeight? = null,
     val isLoading: Boolean = true,
+    val selectedEntries: Set<Int> = emptySet(),
 ) {
     val workoutCount: Int = weeks.sumOf { it.workouts.size }
+    val isSelecting: Boolean = selectedEntries.isNotEmpty()
 }
 
 class HistoryViewModel(
-    workoutRepository: WorkoutRepository,
+    private val workoutRepository: WorkoutRepository,
     settingsRepository: SettingsRepository,
     bodyWeightRepository: BodyWeightRepository,
     clock: Clock = Clock.systemDefaultZone(),
     firstDayOfWeek: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
 ) : ViewModel() {
 
+    private val selectedEntries = MutableStateFlow<Set<Int>>(emptySet())
     val uiState: StateFlow<HistoryUiState> = combine(
         workoutRepository.observeHistory(),
         settingsRepository.observeSettings(),
         bodyWeightRepository.observeAll(),
-    ) { workouts, settings, bodyWeights ->
+        selectedEntries,
+    ) { workouts, settings, bodyWeights, selectedEntries ->
         val today = LocalDate.now(clock)
         val weeks = groupByWeek(workouts, clock.zone, firstDayOfWeek)
         val thisWeek = today.weekStart(firstDayOfWeek)
+        val validIds = workouts.mapTo(HashSet()) { it.id }
         HistoryUiState(
             weeks = weeks,
             streakWeeks = weekStreak(weeks, today, firstDayOfWeek),
@@ -71,12 +79,31 @@ class HistoryViewModel(
             weightUnit = settings.weightUnit,
             latestBodyWeight = bodyWeights.lastOrNull(),
             isLoading = false,
+            selectedEntries = selectedEntries.intersect(validIds),
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HistoryUiState(),
     )
+
+    fun toggleSelection(sessionId: Int) {
+        selectedEntries.update { current ->
+            if (sessionId in current) current - sessionId else current + sessionId
+        }
+    }
+
+    fun clearSelection() {
+        selectedEntries.value = emptySet()
+    }
+
+    fun deleteWorkouts() {
+        val ids = selectedEntries.value
+        clearSelection()
+        viewModelScope.launch {
+            workoutRepository.deleteWorkouts(ids)
+        }
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

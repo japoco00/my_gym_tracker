@@ -2,11 +2,8 @@ package com.jacopo.mygymtracker.ui.workout
 
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
-import com.jacopo.mygymtracker.domain.model.SetType
-import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WeightUnit
-import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.domain.progress.prSetIndex
@@ -14,9 +11,11 @@ import com.jacopo.mygymtracker.domain.progress.volumeKg
 import com.jacopo.mygymtracker.resttimer.NextSet
 import com.jacopo.mygymtracker.resttimer.RestTimer
 import com.jacopo.mygymtracker.ui.components.EditingSet
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.toLoggedSet
+import com.jacopo.mygymtracker.ui.components.toUiState
+import com.jacopo.mygymtracker.ui.components.toWorkoutExercise
 import java.time.Instant
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 /**
  * @property previousSets sets performed last time, by catalog exercise id, shown as a reference.
@@ -35,7 +34,7 @@ data class WorkoutUiState(
     val routineId: Int? = null,
     val routineName: String = "",
     val startedAt: Instant = Instant.EPOCH,
-    val exercises: List<WorkoutExerciseUiState> = emptyList(),
+    val exercises: List<ExerciseUiState> = emptyList(),
     val previousSets: Map<Int, List<LoggedSet>> = emptyMap(),
     val earlierSets: Map<Int, List<LoggedSet>> = emptyMap(),
     val catalogExercises: List<Exercise> = emptyList(),
@@ -88,31 +87,6 @@ enum class WorkoutExit {
     CLOSED,
 }
 
-/**
- * An exercise of the workout. [key] is a stable UI identity for list keys and callbacks.
- * [restSeconds] is the rest after each of its sets; null uses the default from the settings.
- */
-data class WorkoutExerciseUiState @OptIn(ExperimentalUuidApi::class) constructor(
-    val key: String = Uuid.random().toString(),
-    val exercise: Exercise,
-    val sets: List<WorkoutSetUiState> = emptyList(),
-    val restSeconds: Int? = null,
-) {
-    /** The weight warm-up sets ramp up to: the first normal set's, or null when there's no weight to warm up for. */
-    val warmUpTargetKg: Double? = sets.firstOrNull { it.type == SetType.NORMAL }?.weightKg
-        ?.takeIf { exercise.trackingType == TrackingType.WEIGHT_REPS && it > 0 }
-}
-
-data class WorkoutSetUiState @OptIn(ExperimentalUuidApi::class) constructor(
-    val key: String = Uuid.random().toString(),
-    val reps: Int = 0,
-    val weightKg: Double = 0.0,
-    val durationSeconds: Int = 0,
-    val isCompleted: Boolean = false,
-    val type: SetType = SetType.NORMAL,
-    val rpe: Double? = null,
-)
-
 sealed interface WorkoutDialog {
     /** Finishing drops the [uncheckedSets] that were never completed. */
     data class ConfirmFinish(val uncheckedSets: Int) : WorkoutDialog
@@ -147,42 +121,12 @@ fun WorkoutUiState.withWorkout(
     isLoading = false,
 )
 
-private fun WorkoutExercise.toUiState(): WorkoutExerciseUiState = WorkoutExerciseUiState(
-    exercise = exercise,
-    sets = sets.map { it.toUiState() },
-    restSeconds = restSeconds,
-)
-
-fun LoggedSet.toUiState(): WorkoutSetUiState = WorkoutSetUiState(
-    reps = reps,
-    weightKg = weightKg,
-    durationSeconds = durationSeconds,
-    isCompleted = isCompleted,
-    type = type,
-    rpe = rpe,
-)
-
 fun WorkoutUiState.toDomain(sessionId: Int): WorkoutSession = WorkoutSession(
     id = sessionId,
     routineId = routineId,
     routineName = routineName,
     startedAt = startedAt,
-    exercises = exercises.map { exercise ->
-        WorkoutExercise(
-            exercise = exercise.exercise,
-            sets = exercise.sets.map { it.toLoggedSet() },
-            restSeconds = exercise.restSeconds,
-        )
-    },
-)
-
-private fun WorkoutSetUiState.toLoggedSet(): LoggedSet = LoggedSet(
-    reps = reps,
-    weightKg = weightKg,
-    durationSeconds = durationSeconds,
-    isCompleted = isCompleted,
-    type = type,
-    rpe = rpe,
+    exercises = exercises.map { it.toWorkoutExercise() },
 )
 
 /** The set at [WorkoutUiState.nextSetKey], for the rest timer's notification. */

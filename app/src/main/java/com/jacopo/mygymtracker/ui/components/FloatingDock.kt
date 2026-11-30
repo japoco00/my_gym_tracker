@@ -1,19 +1,20 @@
 package com.jacopo.mygymtracker.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,12 +42,14 @@ class DockAction(val label: String, val onClick: () -> Unit)
 private val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private val StandardAccelerate = CubicBezierEasing(0.3f, 0f, 1f, 1f)
 private val DockElevation = 6.dp
+private val ActionButtonSize = 64.dp
+private val ActionButtonGap = 4.dp
+private val ActionSlotWidth = ActionButtonGap + ActionButtonSize
 
 /**
  * The tab bar as a floating pill, with the current tab's [action] attached as a "+" segment.
  * Off spec: M3 has no floating navigation bar, so this wraps a [ShortNavigationBar] with icons only.
- * The "+" fades and shrinks first, then the gap closes; the hand-timed exit keeps the bar from
- * jumping while the button is still visible.
+ * Equal slots on both sides keep the bar centered while the "+" pops in and out on the right.
  */
 @Composable
 fun FloatingDock(action: DockAction?, modifier: Modifier = Modifier, items: @Composable () -> Unit) {
@@ -61,6 +64,7 @@ fun FloatingDock(action: DockAction?, modifier: Modifier = Modifier, items: @Com
     )
     val barShape = RoundedCornerShape(topStart = 32.dp, topEnd = corner, bottomEnd = corner, bottomStart = 32.dp)
     Row(modifier = modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(modifier = Modifier.width(ActionSlotWidth))
         ShortNavigationBar(
             modifier = Modifier
                 .weight(1f, fill = false)
@@ -69,24 +73,24 @@ fun FloatingDock(action: DockAction?, modifier: Modifier = Modifier, items: @Com
             windowInsets = WindowInsets(0),
             content = items,
         )
-        // Unclipped, or the clip would cut the button's shadow.
-        AnimatedVisibility(
-            visible = hasAction,
-            enter = expandHorizontally(motion.defaultSpatialSpec(), expandFrom = Alignment.Start, clip = false) +
-                fadeIn(motion.defaultEffectsSpec()),
-            exit = fadeOut(tween(100, easing = LinearEasing)) +
-                scaleOut(tween(150, easing = StandardAccelerate), targetScale = 0.6f) +
-                shrinkHorizontally(tween(350, delayMillis = 100, easing = Standard), shrinkTowards = Alignment.Start, clip = false),
-        ) {
-            FloatingActionButton(
-                onClick = { action?.onClick() },
-                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 32.dp, bottomEnd = 32.dp, bottomStart = 8.dp),
-                containerColor = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(start = 4.dp)
-                    .size(64.dp),
+        Box(modifier = Modifier.width(ActionSlotWidth)) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = hasAction,
+                enter = scaleIn(motion.defaultSpatialSpec(), initialScale = 0.6f) +
+                    fadeIn(motion.defaultEffectsSpec()),
+                exit = fadeOut(tween(100, easing = LinearEasing)) +
+                    scaleOut(tween(150, easing = StandardAccelerate), targetScale = 0.6f),
             ) {
-                Icon(Icons.Default.Add, contentDescription = shownAction?.label)
+                FloatingActionButton(
+                    onClick = { action?.onClick() },
+                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 32.dp, bottomEnd = 32.dp, bottomStart = 8.dp),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(start = ActionButtonGap)
+                        .size(ActionButtonSize),
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = shownAction?.label)
+                }
             }
         }
     }

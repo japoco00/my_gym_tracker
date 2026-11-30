@@ -12,11 +12,15 @@ import com.jacopo.mygymtracker.data.repository.WorkoutRepository
 import com.jacopo.mygymtracker.di.appContainer
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.Routine
-import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.toRoutineExercises
 import com.jacopo.mygymtracker.domain.warmup.warmUpSets
 import com.jacopo.mygymtracker.resttimer.RestTimerController
-import com.jacopo.mygymtracker.ui.components.EditingSet
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.SetEdit
+import com.jacopo.mygymtracker.ui.components.SetUiState
+import com.jacopo.mygymtracker.ui.components.apply
+import com.jacopo.mygymtracker.ui.components.toUiState
+import com.jacopo.mygymtracker.ui.components.updateExercise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -129,11 +133,11 @@ class WorkoutViewModel(
                     .filter { it.id in ids && it.id !in presentExerciseIds(state) }
                     .map { exercise ->
                         val lastTime = previousSets[exercise.id].orEmpty()
-                        WorkoutExerciseUiState(
+                        ExerciseUiState(
                             exercise = exercise,
                             sets = lastTime
                                 .map { it.copy(isCompleted = false).toUiState() }
-                                .ifEmpty { listOf(WorkoutSetUiState()) },
+                                .ifEmpty { listOf(SetUiState()) },
                         )
                     }
                 state.copy(
@@ -196,61 +200,29 @@ class WorkoutViewModel(
         updateExercise(exerciseKey) { it.copy(restSeconds = seconds) }
     }
 
-    /** Adds a set that copies the last one, so the next set is usually one tap away. */
-    fun addSet(exerciseKey: String) {
-        updateExercise(exerciseKey) { exercise ->
-            val lastSet = exercise.sets.lastOrNull()
-            val nextSet = WorkoutSetUiState(
-                reps = lastSet?.reps ?: 0,
-                weightKg = lastSet?.weightKg ?: 0.0,
-                durationSeconds = lastSet?.durationSeconds ?: 0,
+    /**
+     * Applies [edit] to the workout's sets. Ticking a set-off starts the rest before the next one,
+     * unless auto-start is off in the settings.
+     */
+    fun editSet(edit: SetEdit) {
+        if (edit is SetEdit.Open) {
+            _uiState.update { it.copy(editingSet = it.editingSet.apply(edit)) }
+            return
+        }
+        editWorkout { state ->
+            state.copy(
+                exercises = state.exercises.apply(edit),
+                editingSet = state.editingSet.apply(edit),
+                lastToggledSetKey = if (edit is SetEdit.Completed) edit.setKey else state.lastToggledSetKey,
             )
-            exercise.copy(sets = exercise.sets + nextSet)
         }
-    }
-
-    fun removeSet(exerciseKey: String, setKey: String) {
-        updateExercise(exerciseKey) { exercise ->
-            exercise.copy(sets = exercise.sets.filterNot { it.key == setKey })
+        if (edit is SetEdit.Completed && edit.completed && _uiState.value.autoStartRest) {
+            startRest(edit.exerciseKey)
         }
-        _uiState.update { state ->
-            state.copy(editingSet = state.editingSet?.takeIf { it.setKey != setKey })
-        }
-    }
-
-    fun openSetEditor(exerciseKey: String, setKey: String) {
-        _uiState.update { it.copy(editingSet = EditingSet(exerciseKey, setKey)) }
     }
 
     fun closeSetEditor() {
         _uiState.update { it.copy(editingSet = null) }
-    }
-
-    fun updateSetReps(exerciseKey: String, setKey: String, reps: Int) {
-        updateSet(exerciseKey, setKey) { it.copy(reps = reps.coerceAtLeast(0)) }
-    }
-
-    fun updateSetWeight(exerciseKey: String, setKey: String, weightKg: Double) {
-        updateSet(exerciseKey, setKey) { it.copy(weightKg = weightKg.coerceAtLeast(0.0)) }
-    }
-
-    fun updateSetDuration(exerciseKey: String, setKey: String, seconds: Int) {
-        updateSet(exerciseKey, setKey) { it.copy(durationSeconds = seconds.coerceAtLeast(0)) }
-    }
-
-    fun updateSetType(exerciseKey: String, setKey: String, type: SetType) {
-        updateSet(exerciseKey, setKey) { it.copy(type = type) }
-    }
-
-    fun updateSetRpe(exerciseKey: String, setKey: String, rpe: Double?) {
-        updateSet(exerciseKey, setKey) { it.copy(rpe = rpe) }
-    }
-
-    /** Ticking a set off starts the rest before the next one, unless auto-start is off in the settings. */
-    fun setCompleted(exerciseKey: String, setKey: String, completed: Boolean) {
-        updateSet(exerciseKey, setKey) { it.copy(isCompleted = completed) }
-        _uiState.update { it.copy(lastToggledSetKey = setKey) }
-        if (completed && _uiState.value.autoStartRest) startRest(exerciseKey)
     }
 
     /** Starts the rest of an exercise: its own, or the default. */
@@ -345,7 +317,7 @@ class WorkoutViewModel(
         _uiState.update { it.copy(dialog = null, exit = WorkoutExit.FINISHED) }
     }
 
-    /** viewModelScope is already cancelled here, so a pending draft is saved in the app scope. */
+    /** viewModelScope is already canceled here, so a pending draft is saved in the app scope. */
     override fun onCleared() {
         if (!hasUnsavedEdits) return
         val workout = _uiState.value.toDomain(sessionId)
@@ -359,7 +331,7 @@ class WorkoutViewModel(
             delay(DRAFT_SAVE_DELAY_MS)
             val workout = _uiState.value.toDomain(sessionId)
             withContext(NonCancellable) { workoutRepository.saveDraft(workout) }
-            // Not reached if a newer edit cancelled this job meanwhile: that edit is still unsaved.
+            // Not reached if a newer edit canceled this job meanwhile: that edit is still unsaved.
             hasUnsavedEdits = false
         }
     }
@@ -375,28 +347,10 @@ class WorkoutViewModel(
 
     private inline fun updateExercise(
         exerciseKey: String,
-        crossinline transform: (WorkoutExerciseUiState) -> WorkoutExerciseUiState,
+        crossinline transform: (ExerciseUiState) -> ExerciseUiState,
     ) {
         editWorkout { state ->
-            state.copy(
-                exercises = state.exercises.map { exercise ->
-                    if (exercise.key == exerciseKey) transform(exercise) else exercise
-                },
-            )
-        }
-    }
-
-    private inline fun updateSet(
-        exerciseKey: String,
-        setKey: String,
-        crossinline transform: (WorkoutSetUiState) -> WorkoutSetUiState,
-    ) {
-        updateExercise(exerciseKey) { exercise ->
-            exercise.copy(
-                sets = exercise.sets.map { set ->
-                    if (set.key == setKey) transform(set) else set
-                },
-            )
+            state.copy(exercises = state.exercises.updateExercise(exerciseKey, transform))
         }
     }
 

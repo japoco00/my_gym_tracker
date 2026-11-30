@@ -55,17 +55,11 @@ fun NavGraphBuilder.routineDetailDestination(
                 onDismissNewExercise = viewModel::closeNewExerciseSheet,
                 onConfirmNewExercise = viewModel::addNewExercise,
                 onRemoveExercise = viewModel::removeExercise,
-                onAddSet = viewModel::addSet,
                 onOpenRestEditor = viewModel::openRestEditor,
                 onCloseRestEditor = viewModel::closeRestEditor,
                 onRestChange = viewModel::setRest,
-                onOpenSetEditor = viewModel::openSetEditor,
+                onEditSet = viewModel::editSet,
                 onCloseSetEditor = viewModel::closeSetEditor,
-                onDeleteSet = viewModel::removeSet,
-                onRepsChange = viewModel::updateSetReps,
-                onWeightChange = viewModel::updateSetWeight,
-                onDurationChange = viewModel::updateSetDuration,
-                onTypeChange = viewModel::updateSetType,
                 modifier = route.routineId?.let { Modifier.sharedContainer(routineContainerKey(it)) } ?: Modifier,
             )
         }

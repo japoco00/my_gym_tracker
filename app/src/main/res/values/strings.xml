@@ -191,6 +191,18 @@
     <string name="history_delete">Delete workout</string>
     <string name="history_delete_title">Delete this workout?</string>
     <string name="history_delete_message">It will be removed from your history and progress.</string>
+    <plurals name="history_selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="history_delete_selected_title">
+        <item quantity="one">Delete %d workout?</item>
+        <item quantity="other">Delete %d workouts?</item>
+    </plurals>
+    <plurals name="history_delete_selected_message">
+        <item quantity="one">It will be removed from your history and progress.</item>
+        <item quantity="other">They will be removed from your history and progress.</item>
+    </plurals>
     <string name="history_edit_title">Edit workout</string>
     <string name="history_edit_needs_set">Keep at least one set, or delete the workout instead.</string>
 

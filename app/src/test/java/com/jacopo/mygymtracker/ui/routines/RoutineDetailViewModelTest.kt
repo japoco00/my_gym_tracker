@@ -18,6 +18,8 @@ import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.SetEdit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -132,7 +134,7 @@ class RoutineDetailViewModelTest {
         viewModel.addNewExercise("Squat", Category.LEGS, TrackingType.WEIGHT_REPS, isBarbell = true)
         val squat = viewModel.uiState.value.exercises.single()
 
-        viewModel.updateSetType(squat.key, squat.sets.first().key, SetType.WARM_UP)
+        viewModel.editSet(SetEdit.Type(squat.key, squat.sets.first().key, SetType.WARM_UP))
 
         val saved = awaitRoutines { routines -> routines.any { routine -> routine.exercises.any { it.sets.first().type == SetType.WARM_UP } } }
         assertEquals(listOf(SetType.WARM_UP, SetType.NORMAL, SetType.NORMAL), saved.single().exercises.single().sets.map { it.type })
@@ -142,7 +144,7 @@ class RoutineDetailViewModelTest {
     fun isNameTaken_ignoresCaseAcrossTheCatalogAndNewExercises() {
         val state = RoutineDetailUiState(
             catalogExercises = listOf(Exercise(id = 1, name = "Bench Press", category = Category.CHEST)),
-            exercises = listOf(RoutineExerciseUiState(name = "Pistol Squat")),
+            exercises = listOf(ExerciseUiState(exercise = Exercise(name = "Pistol Squat", category = Category.LEGS))),
         )
 
         assertTrue(state.isNameTaken(" bench press"))

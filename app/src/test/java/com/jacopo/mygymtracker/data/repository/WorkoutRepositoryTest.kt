@@ -195,6 +195,30 @@ class WorkoutRepositoryTest {
     }
 
     @Test
+    fun getEarlierSets_batchesCompletedSetsBeforeCutoff() = runTest {
+        val routine = savedRoutine()
+        val squatId = routine.exercises.first().exercise.id!!
+        val benchId = routine.exercises.last().exercise.id!!
+        finishWorkout(routine, at = 1, weightKg = 100.0)
+        finishWorkout(routine, at = 10, weightKg = 105.0)
+        finishWorkout(routine, at = 20, weightKg = 110.0)
+        workouts.startWorkout(routine, now = time(5))
+
+        val earlier = workouts.getEarlierSets(listOf(squatId, benchId), before = time(20))
+
+        assertEquals(
+            mapOf(
+                squatId to listOf(
+                    LoggedSet(5, 100.0, isCompleted = true),
+                    LoggedSet(5, 105.0, isCompleted = true),
+                ),
+            ),
+            earlier,
+        )
+        assertEquals(emptyMap<Int, List<LoggedSet>>(), workouts.getEarlierSets(emptyList(), before = time(20)))
+    }
+
+    @Test
     fun saveDraft_isIgnoredOnceWorkoutIsDiscarded() = runTest {
         val id = workouts.startWorkout(savedRoutine())!!
         val draft = workouts.getWorkout(id)!!
