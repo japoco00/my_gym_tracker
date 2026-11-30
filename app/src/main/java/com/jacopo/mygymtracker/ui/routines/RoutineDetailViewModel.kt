@@ -12,6 +12,7 @@ import com.jacopo.mygymtracker.di.appContainer
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
+import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
@@ -116,7 +117,12 @@ class RoutineDetailViewModel(
 
     /** Adds an exercise that isn't in the catalog yet; saving the routine adds it there. */
     fun addNewExercise(name: String, category: Category, trackingType: TrackingType, isBarbell: Boolean) {
-        val exercise = Exercise(name = name.trim(), category = category, trackingType = trackingType, isBarbell = isBarbell)
+        val exercise = Exercise(
+            name = normalizeExerciseName(name),
+            category = category,
+            trackingType = trackingType,
+            isBarbell = isBarbell,
+        )
         editRoutine { state ->
             state.copy(exercises = state.exercises + exercise.toUiState(), isNewExerciseSheetOpen = false)
         }

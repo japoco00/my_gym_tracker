@@ -10,6 +10,8 @@ import com.jacopo.mygymtracker.di.appContainer
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
+import com.jacopo.mygymtracker.domain.model.isSameExerciseName
+import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,13 +21,13 @@ import kotlinx.coroutines.launch
 /** Dialog shown on top of the exercise list. */
 sealed interface ExerciseDialog {
     /**
-     * Editor for a new ([exercise] `null`) or existing exercise; [rejectedName] was refused as a duplicate.
-     * [draftName] prefills a new exercise's name.
+     * Editor for a new ([exercise] `null`) or existing exercise, its name field starting at [name].
+     * [rejectedName] was refused as a duplicate.
      */
     data class Edit(
         val exercise: Exercise?,
+        val name: String = exercise?.name.orEmpty(),
         val rejectedName: String? = null,
-        val draftName: String = "",
     ) : ExerciseDialog
 
     data class ConfirmDelete(val exercise: Exercise) : ExerciseDialog
@@ -43,7 +45,7 @@ data class ExercisesUiState(
 ) {
     val visibleExercises: List<Exercise> = catalog.filter {
         (categoryFilter == null || it.category == categoryFilter) &&
-            it.name.contains(query.trim(), ignoreCase = true)
+            it.name.contains(normalizeExerciseName(query), ignoreCase = true)
     }
 
     /** [visibleExercises] grouped by category, in [Category] order. */
@@ -58,22 +60,18 @@ data class ExercisesUiState(
      * The query as a new exercise's name, each word capitalised (`rdl` → `Rdl`, `RDL` stays). Null when the query
      * is blank or the catalog already has that name, even in a category the filter hides.
      */
-    val createName: String? = query.trim()
-        .split(Whitespace)
-        .filter { it.isNotEmpty() }
+    val createName: String? = normalizeExerciseName(query)
+        .split(' ')
         .joinToString(" ") { word -> word.replaceFirstChar { it.titlecase() } }
-        .takeIf { name -> name.isNotEmpty() && catalog.none { it.name.equals(name, ignoreCase = true) } }
+        .takeIf { name -> name.isNotEmpty() && catalog.none { isSameExerciseName(it.name, name) } }
 
     /** Whether [name] belongs to another catalog exercise, or is the name the repository just refused. */
     fun isNameTaken(name: String): Boolean {
         val edit = dialog as? ExerciseDialog.Edit ?: return false
-        val trimmed = name.trim()
-        return trimmed.equals(edit.rejectedName, ignoreCase = true) ||
-            catalog.any { it.id != edit.exercise?.id && it.name.equals(trimmed, ignoreCase = true) }
+        return edit.rejectedName?.let { isSameExerciseName(it, name) } == true ||
+            catalog.any { it.id != edit.exercise?.id && isSameExerciseName(it.name, name) }
     }
 }
-
-private val Whitespace = Regex("\\s+")
 
 class ExercisesViewModel(
     private val exerciseRepository: ExerciseRepository,
@@ -97,7 +95,7 @@ class ExercisesViewModel(
     fun onCategoryFilterChange(category: Category?) = _uiState.update { it.copy(categoryFilter = category) }
 
     /** Opens the editor for a new exercise, its name field prefilled with [name]. */
-    fun openNewExercise(name: String = "") = showDialog(ExerciseDialog.Edit(exercise = null, draftName = name))
+    fun openNewExercise(name: String = "") = showDialog(ExerciseDialog.Edit(exercise = null, name = name))
 
     fun openEditExercise(exercise: Exercise) = showDialog(ExerciseDialog.Edit(exercise))
 
@@ -110,7 +108,10 @@ class ExercisesViewModel(
             ?: Exercise(name = name, category = category, trackingType = trackingType, isBarbell = isBarbell)
         showDialog(null)
         viewModelScope.launch {
-            if (!exerciseRepository.saveExercise(exercise)) showDialog(edit.copy(rejectedName = name.trim()))
+            if (!exerciseRepository.saveExercise(exercise)) {
+                val refused = normalizeExerciseName(name)
+                showDialog(edit.copy(name = refused, rejectedName = refused))
+            }
         }
     }
 

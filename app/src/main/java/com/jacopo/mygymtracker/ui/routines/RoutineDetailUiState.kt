@@ -6,6 +6,7 @@ import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.domain.model.RoutineExercise
 import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WeightUnit
+import com.jacopo.mygymtracker.domain.model.isSameExerciseName
 import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetUiState
@@ -40,11 +41,9 @@ data class RoutineDetailUiState(
      * A new exercise can't reuse a catalog name, or one already typed here:
      * saving would silently link it to that exercise instead.
      */
-    fun isNameTaken(name: String): Boolean {
-        val trimmed = name.trim()
-        return catalogExercises.any { it.name.equals(trimmed, ignoreCase = true) } ||
-            exercises.any { it.exercise.id == null && it.exercise.name.equals(trimmed, ignoreCase = true) }
-    }
+    fun isNameTaken(name: String): Boolean =
+        catalogExercises.any { isSameExerciseName(it.name, name) } ||
+            exercises.any { it.exercise.id == null && isSameExerciseName(it.exercise.name, name) }
 }
 
 // region Mappers

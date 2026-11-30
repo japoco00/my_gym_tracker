@@ -63,7 +63,7 @@ com.jacopo.mygymtracker
 4. **`ui/<feature>/`**: Immutable presentation state (`*UiState`) consumed by Compose screens.
 
 ### 4.2 Relational Model & Catalog Rules
-- **Exercise Catalog**: [`ExerciseEntity`](class://com.jacopo.mygymtracker.data.local.entity.ExerciseEntity) is the global exercise catalog, unique by name ignoring case. Routines and workouts reference it; it never holds a `routineId`.
+- **Exercise Catalog**: [`ExerciseEntity`](class://com.jacopo.mygymtracker.data.local.entity.ExerciseEntity) is the global exercise catalog, unique by name ignoring case. Names are stored normalised (trimmed, single spaces); compare them with `isSameExerciseName` (`domain/model/Exercise.kt`), never by hand. Routines and workouts reference it; it never holds a `routineId`.
 - **Ownership cascades**: `routines → routine_exercises → planned_sets` and `workout_sessions → workout_exercises → logged_sets` use `onDelete = CASCADE`.
 - **Catalog references RESTRICT**: `routine_exercises.exerciseId` and `workout_exercises.exerciseId` block deleting an exercise still in use; `ExerciseRepository` checks first so the UI can explain why.
 - **History outlives routines**: `workout_sessions.routineId` is `SET_NULL` and `routineName` is a snapshot taken at start.

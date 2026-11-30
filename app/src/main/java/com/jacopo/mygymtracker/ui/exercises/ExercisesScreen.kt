@@ -314,7 +314,7 @@ private fun ExerciseDialogHost(
                 exercise = dialog.exercise,
                 onSave = onSaveExercise,
                 onDismiss = onDismiss,
-                initialName = dialog.rejectedName ?: dialog.exercise?.name ?: dialog.draftName,
+                initialName = dialog.name,
                 defaultCategory = uiState.categoryFilter ?: Category.OTHER,
                 isNameTaken = uiState::isNameTaken,
             )

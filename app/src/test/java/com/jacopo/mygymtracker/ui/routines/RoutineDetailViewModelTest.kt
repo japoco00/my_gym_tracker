@@ -141,13 +141,13 @@ class RoutineDetailViewModelTest {
     }
 
     @Test
-    fun isNameTaken_ignoresCaseAcrossTheCatalogAndNewExercises() {
+    fun isNameTaken_ignoresCaseAndSpacesAcrossTheCatalogAndNewExercises() {
         val state = RoutineDetailUiState(
             catalogExercises = listOf(Exercise(id = 1, name = "Bench Press", category = Category.CHEST)),
             exercises = listOf(ExerciseUiState(exercise = Exercise(name = "Pistol Squat", category = Category.LEGS))),
         )
 
-        assertTrue(state.isNameTaken(" bench press"))
+        assertTrue(state.isNameTaken(" bench  press"))
         assertTrue(state.isNameTaken("PISTOL SQUAT"))
         assertFalse(state.isNameTaken("Squat"))
     }

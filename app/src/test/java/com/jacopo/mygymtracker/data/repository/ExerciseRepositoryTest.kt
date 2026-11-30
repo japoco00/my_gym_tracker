@@ -46,6 +46,23 @@ class ExerciseRepositoryTest {
     }
 
     @Test
+    fun saveExercise_collapsesSpacesSoTheyCantMakeADuplicate() = runTest {
+        assertTrue(exercises.saveExercise(newExercise(" Bench   Press ")))
+
+        assertFalse(exercises.saveExercise(newExercise("bench  press")))
+        assertEquals(listOf("Bench Press"), exercises.observeCatalog().first().map { it.name })
+    }
+
+    @Test
+    fun saveRoutine_linksANewExerciseWithExtraSpacesToTheCatalogEntry() = runTest {
+        exercises.saveExercise(newExercise("Bench Press"))
+
+        routines.saveRoutine(routineOf("Push", newExercise("bench  press") to emptyList()))
+
+        assertEquals(listOf("Bench Press"), exercises.observeCatalog().first().map { it.name })
+    }
+
+    @Test
     fun saveExercise_renameAppliesToRoutines() = runTest {
         val routineId = routines.saveRoutine(routineOf("Push", newExercise("Bench") to emptyList()))
         val bench = catalogEntry("Bench")

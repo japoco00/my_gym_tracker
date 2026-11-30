@@ -53,21 +53,28 @@ class ExercisesViewModelTest {
         val viewModel = loadedViewModel()
         viewModel.openNewExercise()
 
-        viewModel.saveExercise(" bench press", Category.CHEST, TrackingType.WEIGHT_REPS, isBarbell = true)
+        viewModel.saveExercise(" bench  press", Category.CHEST, TrackingType.WEIGHT_REPS, isBarbell = true)
 
         val dialog = viewModel.uiState.first { it.dialog != null }.dialog
-        assertEquals(ExerciseDialog.Edit(exercise = null, rejectedName = "bench press"), dialog)
+        assertEquals(ExerciseDialog.Edit(exercise = null, name = "bench press", rejectedName = "bench press"), dialog)
     }
 
     @Test
-    fun isNameTaken_ignoresCaseAndTheEditedExercise() {
+    fun isNameTaken_ignoresCaseSpacesAndTheEditedExercise() {
         val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
-        val squat = Exercise(id = 2, name = "Squat", category = Category.LEGS)
+        val squat = Exercise(id = 2, name = "Front Squat", category = Category.LEGS)
         val state = ExercisesUiState(catalog = listOf(bench, squat), dialog = ExerciseDialog.Edit(bench))
 
         assertFalse(state.isNameTaken("bench press"))
-        assertTrue(state.isNameTaken(" squat "))
-        assertFalse(state.copy(dialog = null).isNameTaken("Squat"))
+        assertTrue(state.isNameTaken(" front  squat "))
+        assertFalse(state.copy(dialog = null).isNameTaken("Front Squat"))
+    }
+
+    @Test
+    fun visibleExercises_matchesAQueryWithExtraSpaces() {
+        val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
+
+        assertEquals(listOf(bench), ExercisesUiState(catalog = listOf(bench), query = " bench   press").visibleExercises)
     }
 
     @Test

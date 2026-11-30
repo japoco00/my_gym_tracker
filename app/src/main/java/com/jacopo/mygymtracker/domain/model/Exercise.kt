@@ -14,3 +14,15 @@ data class Exercise(
     val note: String? = null,
     val isBarbell: Boolean = false,
 )
+
+/**
+ * [name] as the catalog stores it: trimmed, each run of whitespace collapsed to one space. The catalog holds
+ * one exercise per name in this form, ignoring case ([isSameExerciseName]).
+ */
+fun normalizeExerciseName(name: String): String = name.trim().replace(Whitespace, " ")
+
+/** Whether [a] and [b] name the same catalog exercise. */
+fun isSameExerciseName(a: String, b: String): Boolean =
+    normalizeExerciseName(a).equals(normalizeExerciseName(b), ignoreCase = true)
+
+private val Whitespace = Regex("\\s+")
