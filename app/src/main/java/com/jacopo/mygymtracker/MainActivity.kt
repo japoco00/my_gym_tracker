@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jacopo.mygymtracker.domain.model.ThemeMode
 import com.jacopo.mygymtracker.ui.MyGymTrackerApp
@@ -44,7 +45,11 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            AppTheme(darkTheme = darkTheme, dynamicColor = settings.dynamicColor) {
+            AppTheme(
+                darkTheme = darkTheme,
+                dynamicColor = settings.dynamicColor,
+                seedColor = ComposeColor(settings.seedColor),
+            ) {
                 MyGymTrackerApp(
                     widgetDestination = viewModel.widgetDestination.collectAsStateWithLifecycle().value,
                     onWidgetDestinationOpened = viewModel::onWidgetDestinationOpened,
