@@ -26,6 +26,7 @@ fun NavGraphBuilder.exercisesDestination(
             uiState = uiState,
             onQueryChange = viewModel::onQueryChange,
             onCategoryFilterChange = viewModel::onCategoryFilterChange,
+            onCreateExercise = viewModel::openNewExercise,
             onExerciseClick = { exercise -> onOpenExerciseProgress(checkNotNull(exercise.id)) },
             onEditExercise = viewModel::openEditExercise,
             onDeleteExercise = viewModel::requestDelete,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
@@ -69,6 +70,7 @@ fun ExercisesScreen(
     uiState: ExercisesUiState,
     onQueryChange: (String) -> Unit,
     onCategoryFilterChange: (Category?) -> Unit,
+    onCreateExercise: (name: String) -> Unit,
     onExerciseClick: (Exercise) -> Unit,
     onEditExercise: (Exercise) -> Unit,
     onDeleteExercise: (Exercise) -> Unit,
@@ -110,7 +112,20 @@ fun ExercisesScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            if (uiState.visibleGroups.isEmpty()) {
+            val createName = uiState.createName
+            // Hidden while the query names an existing exercise; otherwise offers to create it.
+            if (uiState.query.isBlank() || createName != null) {
+                item(key = "create") {
+                    CreateExerciseItem(
+                        name = createName,
+                        onClick = { onCreateExercise(createName.orEmpty()) },
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(bottom = 16.dp),
+                    )
+                }
+            }
+            if (uiState.visibleGroups.isEmpty() && createName == null) {
                 item(key = "empty") {
                     EmptyStateText(
                         text = stringResource(R.string.exercises_empty),
@@ -145,6 +160,33 @@ fun ExercisesScreen(
 @Composable
 private fun CatalogPill(count: Int) {
     Pill(icon = painterResource(R.drawable.ic_list), text = pluralStringResource(R.plurals.exercises_catalog_count, count, count))
+}
+
+/** A tonal one-row group that creates [name], or a blank exercise without one. */
+@Composable
+private fun CreateExerciseItem(name: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+        modifier = modifier,
+        leadingContent = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
+    ) {
+        Text(
+            text = if (name == null) {
+                stringResource(R.string.exercises_create)
+            } else {
+                stringResource(R.string.exercises_create_named, name)
+            },
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
@@ -262,7 +304,7 @@ private fun ExerciseDialogHost(
                 exercise = dialog.exercise,
                 onSave = onSaveExercise,
                 onDismiss = onDismiss,
-                initialName = dialog.rejectedName ?: dialog.exercise?.name.orEmpty(),
+                initialName = dialog.rejectedName ?: dialog.exercise?.name ?: dialog.draftName,
                 defaultCategory = uiState.categoryFilter ?: Category.OTHER,
                 isNameTaken = uiState::isNameTaken,
             )
@@ -308,6 +350,7 @@ private fun ExercisesScreenPreview() {
             ),
             onQueryChange = {},
             onCategoryFilterChange = {},
+            onCreateExercise = {},
             onExerciseClick = {},
             onEditExercise = {},
             onDeleteExercise = {},

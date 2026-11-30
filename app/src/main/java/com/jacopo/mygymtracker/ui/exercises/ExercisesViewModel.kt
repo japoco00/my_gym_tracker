@@ -18,8 +18,15 @@ import kotlinx.coroutines.launch
 
 /** Dialog shown on top of the exercise list. */
 sealed interface ExerciseDialog {
-    /** Editor for a new ([exercise] `null`) or existing exercise; [rejectedName] was refused as a duplicate. */
-    data class Edit(val exercise: Exercise?, val rejectedName: String? = null) : ExerciseDialog
+    /**
+     * Editor for a new ([exercise] `null`) or existing exercise; [rejectedName] was refused as a duplicate.
+     * [draftName] prefills a new exercise's name.
+     */
+    data class Edit(
+        val exercise: Exercise?,
+        val rejectedName: String? = null,
+        val draftName: String = "",
+    ) : ExerciseDialog
 
     data class ConfirmDelete(val exercise: Exercise) : ExerciseDialog
 
@@ -47,6 +54,16 @@ data class ExercisesUiState(
         category == categoryFilter || catalog.any { it.category == category }
     }
 
+    /**
+     * The query as a new exercise's name, each word capitalised (`rdl` → `Rdl`, `RDL` stays). Null when the query
+     * is blank or the catalog already has that name, even in a category the filter hides.
+     */
+    val createName: String? = query.trim()
+        .split(Whitespace)
+        .filter { it.isNotEmpty() }
+        .joinToString(" ") { word -> word.replaceFirstChar { it.titlecase() } }
+        .takeIf { name -> name.isNotEmpty() && catalog.none { it.name.equals(name, ignoreCase = true) } }
+
     /** Whether [name] belongs to another catalog exercise, or is the name the repository just refused. */
     fun isNameTaken(name: String): Boolean {
         val edit = dialog as? ExerciseDialog.Edit ?: return false
@@ -55,6 +72,8 @@ data class ExercisesUiState(
             catalog.any { it.id != edit.exercise?.id && it.name.equals(trimmed, ignoreCase = true) }
     }
 }
+
+private val Whitespace = Regex("\\s+")
 
 class ExercisesViewModel(
     private val exerciseRepository: ExerciseRepository,
@@ -77,7 +96,8 @@ class ExercisesViewModel(
 
     fun onCategoryFilterChange(category: Category?) = _uiState.update { it.copy(categoryFilter = category) }
 
-    fun openNewExercise() = showDialog(ExerciseDialog.Edit(exercise = null))
+    /** Opens the editor for a new exercise, its name field prefilled with [name]. */
+    fun openNewExercise(name: String = "") = showDialog(ExerciseDialog.Edit(exercise = null, draftName = name))
 
     fun openEditExercise(exercise: Exercise) = showDialog(ExerciseDialog.Edit(exercise))
 
