@@ -127,6 +127,22 @@ class WorkoutRepositoryTest {
     }
 
     @Test
+    fun deleteWorkouts_removesOnlyGivenSessions() = runTest {
+        val routine = savedRoutine()
+        val firstId = finishWorkout(routine, at = 1)
+        val secondId = finishWorkout(routine, at = 10)
+        val keptId = finishWorkout(routine, at = 20)
+
+        workouts.deleteWorkouts(setOf(firstId, secondId))
+
+        assertEquals(listOf(keptId), workouts.observeHistory().first().map { it.id })
+        assertNull(workouts.getWorkout(firstId))
+        assertNull(workouts.getWorkout(secondId))
+        val kept = workouts.getWorkout(keptId)!!
+        assertEquals(listOf(LoggedSet(5, 100.0, isCompleted = true)), kept.exercises.single().sets)
+    }
+
+    @Test
     fun history_aggregatesCompletedSetsNewestFirst() = runTest {
         val routine = savedRoutine()
         finishWorkout(routine, at = 1)
