@@ -1,13 +1,10 @@
 package com.jacopo.mygymtracker.ui.navigation
 
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.jacopo.mygymtracker.R
@@ -25,8 +22,8 @@ fun NavGraphBuilder.routinesDestination(
 ) {
     composable<RoutinesRoute>(
         // The tapped row or new-routine card grows into the editor, so the rest of the list only fades.
-        exitTransition = { if (targetState.destination.hasRoute<RoutineDetailRoute>()) fadeOut() else null },
-        popEnterTransition = { if (initialState.destination.hasRoute<RoutineDetailRoute>()) fadeIn() else null },
+        exitTransition = { routineEditorFadeOut() },
+        popEnterTransition = { routineEditorFadeIn() },
     ) {
         val viewModel: RoutinesViewModel = viewModel(factory = RoutinesViewModel.Factory)
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()

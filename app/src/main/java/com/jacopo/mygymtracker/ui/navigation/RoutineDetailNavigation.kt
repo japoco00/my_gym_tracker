@@ -1,5 +1,8 @@
 package com.jacopo.mygymtracker.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -26,14 +30,15 @@ data class RoutineDetailRoute(val routineId: Int? = null)
 
 /**
  * Opened from the routines list, the editor grows out of the routine's row (or the new-routine card) and
- * shrinks back into it, so the screen itself only fades. From Home or the widget it keeps the nav host's slide.
+ * shrinks back into it, so both screens only fade ([routineEditorFadeIn], [routineEditorFadeOut]). From Home
+ * or the widget it keeps the nav host's slide.
  */
 fun NavGraphBuilder.routineDetailDestination(
     onNavigateBack: () -> Unit,
 ) {
     composable<RoutineDetailRoute>(
-        enterTransition = { if (initialState.destination.hasRoute<RoutinesRoute>()) fadeIn() else null },
-        popExitTransition = { if (targetState.destination.hasRoute<RoutinesRoute>()) fadeOut() else null },
+        enterTransition = { routineEditorFadeIn() },
+        popExitTransition = { routineEditorFadeOut() },
     ) { backStackEntry ->
         val route = backStackEntry.toRoute<RoutineDetailRoute>()
         val viewModel: RoutineDetailViewModel = viewModel(
@@ -67,6 +72,21 @@ fun NavGraphBuilder.routineDetailDestination(
 
 fun NavController.navigateToRoutineDetail(routineId: Int? = null) {
     navigate(route = RoutineDetailRoute(routineId = routineId))
+}
+
+/** Fades a screen in when the editor opens from, or closes back into, the routines list; else the default. */
+internal fun AnimatedContentTransitionScope<NavBackStackEntry>.routineEditorFadeIn(): EnterTransition? =
+    if (isBetweenRoutinesAndEditor()) fadeIn() else null
+
+/** Fades a screen out when the editor opens from, or closes back into, the routines list; else the default. */
+internal fun AnimatedContentTransitionScope<NavBackStackEntry>.routineEditorFadeOut(): ExitTransition? =
+    if (isBetweenRoutinesAndEditor()) fadeOut() else null
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isBetweenRoutinesAndEditor(): Boolean {
+    val from = initialState.destination
+    val to = targetState.destination
+    return (from.hasRoute<RoutinesRoute>() && to.hasRoute<RoutineDetailRoute>()) ||
+        (from.hasRoute<RoutineDetailRoute>() && to.hasRoute<RoutinesRoute>())
 }
 
 /** Pops the editor only, so a repeated call can't pop the screen below it. */
