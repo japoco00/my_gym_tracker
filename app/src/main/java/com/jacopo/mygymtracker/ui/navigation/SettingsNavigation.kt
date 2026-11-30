@@ -61,6 +61,7 @@ fun NavGraphBuilder.settingsDestination(
             onOpenRestAlertSettings = { context.startActivity(RestTimerNotifications.restOverSettingsIntent(context)) },
             onThemeModeChange = viewModel::setThemeMode,
             onDynamicColorChange = viewModel::setDynamicColor,
+            onSeedColorChange = viewModel::setSeedColor,
             onExportBackup = { exportLauncher.launch("gym-${LocalDate.now()}.json") },
             onExportCsv = { csvLauncher.launch("gym-${LocalDate.now()}.csv") },
             // Some providers report .json files as a generic binary.

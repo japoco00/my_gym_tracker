@@ -393,6 +393,10 @@
     <string name="theme_dark">Dark</string>
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_description">Colors from your wallpaper</string>
+    <string name="settings_seed_color">Color</string>
+    <string name="settings_seed_color_description">The app\'s colors all grow from this one</string>
+    <string name="seed_color_preset">Color %1$d</string>
+    <string name="seed_color_hue">Hue</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_export">Export backup</string>
     <string name="settings_backup_export_description">Save your exercises, routines, finished workouts, body weights and settings to a file.</string>

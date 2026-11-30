@@ -120,6 +120,10 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
     }
 
+    fun setSeedColor(argb: Int) {
+        viewModelScope.launch { settingsRepository.setSeedColor(argb) }
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

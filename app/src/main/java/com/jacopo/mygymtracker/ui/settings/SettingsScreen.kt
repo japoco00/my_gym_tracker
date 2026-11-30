@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -86,6 +87,7 @@ fun SettingsScreen(
     onPlateToggle: (Double) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
+    onSeedColorChange: (Int) -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onExportCsv: () -> Unit,
@@ -98,6 +100,7 @@ fun SettingsScreen(
     var confirmImport by rememberSaveable { mutableStateOf(false) }
     var strongUnit by rememberSaveable { mutableStateOf<WeightUnit?>(null) }
     var editName by rememberSaveable { mutableStateOf(false) }
+    var pickSeedColor by rememberSaveable { mutableStateOf(false) }
     BackupMessageSnackbar(message = backupMessage, snackbarHostState = snackbarHostState, onShown = onBackupMessageShown)
     if (confirmImport) {
         ConfirmImportDialog(
@@ -127,6 +130,16 @@ fun SettingsScreen(
                 onNameChange(it)
             },
             onDismiss = { editName = false },
+        )
+    }
+    if (pickSeedColor && settings != null) {
+        SeedColorDialog(
+            initialSeed = settings.seedColor,
+            onSave = {
+                pickSeedColor = false
+                onSeedColorChange(it)
+            },
+            onDismiss = { pickSeedColor = false },
         )
     }
 
@@ -229,9 +242,10 @@ fun SettingsScreen(
             }
 
             SectionLabel(text = stringResource(R.string.settings_appearance), modifier = Modifier.padding(top = 16.dp))
-            // Wallpaper colours arrived in Android 12; older devices only get the theme row.
+            // Wallpaper colours arrived in Android 12; older devices get the seed colour row instead of the switch.
             val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            val appearanceCount = if (supportsDynamicColor) 2 else 1
+            val showSeedColor = !supportsDynamicColor || !settings.dynamicColor
+            val appearanceCount = 1 + (if (supportsDynamicColor) 1 else 0) + (if (showSeedColor) 1 else 0)
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = appearanceCount),
                 supportingContent = {
@@ -254,6 +268,17 @@ fun SettingsScreen(
                     description = stringResource(R.string.settings_dynamic_color_description),
                     shapes = ListItemDefaults.segmentedShapes(index = 1, count = appearanceCount),
                 )
+            }
+            if (showSeedColor) {
+                SegmentedListItem(
+                    onClick = { pickSeedColor = true },
+                    shapes = ListItemDefaults.segmentedShapes(index = appearanceCount - 1, count = appearanceCount),
+                    supportingContent = { Text(text = stringResource(R.string.settings_seed_color_description)) },
+                    // The palette in use is the seed's whenever this row shows.
+                    trailingContent = { ColorSwatch(scheme = MaterialTheme.colorScheme, modifier = Modifier.size(32.dp)) },
+                ) {
+                    Text(text = stringResource(R.string.settings_seed_color))
+                }
             }
 
             SectionLabel(text = stringResource(R.string.settings_backup), modifier = Modifier.padding(top = 16.dp))
@@ -504,6 +529,7 @@ private fun SettingsScreenPreview() {
             onOpenRestAlertSettings = {},
             onThemeModeChange = {},
             onDynamicColorChange = {},
+            onSeedColorChange = {},
             onExportBackup = {},
             onImportBackup = {},
             onExportCsv = {},
