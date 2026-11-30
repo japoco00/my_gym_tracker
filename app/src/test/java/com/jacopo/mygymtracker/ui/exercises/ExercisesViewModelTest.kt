@@ -108,6 +108,17 @@ class ExercisesViewModelTest {
         assertNull(ExercisesUiState(catalog = listOf(bench), query = "BENCH press", categoryFilter = Category.LEGS).createName)
     }
 
+    @Test
+    fun createNameWithoutMatches_isSetOnlyWhenTheSearchMatchesNothing() {
+        val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
+        fun createNameWithoutMatches(query: String) = ExercisesUiState(catalog = listOf(bench), query = query).createNameWithoutMatches
+
+        assertEquals("Rdl", createNameWithoutMatches("rdl"))
+        // "Bench" is not in the catalog, but it matches Bench Press, so the list is not empty.
+        assertNull(createNameWithoutMatches("bench"))
+        assertNull(createNameWithoutMatches(""))
+    }
+
     private suspend fun loadedViewModel(): ExercisesViewModel {
         val factory = viewModelFactory { initializer { ExercisesViewModel(exercises) } }
         val viewModel = ViewModelProvider.create(viewModels, factory)[ExercisesViewModel::class]

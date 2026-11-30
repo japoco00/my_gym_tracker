@@ -1,6 +1,9 @@
 package com.jacopo.mygymtracker.ui.exercises
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,22 +25,27 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -47,6 +55,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -97,7 +106,11 @@ fun ExercisesScreen(
                 pills = { if (!uiState.isLoading) CatalogPill(uiState.catalog.size) },
                 modifier = Modifier.tabCascade(),
             ) {
-                SearchField(query = uiState.query, onQueryChange = onQueryChange)
+                SearchField(
+                    query = uiState.query,
+                    onQueryChange = onQueryChange,
+                    onSearch = { uiState.createNameWithoutMatches?.let(onCreateExercise) },
+                )
                 CategoryFilterRow(
                     categories = uiState.categories,
                     selected = uiState.categoryFilter,
@@ -117,8 +130,19 @@ fun ExercisesScreen(
                 .padding(innerPadding),
         ) {
             val createName = uiState.createName
-            // Hidden while the query names an existing exercise; otherwise offers to create it.
-            if (uiState.query.isBlank() || createName != null) {
+            val createNameWithoutMatches = uiState.createNameWithoutMatches
+            if (createNameWithoutMatches != null) {
+                item(key = "create-card") {
+                    CreateExerciseCard(
+                        name = createNameWithoutMatches,
+                        onClick = { onCreateExercise(createNameWithoutMatches) },
+                        modifier = Modifier
+                            .animateItem()
+                            .tabCascade(),
+                    )
+                }
+            } else if (uiState.query.isBlank() || createName != null) {
+                // At the top, not the end, so creating never needs a search or a scroll. Hidden by an exact match.
                 item(key = "create") {
                     CreateExerciseItem(
                         name = createName,
@@ -199,8 +223,56 @@ private fun CreateExerciseItem(name: String?, onClick: () -> Unit, modifier: Mod
     }
 }
 
+/** The whole list when the search matches nothing: a big primary card that creates [name]. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun CreateExerciseCard(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(start = 20.dp, top = 28.dp, end = 20.dp, bottom = 24.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(bottom = 6.dp)
+                    .size(64.dp)
+                    .background(MaterialTheme.colorScheme.primary, MaterialShapes.Cookie9Sided.toShape()),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+            Text(
+                text = stringResource(R.string.exercises_create_named, name),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(R.string.exercises_create_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** A pill search field; Enter hides the keyboard, then runs [onSearch]. */
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
     TextField(
@@ -225,7 +297,12 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
             unfocusedIndicatorColor = Color.Transparent,
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        keyboardActions = KeyboardActions(
+            onSearch = {
+                keyboard?.hide()
+                onSearch()
+            },
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),

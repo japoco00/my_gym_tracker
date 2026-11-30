@@ -328,6 +328,7 @@
     <string name="exercises_empty">No exercises found.</string>
     <string name="exercises_create">New exercise</string>
     <string name="exercises_create_named">Create “%1$s”</string>
+    <string name="exercises_create_hint">Not in your catalog yet. Tap, or press Enter.</string>
     <plurals name="exercises_catalog_count">
         <item quantity="one">%d in catalog</item>
         <item quantity="other">%d in catalog</item>

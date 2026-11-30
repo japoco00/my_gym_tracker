@@ -65,6 +65,9 @@ data class ExercisesUiState(
         .joinToString(" ") { word -> word.replaceFirstChar { it.titlecase() } }
         .takeIf { name -> name.isNotEmpty() && catalog.none { isSameExerciseName(it.name, name) } }
 
+    /** [createName] when the search matches nothing: the list becomes one big card that creates it, as does Enter. */
+    val createNameWithoutMatches: String? = createName?.takeIf { visibleExercises.isEmpty() }
+
     /** Whether [name] belongs to another catalog exercise, or is the name the repository just refused. */
     fun isNameTaken(name: String): Boolean {
         val edit = dialog as? ExerciseDialog.Edit ?: return false
