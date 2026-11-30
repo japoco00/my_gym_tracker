@@ -71,6 +71,9 @@ dependencies {
     implementation(libs.androidx.material.icons.core)
     debugImplementation(libs.androidx.ui.tooling)
 
+    // Colour scheme from a seed colour (Google's material-color-utilities)
+    implementation(libs.materialkolor.material3)
+
     // Navigation (type-safe routes are @Serializable)
     implementation(libs.androidx.navigation.compose)
 
@@ -89,6 +92,7 @@ dependencies {
 
     // Home screen widgets
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
 
     // Unit Tests
     testImplementation(libs.junit)
