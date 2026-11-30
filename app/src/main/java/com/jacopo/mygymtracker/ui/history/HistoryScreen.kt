@@ -169,6 +169,7 @@ fun HistoryScreen(
                 BodyWeightItem(
                     latest = uiState.latestBodyWeight,
                     weightUnit = uiState.weightUnit,
+                    enabled = !uiState.isSelecting,
                     onClick = onBodyWeightClick,
                     modifier = Modifier
                         .animateItem()
@@ -297,11 +298,13 @@ private fun weekLabel(start: LocalDate, thisWeek: LocalDate?): String = when (st
 private fun BodyWeightItem(
     latest: BodyWeight?,
     weightUnit: WeightUnit,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SegmentedListItem(
         onClick = onClick,
+        enabled = enabled,
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         modifier = modifier,
         supportingContent = {
