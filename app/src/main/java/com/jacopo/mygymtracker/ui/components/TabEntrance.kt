@@ -33,7 +33,11 @@ enum class TabDirection(val sign: Int) { FORWARD(1), BACKWARD(-1) }
 class TabEntrance(val direction: TabDirection, val visibilityScope: AnimatedVisibilityScope) {
     private var elements = 0
 
-    /** Elements compose top to bottom, so asking in composition order gives each its place on screen. */
+    /**
+     * Each element's place on screen, counted in composition order, so screens compose their [tabCascade]
+     * elements in reading order (a Scaffold's top bar before its content, list items top to bottom). Counting
+     * in composition is deliberate: an abandoned composition can skip a place, which costs one extra step.
+     */
     fun nextPlace(): Int = elements++
 }
 

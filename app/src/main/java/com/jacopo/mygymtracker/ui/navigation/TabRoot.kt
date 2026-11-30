@@ -14,7 +14,11 @@ import com.jacopo.mygymtracker.ui.components.LocalTabEntrance
 import com.jacopo.mygymtracker.ui.components.TabDirection
 import com.jacopo.mygymtracker.ui.components.TabEntrance
 
-/** The tabs shown before and after the last destination change; null for full-screen destinations. */
+/**
+ * The tabs shown before and after the last destination change; null for full-screen destinations.
+ * Plain fields, not snapshot state: the NavController reports a change before the new destination composes,
+ * and [TabRoot] reads them once per visit.
+ */
 class RecentTabs : NavController.OnDestinationChangedListener {
     private var previous: TopLevelDestination? = null
     private var current: TopLevelDestination? = null
