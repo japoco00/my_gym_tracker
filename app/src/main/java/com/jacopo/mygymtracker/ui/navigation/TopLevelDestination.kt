@@ -8,6 +8,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.jacopo.mygymtracker.R
+import com.jacopo.mygymtracker.ui.components.TabDirection
 
 /** Tabs of the floating dock. Every other screen opens full-screen on top of them. */
 enum class TopLevelDestination(
@@ -26,6 +27,13 @@ fun NavDestination?.toTopLevelDestination(): TopLevelDestination? =
     TopLevelDestination.entries.firstOrNull { tab ->
         this?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
     }
+
+/** Which way the dock moves going from this tab to [tab]; null when it's the same tab. */
+fun TopLevelDestination.directionTo(tab: TopLevelDestination): TabDirection? = when {
+    tab > this -> TabDirection.FORWARD
+    tab < this -> TabDirection.BACKWARD
+    else -> null
+}
 
 /** Switches tab keeping a single copy of each tab and restoring its previous state. */
 fun NavController.navigateToTopLevelDestination(destination: TopLevelDestination) {

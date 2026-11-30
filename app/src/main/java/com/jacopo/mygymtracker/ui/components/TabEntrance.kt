@@ -22,13 +22,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 
+/** Which way along the dock the user moved: [FORWARD] to a later tab, toward the right. */
+enum class TabDirection(val sign: Int) { FORWARD(1), BACKWARD(-1) }
+
 /**
- * A tab screen arriving from another tab: [direction] is 1 when the user moved right along the dock, -1 when
- * left. Like pages, its elements come in from the side the user moved toward with [tabCascade], tied to
- * [visibilityScope], the screen's nav transition, so predictive back scrubs them and the transition lasts
- * until they land.
+ * A tab screen arriving from another tab, [direction] along the dock. Like pages, its elements come in from
+ * the side the user moved toward with [tabCascade], tied to [visibilityScope], the screen's nav transition,
+ * so predictive back scrubs them and the transition lasts until they land.
  */
-class TabEntrance(val direction: Int, val visibilityScope: AnimatedVisibilityScope) {
+class TabEntrance(val direction: TabDirection, val visibilityScope: AnimatedVisibilityScope) {
     private var elements = 0
 
     /** Elements compose top to bottom, so asking in composition order gives each its place on screen. */
@@ -49,7 +51,7 @@ private val CascadeDistance = 90.dp
 @Composable
 fun Modifier.tabCascade(): Modifier {
     val entrance = LocalTabEntrance.current ?: return this
-    val distance = with(LocalDensity.current) { CascadeDistance.roundToPx() } * entrance.direction
+    val distance = with(LocalDensity.current) { CascadeDistance.roundToPx() } * entrance.direction.sign
     val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val enter = remember(entrance) {

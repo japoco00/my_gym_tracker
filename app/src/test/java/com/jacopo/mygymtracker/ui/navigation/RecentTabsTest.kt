@@ -1,10 +1,13 @@
 package com.jacopo.mygymtracker.ui.navigation
 
+import com.jacopo.mygymtracker.ui.components.TabDirection.BACKWARD
+import com.jacopo.mygymtracker.ui.components.TabDirection.FORWARD
 import com.jacopo.mygymtracker.ui.navigation.TopLevelDestination.EXERCISES
 import com.jacopo.mygymtracker.ui.navigation.TopLevelDestination.HISTORY
 import com.jacopo.mygymtracker.ui.navigation.TopLevelDestination.HOME
 import com.jacopo.mygymtracker.ui.navigation.TopLevelDestination.ROUTINES
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RecentTabsTest {
@@ -16,7 +19,7 @@ class RecentTabsTest {
         recentTabs.record(EXERCISES)
         recentTabs.record(ROUTINES)
 
-        assertEquals(-1, recentTabs.directionInto(ROUTINES))
+        assertEquals(BACKWARD, recentTabs.directionInto(ROUTINES))
     }
 
     @Test
@@ -25,23 +28,23 @@ class RecentTabsTest {
         recentTabs.record(HISTORY)
 
         // Back from History draws Home before the pop lands.
-        assertEquals(-1, recentTabs.directionInto(HOME))
+        assertEquals(BACKWARD, recentTabs.directionInto(HOME))
     }
 
     @Test
-    fun directionInto_onColdStart_isZero() {
-        assertEquals(0, recentTabs.directionInto(HOME))
+    fun directionInto_onColdStart_isNull() {
+        assertNull(recentTabs.directionInto(HOME))
         recentTabs.record(HOME)
-        assertEquals(0, recentTabs.directionInto(HOME))
+        assertNull(recentTabs.directionInto(HOME))
     }
 
     @Test
-    fun directionInto_backFromFullScreen_isZero() {
+    fun directionInto_backFromFullScreen_isNull() {
         recentTabs.record(ROUTINES)
         recentTabs.record(null)
         recentTabs.record(ROUTINES)
 
-        assertEquals(0, recentTabs.directionInto(ROUTINES))
+        assertNull(recentTabs.directionInto(ROUTINES))
     }
 
     @Test
@@ -50,6 +53,6 @@ class RecentTabsTest {
         recentTabs.record(EXERCISES)
         recentTabs.record(EXERCISES)
 
-        assertEquals(1, recentTabs.directionInto(EXERCISES))
+        assertEquals(FORWARD, recentTabs.directionInto(EXERCISES))
     }
 }

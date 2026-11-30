@@ -21,7 +21,6 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.jacopo.mygymtracker.ui.components.LocalSharedTransitionScope
-import kotlin.math.sign
 
 // Hand-timed on purpose (AGENT.md §5.2 Motion): the old tab accelerates away and is gone before the new tab's
 // cascade lands, and the motion scheme's springs only decelerate.
@@ -129,7 +128,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boo
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabSwitchExit(distance: Int): ExitTransition? {
     val from = initialState.destination.toTopLevelDestination() ?: return null
     val to = targetState.destination.toTopLevelDestination() ?: return null
-    val direction = (to.ordinal - from.ordinal).sign
-    return slideOutHorizontally(tween(TabExitMillis, easing = FastOutLinearInEasing)) { -direction * distance } +
+    val sign = from.directionTo(to)?.sign ?: 0
+    return slideOutHorizontally(tween(TabExitMillis, easing = FastOutLinearInEasing)) { -sign * distance } +
         fadeOut(tween(TabExitMillis, easing = FastOutLinearInEasing))
 }

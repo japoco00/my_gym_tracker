@@ -11,8 +11,8 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import com.jacopo.mygymtracker.ui.components.LocalNavAnimatedVisibilityScope
 import com.jacopo.mygymtracker.ui.components.LocalTabEntrance
+import com.jacopo.mygymtracker.ui.components.TabDirection
 import com.jacopo.mygymtracker.ui.components.TabEntrance
-import kotlin.math.sign
 
 /** The tabs shown before and after the last destination change; null for full-screen destinations. */
 class RecentTabs : NavController.OnDestinationChangedListener {
@@ -30,11 +30,11 @@ class RecentTabs : NavController.OnDestinationChangedListener {
         current = tab
     }
 
-    /** 1 when [tab] is being entered from a tab left of it in the dock, -1 from the right, 0 from anywhere else. */
-    fun directionInto(tab: TopLevelDestination): Int {
+    /** The way the dock moved to enter [tab]; null when [tab] isn't being entered from another tab. */
+    fun directionInto(tab: TopLevelDestination): TabDirection? {
         // Predictive back draws the tab underneath before the pop lands, while [current] is still the one being left.
-        val from = (if (tab == current) previous else current) ?: return 0
-        return (tab.ordinal - from.ordinal).sign
+        val from = (if (tab == current) previous else current) ?: return null
+        return from.directionTo(tab)
     }
 }
 
@@ -60,10 +60,7 @@ fun rememberRecentTabs(navController: NavController): RecentTabs {
 fun AnimatedContentScope.TabRoot(tab: TopLevelDestination, content: @Composable () -> Unit) {
     val recentTabs = LocalRecentTabs.current
     // Once per visit: each visit composes the screen afresh.
-    val entrance = remember {
-        val direction = recentTabs?.directionInto(tab) ?: 0
-        if (direction == 0) null else TabEntrance(direction, this)
-    }
+    val entrance = remember { recentTabs?.directionInto(tab)?.let { TabEntrance(it, this) } }
     CompositionLocalProvider(
         LocalNavAnimatedVisibilityScope provides this,
         LocalTabEntrance provides entrance,
