@@ -212,7 +212,8 @@ private fun PosterHeader(
                     modifier = Modifier.tabCascade(),
                 ) {
                     Text(
-                        text = rememberHighlighted(greeting.html(), MaterialTheme.colorScheme.primary),
+                        // Tertiary, not primary: same tone, but a different hue from the primaryContainer blob behind it.
+                        text = rememberHighlighted(greeting.html(), MaterialTheme.colorScheme.tertiary),
                         style = MaterialTheme.typography.displayLarge,
                     )
                 }

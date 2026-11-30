@@ -469,7 +469,7 @@ private fun FunFactsTile(stats: HomeStats, weightUnit: WeightUnit) {
 @Composable
 private fun FactChip(html: String) {
     Text(
-        text = rememberHighlighted(html, MaterialTheme.colorScheme.primary),
+        text = rememberHighlighted(html, MaterialTheme.colorScheme.tertiary),
         style = MaterialTheme.typography.bodySmall,
         modifier = Modifier
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
