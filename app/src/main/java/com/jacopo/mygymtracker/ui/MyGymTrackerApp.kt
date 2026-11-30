@@ -27,6 +27,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jacopo.mygymtracker.ui.components.FloatingDock
+import com.jacopo.mygymtracker.ui.components.floatingDockItemColors
 import com.jacopo.mygymtracker.ui.navigation.AppNavHost
 import com.jacopo.mygymtracker.ui.navigation.TopLevelDestination
 import com.jacopo.mygymtracker.ui.navigation.navigateFromWidget
@@ -72,6 +73,8 @@ fun MyGymTrackerApp(
             exit = slideOutVertically(dockSpec) { it },
         ) {
             FloatingDock(
+                selectedIndex = shownTab.ordinal,
+                itemCount = TopLevelDestination.entries.size,
                 modifier = Modifier
                     .navigationBarsPadding()
                     .padding(bottom = 16.dp),
@@ -82,6 +85,7 @@ fun MyGymTrackerApp(
                         onClick = { navController.navigateToTopLevelDestination(tab) },
                         icon = { Icon(painterResource(tab.iconRes), contentDescription = stringResource(tab.labelRes)) },
                         label = null,
+                        colors = floatingDockItemColors(),
                     )
                 }
             }
