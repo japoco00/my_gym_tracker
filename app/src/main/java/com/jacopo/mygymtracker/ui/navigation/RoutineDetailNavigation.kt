@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -26,15 +25,15 @@ import kotlinx.serialization.Serializable
 data class RoutineDetailRoute(val routineId: Int? = null)
 
 /**
- * A saved routine grows out of its row and shrinks back into it, so the screen itself only fades.
- * A new routine has no row: it keeps the nav host's slide.
+ * Opened from the routines list, the editor grows out of the routine's row (or the new-routine card) and
+ * shrinks back into it, so the screen itself only fades. From Home or the widget it keeps the nav host's slide.
  */
 fun NavGraphBuilder.routineDetailDestination(
     onNavigateBack: () -> Unit,
 ) {
     composable<RoutineDetailRoute>(
-        enterTransition = { if (targetState.editsSavedRoutine()) fadeIn() else null },
-        popExitTransition = { if (initialState.editsSavedRoutine()) fadeOut() else null },
+        enterTransition = { if (initialState.destination.hasRoute<RoutinesRoute>()) fadeIn() else null },
+        popExitTransition = { if (targetState.destination.hasRoute<RoutinesRoute>()) fadeOut() else null },
     ) { backStackEntry ->
         val route = backStackEntry.toRoute<RoutineDetailRoute>()
         val viewModel: RoutineDetailViewModel = viewModel(
@@ -60,15 +59,11 @@ fun NavGraphBuilder.routineDetailDestination(
                 onRestChange = viewModel::setRest,
                 onEditSet = viewModel::editSet,
                 onCloseSetEditor = viewModel::closeSetEditor,
-                modifier = route.routineId?.let { Modifier.sharedContainer(routineContainerKey(it)) } ?: Modifier,
+                modifier = Modifier.sharedContainer(routineContainerKey(route.routineId)),
             )
         }
     }
 }
-
-/** The entry edits a saved routine, so it has a row in the routines list to grow out of. */
-fun NavBackStackEntry.editsSavedRoutine(): Boolean =
-    destination.hasRoute<RoutineDetailRoute>() && toRoute<RoutineDetailRoute>().routineId != null
 
 fun NavController.navigateToRoutineDetail(routineId: Int? = null) {
     navigate(route = RoutineDetailRoute(routineId = routineId))

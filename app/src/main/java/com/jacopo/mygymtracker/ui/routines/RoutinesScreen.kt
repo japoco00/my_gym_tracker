@@ -1,6 +1,8 @@
 package com.jacopo.mygymtracker.ui.routines
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -8,12 +10,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarDuration
@@ -22,13 +30,23 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -66,6 +84,7 @@ import java.time.Instant
 fun RoutinesScreen(
     uiState: RoutinesUiState,
     onRoutineClick: (Int) -> Unit,
+    onCreateRoutine: () -> Unit,
     onDeleteRoutine: (Routine) -> Unit,
     onUndoDelete: (routineId: Int) -> Unit,
     onConfirmDelete: (routineId: Int) -> Unit,
@@ -132,6 +151,14 @@ fun RoutinesScreen(
             item(key = "empty-workout") {
                 EmptyWorkoutItem(
                     onStart = onStartEmptyWorkout,
+                    modifier = Modifier
+                        .animateItem()
+                        .padding(bottom = 16.dp),
+                )
+            }
+            item(key = "new-routine") {
+                NewRoutineCard(
+                    onClick = onCreateRoutine,
                     modifier = Modifier
                         .animateItem()
                         .padding(bottom = 16.dp),
@@ -231,6 +258,50 @@ private fun EmptyWorkoutItem(onStart: () -> Unit, modifier: Modifier = Modifier)
     }
 }
 
+/** A dashed placeholder row that grows into the editor of a new routine. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NewRoutineCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // One shape for every state: a press morph would pull the row away from its dashed outline.
+    val shape = ListItemDefaults.segmentedShapes(index = 0, count = 1).shape
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemShapes(shape, shape, shape, shape, shape, shape),
+        colors = ListItemDefaults.segmentedColors(containerColor = Color.Transparent),
+        modifier = modifier
+            .sharedContainer(routineContainerKey(null), shape)
+            .dashedOutline(shape, MaterialTheme.colorScheme.outlineVariant),
+        leadingContent = {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        },
+        supportingContent = { Text(stringResource(R.string.routines_create_hint)) },
+        trailingContent = {
+            Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        },
+    ) {
+        Text(text = stringResource(R.string.routines_create), fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** A 2dp dashed [shape] outline drawn inside the bounds, so clipping to [shape] never cuts it. */
+private fun Modifier.dashedOutline(shape: Shape, color: Color): Modifier = drawWithCache {
+    val width = 2.dp.toPx()
+    val outline = shape.createOutline(Size(size.width - width, size.height - width), layoutDirection, this)
+    val stroke = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+    onDrawBehind { translate(width / 2, width / 2) { drawOutline(outline, color, style = stroke) } }
+}
+
 /** Shows the undo snackbar for [pendingDelete]; a newer delete replaces the current snackbar. */
 @Composable
 private fun UndoDeleteSnackbar(
@@ -297,6 +368,7 @@ private fun RoutinesScreenPreview() {
                 isLoading = false,
             ),
             onRoutineClick = {},
+            onCreateRoutine = {},
             onDeleteRoutine = {},
             onUndoDelete = {},
             onConfirmDelete = {},

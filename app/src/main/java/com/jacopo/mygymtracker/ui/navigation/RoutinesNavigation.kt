@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.jacopo.mygymtracker.R
@@ -25,9 +26,9 @@ fun NavGraphBuilder.routinesDestination(
     onOpenWorkout: (sessionId: Int) -> Unit,
 ) {
     composable<RoutinesRoute>(
-        // The tapped row grows into the editor, so the rest of the list only fades.
-        exitTransition = { if (targetState.editsSavedRoutine()) fadeOut() else null },
-        popEnterTransition = { if (initialState.editsSavedRoutine()) fadeIn() else null },
+        // The tapped row or new-routine card grows into the editor, so the rest of the list only fades.
+        exitTransition = { if (targetState.destination.hasRoute<RoutineDetailRoute>()) fadeOut() else null },
+        popEnterTransition = { if (initialState.destination.hasRoute<RoutineDetailRoute>()) fadeIn() else null },
     ) {
         val viewModel: RoutinesViewModel = viewModel(factory = RoutinesViewModel.Factory)
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -46,6 +47,7 @@ fun NavGraphBuilder.routinesDestination(
             RoutinesScreen(
                 uiState = uiState,
                 onRoutineClick = onOpenRoutine,
+                onCreateRoutine = onCreateRoutine,
                 onDeleteRoutine = viewModel::deleteRoutine,
                 onUndoDelete = viewModel::undoDelete,
                 onConfirmDelete = viewModel::confirmDelete,

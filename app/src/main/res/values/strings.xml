@@ -106,6 +106,7 @@
     <string name="routines_title">Routines</string>
     <string name="routines_empty">No routines yet. Create your first one!</string>
     <string name="routines_create">New routine</string>
+    <string name="routines_create_hint">Plan the sets once, start it in one tap</string>
     <string name="routines_section">Your routines</string>
     <plurals name="routines_count">
         <item quantity="one">%d routine</item>
