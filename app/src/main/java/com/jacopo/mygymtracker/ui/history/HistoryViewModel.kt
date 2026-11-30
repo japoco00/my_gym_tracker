@@ -15,6 +15,7 @@ import com.jacopo.mygymtracker.domain.history.weekStart
 import com.jacopo.mygymtracker.domain.history.weekStreak
 import com.jacopo.mygymtracker.domain.model.BodyWeight
 import com.jacopo.mygymtracker.domain.model.WeightUnit
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -98,10 +100,11 @@ class HistoryViewModel(
     }
 
     fun deleteWorkouts() {
-        val ids = selectedEntries.value
+        // The pruned set, the one the confirm dialog counted.
+        val ids = uiState.value.selectedEntries
         clearSelection()
         viewModelScope.launch {
-            workoutRepository.deleteWorkouts(ids)
+            withContext(NonCancellable) { workoutRepository.deleteWorkouts(ids) }
         }
     }
 
