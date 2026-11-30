@@ -61,8 +61,8 @@ fun NavGraphBuilder.settingsDestination(
             onOpenRestAlertSettings = { context.startActivity(RestTimerNotifications.restOverSettingsIntent(context)) },
             onThemeModeChange = viewModel::setThemeMode,
             onDynamicColorChange = viewModel::setDynamicColor,
-            onExportBackup = { exportLauncher.launch("my-gym-tracker-${LocalDate.now()}.json") },
-            onExportCsv = { csvLauncher.launch("my-gym-tracker-${LocalDate.now()}.csv") },
+            onExportBackup = { exportLauncher.launch("gym-${LocalDate.now()}.json") },
+            onExportCsv = { csvLauncher.launch("gym-${LocalDate.now()}.csv") },
             // Some providers report .json files as a generic binary.
             onImportBackup = { importLauncher.launch(arrayOf(BACKUP_MIME_TYPE, "application/octet-stream")) },
             // Providers disagree on the CSV type: text/csv, text/comma-separated-values, application/csv, or binary.
