@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -67,6 +68,24 @@ class ExercisesViewModelTest {
         assertFalse(state.isNameTaken("bench press"))
         assertTrue(state.isNameTaken(" squat "))
         assertFalse(state.copy(dialog = null).isNameTaken("Squat"))
+    }
+
+    @Test
+    fun createName_capitalisesEachWordAndKeepsTheRest() {
+        fun createName(query: String) = ExercisesUiState(query = query).createName
+
+        assertEquals("Rdl", createName("rdl"))
+        assertEquals("RDL", createName("RDL"))
+        assertEquals("Bulgarian Split Squat", createName("  bulgarian  split squat "))
+    }
+
+    @Test
+    fun createName_isNullWhenBlankOrAlreadyInTheCatalog() {
+        val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
+
+        assertNull(ExercisesUiState(catalog = listOf(bench), query = "  ").createName)
+        // The filter hides Bench Press, but creating it again would still be a duplicate.
+        assertNull(ExercisesUiState(catalog = listOf(bench), query = "BENCH press", categoryFilter = Category.LEGS).createName)
     }
 
     private suspend fun loadedViewModel(): ExercisesViewModel {
