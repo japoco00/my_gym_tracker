@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Shape
 /** The nav host's [SharedTransitionScope]. Null in previews, which turns [sharedContainer] off. */
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
 
-/** The current destination's enter/exit scope. Only destinations that share bounds provide it. */
+/** The current destination's enter/exit scope. Tab roots ([com.jacopo.mygymtracker.ui.navigation.TabRoot]) and destinations that share bounds provide it. */
 val LocalNavAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
 
 /**

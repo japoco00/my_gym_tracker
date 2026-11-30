@@ -61,6 +61,7 @@ import com.jacopo.mygymtracker.ui.components.ExerciseEditorSheet
 import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
+import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
@@ -93,6 +94,7 @@ fun ExercisesScreen(
                 title = stringResource(R.string.exercises_title),
                 scrollBehavior = scrollBehavior,
                 pills = { if (!uiState.isLoading) CatalogPill(uiState.catalog.size) },
+                modifier = Modifier.tabCascade(),
             ) {
                 SearchField(query = uiState.query, onQueryChange = onQueryChange)
                 CategoryFilterRow(
@@ -102,6 +104,7 @@ fun ExercisesScreen(
                 )
             }
         },
+        containerColor = Color.Transparent,
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
@@ -121,6 +124,7 @@ fun ExercisesScreen(
                         onClick = { onCreateExercise(createName.orEmpty()) },
                         modifier = Modifier
                             .animateItem()
+                            .tabCascade()
                             .padding(bottom = 16.dp),
                     )
                 }
@@ -129,7 +133,9 @@ fun ExercisesScreen(
                 item(key = "empty") {
                     EmptyStateText(
                         text = stringResource(R.string.exercises_empty),
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier
+                            .tabCascade()
+                            .padding(horizontal = 12.dp),
                     )
                 }
             }
@@ -139,6 +145,7 @@ fun ExercisesScreen(
                         text = category.label(),
                         modifier = Modifier
                             .animateItem()
+                            .tabCascade()
                             .padding(top = if (groupIndex == 0) 0.dp else 16.dp),
                     )
                 }
@@ -149,7 +156,9 @@ fun ExercisesScreen(
                         onClick = { onExerciseClick(exercise) },
                         onEdit = { onEditExercise(exercise) },
                         onDelete = { onDeleteExercise(exercise) },
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier
+                            .animateItem()
+                            .tabCascade(),
                     )
                 }
             }

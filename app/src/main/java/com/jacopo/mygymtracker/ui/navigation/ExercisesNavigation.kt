@@ -19,17 +19,19 @@ fun NavGraphBuilder.exercisesDestination(
         val viewModel: ExercisesViewModel = viewModel(factory = ExercisesViewModel.Factory)
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-        ExercisesScreen(
-            uiState = uiState,
-            onQueryChange = viewModel::onQueryChange,
-            onCategoryFilterChange = viewModel::onCategoryFilterChange,
-            onCreateExercise = viewModel::openNewExercise,
-            onExerciseClick = { exercise -> onOpenExerciseProgress(checkNotNull(exercise.id)) },
-            onEditExercise = viewModel::openEditExercise,
-            onDeleteExercise = viewModel::requestDelete,
-            onSaveExercise = viewModel::saveExercise,
-            onConfirmDelete = viewModel::confirmDelete,
-            onDismissDialog = viewModel::dismissDialog,
-        )
+        TabRoot(TopLevelDestination.EXERCISES) {
+            ExercisesScreen(
+                uiState = uiState,
+                onQueryChange = viewModel::onQueryChange,
+                onCategoryFilterChange = viewModel::onCategoryFilterChange,
+                onCreateExercise = viewModel::openNewExercise,
+                onExerciseClick = { exercise -> onOpenExerciseProgress(checkNotNull(exercise.id)) },
+                onEditExercise = viewModel::openEditExercise,
+                onDeleteExercise = viewModel::requestDelete,
+                onSaveExercise = viewModel::saveExercise,
+                onConfirmDelete = viewModel::confirmDelete,
+                onDismissDialog = viewModel::dismissDialog,
+            )
+        }
     }
 }

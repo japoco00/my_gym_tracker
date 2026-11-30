@@ -40,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
@@ -63,6 +64,7 @@ import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
+import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.formatDate
 import com.jacopo.mygymtracker.ui.format.formatDuration
 import com.jacopo.mygymtracker.ui.format.formatVolume
@@ -151,10 +153,12 @@ fun HistoryScreen(
                     }
                 },
                 pills = { if (!uiState.isLoading) HeaderPills(uiState.workoutCount, uiState.streakWeeks) },
+                modifier = Modifier.tabCascade(),
             ) {
                 WeekStrip(days = uiState.weekDays, today = uiState.today, trainedDays = uiState.trainedDays)
             }
         },
+        containerColor = Color.Transparent,
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
@@ -173,6 +177,7 @@ fun HistoryScreen(
                     onClick = onBodyWeightClick,
                     modifier = Modifier
                         .animateItem()
+                        .tabCascade()
                         .padding(bottom = 16.dp),
                 )
             }
@@ -180,7 +185,9 @@ fun HistoryScreen(
                 item(key = "empty") {
                     EmptyStateText(
                         text = stringResource(R.string.history_empty),
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier
+                            .tabCascade()
+                            .padding(horizontal = 12.dp),
                     )
                 }
             }
@@ -190,6 +197,7 @@ fun HistoryScreen(
                         text = weekLabel(week.start, thisWeek = uiState.weekDays.firstOrNull()),
                         modifier = Modifier
                             .animateItem()
+                            .tabCascade()
                             .padding(top = if (weekIndex == 0) 0.dp else 16.dp),
                     )
                 }
@@ -213,7 +221,9 @@ fun HistoryScreen(
                             }
                         },
                         onLongClick = { toggleWithHaptics() },
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier
+                            .animateItem()
+                            .tabCascade(),
                     )
                 }
             }

@@ -29,14 +29,16 @@ fun NavGraphBuilder.historyDestination(
         val viewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory)
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-        HistoryScreen(
-            uiState = uiState,
-            onWorkoutClick = onOpenWorkoutDetail,
-            onBodyWeightClick = onOpenBodyWeight,
-            onToggleSelection = viewModel::toggleSelection,
-            onClearSelection = viewModel::clearSelection,
-            onDeleteSelected = viewModel::deleteWorkouts,
-        )
+        TabRoot(TopLevelDestination.HISTORY) {
+            HistoryScreen(
+                uiState = uiState,
+                onWorkoutClick = onOpenWorkoutDetail,
+                onBodyWeightClick = onOpenBodyWeight,
+                onToggleSelection = viewModel::toggleSelection,
+                onClearSelection = viewModel::clearSelection,
+                onDeleteSelected = viewModel::deleteWorkouts,
+            )
+        }
     }
 }
 

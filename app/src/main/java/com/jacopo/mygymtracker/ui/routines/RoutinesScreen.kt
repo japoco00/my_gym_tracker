@@ -74,6 +74,7 @@ import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.StartConflictDialog
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
 import com.jacopo.mygymtracker.ui.components.sharedContainer
+import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.formatRelativeDay
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 import java.time.Duration
@@ -124,9 +125,11 @@ fun RoutinesScreen(
                 title = stringResource(R.string.routines_title),
                 scrollBehavior = scrollBehavior,
                 pills = { if (!uiState.isLoading) HeaderPills(uiState.routines.size, uiState.lastWorkout) },
+                modifier = Modifier.tabCascade(),
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = FloatingDockClearance)) },
+        containerColor = Color.Transparent,
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
@@ -144,6 +147,7 @@ fun RoutinesScreen(
                         onResume = { activeWorkout.id?.let(onResumeWorkout) },
                         modifier = Modifier
                             .animateItem()
+                            .tabCascade()
                             .padding(bottom = 16.dp),
                     )
                 }
@@ -153,6 +157,7 @@ fun RoutinesScreen(
                     onStart = onStartEmptyWorkout,
                     modifier = Modifier
                         .animateItem()
+                        .tabCascade()
                         .padding(bottom = 16.dp),
                 )
             }
@@ -161,20 +166,25 @@ fun RoutinesScreen(
                     onClick = onCreateRoutine,
                     modifier = Modifier
                         .animateItem()
+                        .tabCascade()
                         .padding(bottom = 16.dp),
                 )
             }
             item(key = "section") {
                 SectionLabel(
                     text = stringResource(R.string.routines_section),
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier
+                        .animateItem()
+                        .tabCascade(),
                 )
             }
             if (uiState.routines.isEmpty()) {
                 item(key = "empty") {
                     EmptyStateText(
                         text = stringResource(R.string.routines_empty),
-                        modifier = Modifier.padding(horizontal = 12.dp),
+                        modifier = Modifier
+                            .tabCascade()
+                            .padding(horizontal = 12.dp),
                     )
                 }
             }
@@ -189,6 +199,7 @@ fun RoutinesScreen(
                     // Clipped so the red swipe background follows the row's rounded corners.
                     modifier = Modifier
                         .animateItem()
+                        .tabCascade()
                         .sharedContainer(routineContainerKey(checkNotNull(routine.id)), shapes.shape)
                         .clip(shapes.shape),
                 ) {

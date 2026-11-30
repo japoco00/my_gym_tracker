@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -76,7 +77,10 @@ import com.jacopo.mygymtracker.domain.model.WorkoutSummary
 import com.jacopo.mygymtracker.domain.progress.PersonalRecord
 import com.jacopo.mygymtracker.ui.components.ActiveWorkoutCard
 import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
+import com.jacopo.mygymtracker.ui.components.LocalTabEntrance
 import com.jacopo.mygymtracker.ui.components.StartConflictDialog
+import com.jacopo.mygymtracker.ui.components.tabCascade
+import com.jacopo.mygymtracker.ui.components.tabSpinIn
 import com.jacopo.mygymtracker.ui.format.formatRelativeDay
 import com.jacopo.mygymtracker.ui.format.formatVolume
 import com.jacopo.mygymtracker.ui.theme.AppTheme
@@ -118,9 +122,11 @@ fun HomeScreen(
         )
     }
 
-    // Here rather than in the header, so scrolling the header away and back doesn't replay it.
-    val greetingShown = remember { MutableTransitionState(false).apply { targetState = true } }
-    Scaffold(modifier = modifier) { innerPadding ->
+    // Here rather than in the header, so scrolling the header away and back doesn't replay it. Coming from
+    // another tab the greeting cascades in sideways with everything else instead.
+    val fromTab = LocalTabEntrance.current != null
+    val greetingShown = remember { MutableTransitionState(fromTab).apply { targetState = true } }
+    Scaffold(modifier = modifier, containerColor = Color.Transparent) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
         LazyColumn(
             // Edge to edge, so the header's shape runs under the status bar; the bottom clears the floating dock.
@@ -140,7 +146,7 @@ fun HomeScreen(
                     ActiveWorkoutCard(
                         workout = activeWorkout,
                         onResume = { activeWorkout.id?.let(onResumeWorkout) },
-                        modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp),
+                        modifier = Modifier.tabCascade().padding(start = 16.dp, top = 24.dp, end = 16.dp),
                     )
                 } else {
                     StartSplitButton(
@@ -150,7 +156,7 @@ fun HomeScreen(
                         onCreateRoutine = onCreateRoutine,
                         onOpenRoutines = onOpenRoutines,
                         onStartEmptyWorkout = onStartEmptyWorkout,
-                        modifier = Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp),
+                        modifier = Modifier.tabCascade().padding(start = 24.dp, top = 24.dp, end = 24.dp),
                     )
                 }
             }
@@ -188,7 +194,8 @@ private fun PosterHeader(
                 .matchParentSize()
                 .wrapContentSize(Alignment.TopEnd, unbounded = true)
                 .offset(x = 110.dp, y = (-80).dp)
-                .size(340.dp),
+                .size(340.dp)
+                .tabSpinIn(),
         )
         Avatar(
             name = uiState.name,
@@ -202,6 +209,7 @@ private fun PosterHeader(
                 AnimatedVisibility(
                     visibleState = greetingShown,
                     enter = fadeIn(motion.slowEffectsSpec()) + slideInVertically(motion.slowSpatialSpec()) { it / 3 },
+                    modifier = Modifier.tabCascade(),
                 ) {
                     Text(
                         text = rememberHighlighted(greeting.html(), MaterialTheme.colorScheme.primary),
@@ -214,7 +222,7 @@ private fun PosterHeader(
                     text = it,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp),
+                    modifier = Modifier.tabCascade().padding(top = 12.dp),
                 )
             }
         }

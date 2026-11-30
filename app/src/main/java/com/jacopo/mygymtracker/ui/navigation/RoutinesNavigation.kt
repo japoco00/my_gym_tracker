@@ -2,7 +2,6 @@ package com.jacopo.mygymtracker.ui.navigation
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
@@ -12,7 +11,6 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.jacopo.mygymtracker.R
-import com.jacopo.mygymtracker.ui.components.LocalNavAnimatedVisibilityScope
 import com.jacopo.mygymtracker.ui.routines.RoutinesScreen
 import com.jacopo.mygymtracker.ui.routines.RoutinesViewModel
 import kotlinx.serialization.Serializable
@@ -40,7 +38,7 @@ fun NavGraphBuilder.routinesDestination(
             }
         }
 
-        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
+        TabRoot(TopLevelDestination.ROUTINES) {
             val emptyWorkoutName = stringResource(R.string.workout_default_name)
             RoutinesScreen(
                 uiState = uiState,

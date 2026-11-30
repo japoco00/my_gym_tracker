@@ -1,7 +1,11 @@
 package com.jacopo.mygymtracker.ui.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -10,15 +14,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.jacopo.mygymtracker.ui.components.LocalSharedTransitionScope
+import kotlin.math.sign
+
+private const val TabExitMillis = 150
+private val TabExitDistance = 48.dp
 
 /**
  * Pushing a screen slides it in from the right while the old one drifts left; popping reverses it,
- * and predictive back scrubs the same motion. Switching tab is a plain fade: tabs are siblings.
+ * and predictive back scrubs the same motion. Switching tab moves like pages along the dock: the old tab
+ * drifts away from the new one's side and fades fast, while the new one's elements cascade in from that side (see [TabRoot]).
  * Destinations can override this, e.g. a saved routine grows out of its row instead.
  */
 @Composable
@@ -28,23 +39,28 @@ fun AppNavHost(
 ) {
     val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val tabExitDistance = with(LocalDensity.current) { TabExitDistance.roundToPx() }
+    val recentTabs = rememberRecentTabs(navController)
 
     SharedTransitionLayout(modifier) {
-        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+        CompositionLocalProvider(
+            LocalSharedTransitionScope provides this,
+            LocalRecentTabs provides recentTabs,
+        ) {
             NavHost(
                 navController = navController,
                 startDestination = HomeRoute,
                 enterTransition = {
-                    if (isTabSwitch()) fadeIn(fade) else slideInHorizontally(slide) { it / 4 } + fadeIn(fade)
+                    if (isTabSwitch()) EnterTransition.None else slideInHorizontally(slide) { it / 4 } + fadeIn(fade)
                 },
                 exitTransition = {
-                    if (isTabSwitch()) fadeOut(fade) else slideOutHorizontally(slide) { -it / 4 } + fadeOut(fade)
+                    tabSwitchExit(tabExitDistance) ?: (slideOutHorizontally(slide) { -it / 4 } + fadeOut(fade))
                 },
                 popEnterTransition = {
-                    if (isTabSwitch()) fadeIn(fade) else slideInHorizontally(slide) { -it / 4 } + fadeIn(fade)
+                    if (isTabSwitch()) EnterTransition.None else slideInHorizontally(slide) { -it / 4 } + fadeIn(fade)
                 },
                 popExitTransition = {
-                    if (isTabSwitch()) fadeOut(fade) else slideOutHorizontally(slide) { it / 4 } + fadeOut(fade)
+                    tabSwitchExit(tabExitDistance) ?: (slideOutHorizontally(slide) { it / 4 } + fadeOut(fade))
                 },
             ) {
                 homeDestination(
@@ -106,3 +122,12 @@ fun AppNavHost(
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
     initialState.destination.toTopLevelDestination() != null &&
         targetState.destination.toTopLevelDestination() != null
+
+/** The old tab's exit on a tab switch, or null for any other change. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabSwitchExit(distance: Int): ExitTransition? {
+    val from = initialState.destination.toTopLevelDestination() ?: return null
+    val to = targetState.destination.toTopLevelDestination() ?: return null
+    val direction = (to.ordinal - from.ordinal).sign
+    return slideOutHorizontally(tween(TabExitMillis, easing = FastOutLinearInEasing)) { -direction * distance } +
+        fadeOut(tween(TabExitMillis, easing = FastOutLinearInEasing))
+}

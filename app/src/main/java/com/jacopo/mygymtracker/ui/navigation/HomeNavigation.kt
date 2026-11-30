@@ -37,20 +37,22 @@ fun NavGraphBuilder.homeDestination(
         }
 
         val emptyWorkoutName = stringResource(R.string.workout_default_name)
-        HomeScreen(
-            uiState = uiState,
-            onOpenSettings = onOpenSettings,
-            onStartWorkout = viewModel::startWorkout,
-            onStartEmptyWorkout = { viewModel.startEmptyWorkout(emptyWorkoutName) },
-            onCreateRoutine = onCreateRoutine,
-            onOpenRoutines = onOpenRoutines,
-            onResumeWorkout = onOpenWorkout,
-            onDiscardActiveAndStart = viewModel::discardActiveAndStart,
-            onDismissStartConflict = viewModel::dismissStartConflict,
-            onOpenHistory = onOpenHistory,
-            onOpenWorkoutDetail = onOpenWorkoutDetail,
-            onOpenBodyWeight = onOpenBodyWeight,
-            onOpenExerciseProgress = onOpenExerciseProgress,
-        )
+        TabRoot(TopLevelDestination.HOME) {
+            HomeScreen(
+                uiState = uiState,
+                onOpenSettings = onOpenSettings,
+                onStartWorkout = viewModel::startWorkout,
+                onStartEmptyWorkout = { viewModel.startEmptyWorkout(emptyWorkoutName) },
+                onCreateRoutine = onCreateRoutine,
+                onOpenRoutines = onOpenRoutines,
+                onResumeWorkout = onOpenWorkout,
+                onDiscardActiveAndStart = viewModel::discardActiveAndStart,
+                onDismissStartConflict = viewModel::dismissStartConflict,
+                onOpenHistory = onOpenHistory,
+                onOpenWorkoutDetail = onOpenWorkoutDetail,
+                onOpenBodyWeight = onOpenBodyWeight,
+                onOpenExerciseProgress = onOpenExerciseProgress,
+            )
+        }
     }
 }

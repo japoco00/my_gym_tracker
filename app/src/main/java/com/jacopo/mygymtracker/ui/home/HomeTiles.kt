@@ -75,6 +75,7 @@ import com.jacopo.mygymtracker.domain.home.HomeStats
 import com.jacopo.mygymtracker.domain.model.BodyWeight
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.progress.PersonalRecord
+import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.dayMonthFormatter
 import com.jacopo.mygymtracker.ui.format.formatCompact
 import com.jacopo.mygymtracker.ui.format.formatDate
@@ -487,10 +488,11 @@ private fun Tile(
     val body: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), content = content)
     }
+    val tile = modifier.tabCascade()
     if (onClick == null) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = color, modifier = modifier, content = body)
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = color, modifier = tile, content = body)
     } else {
-        Surface(onClick = onClick, shape = MaterialTheme.shapes.extraLarge, color = color, modifier = modifier, content = body)
+        Surface(onClick = onClick, shape = MaterialTheme.shapes.extraLarge, color = color, modifier = tile, content = body)
     }
 }
 
