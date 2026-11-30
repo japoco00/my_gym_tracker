@@ -1,6 +1,7 @@
 package com.jacopo.mygymtracker.widget
 
 import android.content.Context
+import android.os.Build
 import com.jacopo.mygymtracker.MyApplication
 import com.jacopo.mygymtracker.domain.history.groupByWeek
 import com.jacopo.mygymtracker.domain.history.weekStart
@@ -28,6 +29,7 @@ import java.util.Locale
  * @property trainedDays the days of this week with a finished workout.
  * @property weekStreak weeks in a row with workouts.
  * @property hasHistory whether any workout was ever finished.
+ * @property seedColor the seed of the widgets' palette, or null when they take the wallpaper's colours.
  */
 data class WidgetData(
     val next: NextUp,
@@ -36,6 +38,7 @@ data class WidgetData(
     val trainedDays: Set<LocalDate>,
     val weekStreak: Int,
     val hasHistory: Boolean,
+    val seedColor: Int?,
 )
 
 /** The widgets' answer to "what now?", behind their button. */
@@ -61,6 +64,7 @@ fun widgetData(
     today: LocalDate,
     zone: ZoneId,
     firstDayOfWeek: DayOfWeek,
+    seedColor: Int?,
 ): WidgetData {
     val weekStart = today.weekStart(firstDayOfWeek)
     val workoutDays = history.map { it.startedAt.atZone(zone).toLocalDate() }
@@ -71,6 +75,7 @@ fun widgetData(
         trainedDays = workoutDays.filterTo(HashSet()) { it >= weekStart },
         weekStreak = weekStreak(groupByWeek(history, zone, firstDayOfWeek), today, firstDayOfWeek),
         hasHistory = history.isNotEmpty(),
+        seedColor = seedColor,
     )
 }
 
@@ -94,7 +99,7 @@ private fun nextUp(
     )
 }
 
-/** The widgets' data, live from the database; "today" is re-read on every change. */
+/** The widgets' data, live from the database and settings; "today" is re-read on every change. */
 fun Context.observeWidgetData(): Flow<WidgetData> {
     val container = (applicationContext as MyApplication).container
     val firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
@@ -102,8 +107,12 @@ fun Context.observeWidgetData(): Flow<WidgetData> {
         container.routineRepository.observeRoutines(),
         container.workoutRepository.observeActiveWorkout(),
         container.workoutRepository.observeHistory(),
-    ) { routines, active, history ->
+        container.settingsRepository.observeSettings(),
+    ) { routines, active, history, settings ->
         val zone = ZoneId.systemDefault()
-        widgetData(routines, active, history, LocalDate.now(zone), zone, firstDayOfWeek)
+        // Same rule as the app's theme: wallpaper colours only exist from Android 12.
+        val wallpaperColors = settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        val seedColor = settings.seedColor.takeUnless { wallpaperColors }
+        widgetData(routines, active, history, LocalDate.now(zone), zone, firstDayOfWeek, seedColor)
     }.distinctUntilChanged()
 }

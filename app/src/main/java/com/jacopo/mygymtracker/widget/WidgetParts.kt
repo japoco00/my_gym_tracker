@@ -5,6 +5,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -34,24 +36,31 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.material3.ColorProviders
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.home.HomeSituation
+import com.jacopo.mygymtracker.ui.theme.seedColorScheme
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.format.TextStyle as DateTextStyle
 
-/** Shows [content] with the latest [WidgetData], in the system's widget colours. */
+/** Shows [content] with the latest [WidgetData], in the system's widget colours or the seed's palette. */
 suspend fun GlanceAppWidget.provideWidgetContent(context: Context, content: @Composable (WidgetData) -> Unit): Nothing {
     val data = context.observeWidgetData()
     val initial = data.first()
     // Keeps a live widget session current; a new session reads the data again anyway.
     provideContent {
         val current by data.collectAsState(initial)
-        GlanceTheme { content(current) }
+        val seedColors = remember(current.seedColor) {
+            current.seedColor?.let {
+                ColorProviders(light = seedColorScheme(Color(it), isDark = false), dark = seedColorScheme(Color(it), isDark = true))
+            }
+        }
+        GlanceTheme(colors = seedColors ?: GlanceTheme.colors) { content(current) }
     }
 }
 

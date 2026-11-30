@@ -32,7 +32,7 @@ class WidgetDataTest {
             exercises = listOf(WorkoutExercise(squat, listOf(LoggedSet(isCompleted = true), LoggedSet()))),
         )
 
-        val data = widgetData(listOf(routine(1)), active, emptyList(), today, ZoneOffset.UTC, DayOfWeek.MONDAY)
+        val data = widgetData(listOf(routine(1)), active, emptyList(), today, ZoneOffset.UTC, DayOfWeek.MONDAY, seedColor = null)
 
         assertEquals(NextUp.Resume(sessionId = 7, routineName = "Push Day", completedSets = 1, totalSets = 2), data.next)
     }
@@ -45,7 +45,7 @@ class WidgetDataTest {
             workout(1, "2025-10-07", routineId = 1),
         )
 
-        val data = widgetData(listOf(routine(1), routine(2)), null, history, today, ZoneOffset.UTC, DayOfWeek.MONDAY)
+        val data = widgetData(listOf(routine(1), routine(2)), null, history, today, ZoneOffset.UTC, DayOfWeek.MONDAY, seedColor = null)
 
         assertEquals(NextUp.Start(2, "Routine 2", exerciseCount = 1, situation = HomeSituation.TrainedToday), data.next)
         assertEquals(LocalDate.of(2025, 10, 13), data.weekStart)
@@ -55,7 +55,7 @@ class WidgetDataTest {
 
     @Test
     fun withoutTrainableRoutines_asksToCreateOne() {
-        val data = widgetData(listOf(routine(1, empty = true)), null, emptyList(), today, ZoneOffset.UTC, DayOfWeek.MONDAY)
+        val data = widgetData(listOf(routine(1, empty = true)), null, emptyList(), today, ZoneOffset.UTC, DayOfWeek.MONDAY, seedColor = null)
 
         assertEquals(NextUp.CreateRoutine, data.next)
         assertFalse(data.hasHistory)
