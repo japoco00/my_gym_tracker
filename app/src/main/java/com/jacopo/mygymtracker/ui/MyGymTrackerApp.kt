@@ -12,10 +12,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,10 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.jacopo.mygymtracker.ui.components.DockAction
 import com.jacopo.mygymtracker.ui.components.FloatingDock
 import com.jacopo.mygymtracker.ui.navigation.AppNavHost
-import com.jacopo.mygymtracker.ui.navigation.LocalTabActions
 import com.jacopo.mygymtracker.ui.navigation.TopLevelDestination
 import com.jacopo.mygymtracker.ui.navigation.navigateFromWidget
 import com.jacopo.mygymtracker.ui.navigation.navigateToTopLevelDestination
@@ -61,36 +57,32 @@ fun MyGymTrackerApp(
     // Keeps the tab highlighted while the dock slides away.
     var shownTab by remember { mutableStateOf(TopLevelDestination.HOME) }
     if (currentTab != null) shownTab = currentTab
-    val tabActions = remember { mutableStateMapOf<TopLevelDestination, DockAction>() }
     val dockSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
 
-    CompositionLocalProvider(LocalTabActions provides tabActions) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.BottomCenter,
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        AppNavHost(navController = navController)
+        AnimatedVisibility(
+            visible = currentTab != null,
+            enter = slideInVertically(dockSpec) { it },
+            exit = slideOutVertically(dockSpec) { it },
         ) {
-            AppNavHost(navController = navController)
-            AnimatedVisibility(
-                visible = currentTab != null,
-                enter = slideInVertically(dockSpec) { it },
-                exit = slideOutVertically(dockSpec) { it },
+            FloatingDock(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp),
             ) {
-                FloatingDock(
-                    action = tabActions[shownTab],
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(bottom = 16.dp),
-                ) {
-                    TopLevelDestination.entries.forEach { tab ->
-                        ShortNavigationBarItem(
-                            selected = tab == shownTab,
-                            onClick = { navController.navigateToTopLevelDestination(tab) },
-                            icon = { Icon(painterResource(tab.iconRes), contentDescription = stringResource(tab.labelRes)) },
-                            label = null,
-                        )
-                    }
+                TopLevelDestination.entries.forEach { tab ->
+                    ShortNavigationBarItem(
+                        selected = tab == shownTab,
+                        onClick = { navController.navigateToTopLevelDestination(tab) },
+                        icon = { Icon(painterResource(tab.iconRes), contentDescription = stringResource(tab.labelRes)) },
+                        label = null,
+                    )
                 }
             }
         }
