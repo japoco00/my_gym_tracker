@@ -3,12 +3,12 @@ package com.jacopo.mygymtracker.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,26 +56,25 @@ fun MyGymTrackerApp(
     if (currentTab != null) shownTab = currentTab
     val dockSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        AppNavHost(navController = navController)
-        AnimatedVisibility(
-            visible = currentTab != null,
-            enter = slideInVertically(dockSpec) { it },
-            exit = slideOutVertically(dockSpec) { it },
-        ) {
-            FloatingDock(
-                items = DockItems,
-                selectedIndex = shownTab.ordinal,
-                onSelect = { navController.navigateToTopLevelDestination(TopLevelDestination.entries[it]) },
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp),
-            )
+    // A Surface, not just a background: the tab screens' Scaffolds are transparent, so their content color
+    // (onBackground) comes from here too.
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(contentAlignment = Alignment.BottomCenter) {
+            AppNavHost(navController = navController)
+            AnimatedVisibility(
+                visible = currentTab != null,
+                enter = slideInVertically(dockSpec) { it },
+                exit = slideOutVertically(dockSpec) { it },
+            ) {
+                FloatingDock(
+                    items = DockItems,
+                    selectedIndex = shownTab.ordinal,
+                    onSelect = { navController.navigateToTopLevelDestination(TopLevelDestination.entries[it]) },
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = 16.dp),
+                )
+            }
         }
     }
 }

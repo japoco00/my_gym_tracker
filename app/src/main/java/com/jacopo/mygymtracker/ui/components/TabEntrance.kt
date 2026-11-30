@@ -54,7 +54,7 @@ fun isEnteredFromTab(): Boolean = LocalTabEntrance.current != null
 /**
  * The container color of every tab screen's Scaffold. On a tab switch the new tab stays still on top while
  * the old one slides out beneath it, so an opaque container would hide that exit; the app shell paints the
- * background instead.
+ * background and sets the content color instead.
  */
 val TabScreenContainerColor = Color.Transparent
 
