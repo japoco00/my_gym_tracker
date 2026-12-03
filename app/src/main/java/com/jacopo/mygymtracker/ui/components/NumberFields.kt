@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -28,10 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
@@ -173,6 +178,7 @@ private fun parseDuration(text: String): Double? {
  * Keeps the typed text locally, so partial input like `22.` or an empty field is not
  * overwritten while typing. Only valid numbers are reported. The text is replaced when
  * [value] changes from outside (e.g. the ± buttons) and tidied up when focus leaves.
+ * Focusing selects the whole number, so typing replaces it; Done drops focus.
  */
 @Composable
 private fun NumberField(
@@ -186,11 +192,16 @@ private fun NumberField(
     shape: Shape,
     modifier: Modifier = Modifier,
 ) {
-    var text by remember { mutableStateOf(format(value)) }
+    var text by remember { mutableStateOf(format(value).toFieldValue()) }
     var isFocused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     LaunchedEffect(value) {
-        val typed = parse(text)
-        if (typed == null || abs(typed - value) > SAME_VALUE_TOLERANCE) text = format(value)
+        val typed = parse(text.text)
+        if (typed == null || abs(typed - value) > SAME_VALUE_TOLERANCE) text = format(value).toFieldValue()
+    }
+    // After the tap that focused the field has placed the cursor, so this selection wins.
+    LaunchedEffect(isFocused) {
+        if (isFocused) text = text.copy(selection = TextRange(0, text.text.length))
     }
 
     Surface(
@@ -223,8 +234,10 @@ private fun NumberField(
                 BasicTextField(
                     value = text,
                     onValueChange = { raw ->
+                        // Also called for cursor moves: only new text is worth reporting.
+                        val isNewText = raw.text != text.text
                         text = raw
-                        parse(raw)?.let(onValueChange)
+                        if (isNewText) parse(raw.text)?.let(onValueChange)
                     },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.displaySmall.copy(
@@ -234,12 +247,13 @@ private fun NumberField(
                         fontFeatureSettings = "tnum", // equal-width digits, so the number doesn't jiggle while stepping
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     modifier = Modifier
                         .weight(1f)
                         .onFocusChanged {
                             isFocused = it.isFocused
-                            if (!it.isFocused) text = format(value)
+                            if (!it.isFocused) text = format(value).toFieldValue()
                         },
                 )
                 StepButton(onClick = { onValueChange(value + step) }) {
@@ -252,6 +266,9 @@ private fun NumberField(
         }
     }
 }
+
+/** The text with the cursor at its end. */
+private fun String.toFieldValue() = TextFieldValue(text = this, selection = TextRange(length))
 
 /** A 56dp round tonal button that squares its corners while pressed. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
