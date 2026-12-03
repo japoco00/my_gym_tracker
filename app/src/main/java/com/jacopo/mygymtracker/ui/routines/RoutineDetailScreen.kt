@@ -23,8 +23,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
@@ -85,6 +93,7 @@ fun RoutineDetailScreen(
             if (!uiState.isLoading) {
                 RoutineHeader(
                     name = uiState.name,
+                    isNew = uiState.id == null,
                     note = uiState.note.orEmpty(),
                     exerciseCount = uiState.exercises.size,
                     setCount = uiState.setCount,
@@ -188,11 +197,16 @@ fun RoutineDetailScreen(
     }
 }
 
-/** The routine's name is the header's title, and editable in place, with its note underneath. */
+/**
+ * The routine's name is the header's title, and editable in place, with its note underneath.
+ *
+ * @param isNew a new routine opens with the keyboard up on its name, once only.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RoutineHeader(
     name: String,
+    isNew: Boolean,
     note: String,
     exerciseCount: Int,
     setCount: Int,
@@ -204,6 +218,9 @@ private fun RoutineHeader(
     val untitled = stringResource(R.string.routine_untitled)
     val exercises = pluralStringResource(R.plurals.routine_exercise_count, exerciseCount, exerciseCount)
     val focusManager = LocalFocusManager.current
+    val nameFocusRequester = remember { FocusRequester() }
+    // Saved, so a rotation doesn't bring the keyboard back.
+    var isNameFocusPending by rememberSaveable { mutableStateOf(isNew) }
     AppHeader(
         title = { expanded ->
             if (expanded) {
@@ -217,7 +234,15 @@ private fun RoutineHeader(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next,
                         ),
+                        modifier = Modifier.focusRequester(nameFocusRequester),
                     )
+                    if (isNameFocusPending) {
+                        // Next to the field, so the requester is attached by the time this runs.
+                        LaunchedEffect(Unit) {
+                            nameFocusRequester.requestFocus()
+                            isNameFocusPending = false
+                        }
+                    }
                     HeaderTextField(
                         value = note,
                         onValueChange = onNoteChange,

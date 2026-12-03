@@ -19,12 +19,16 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -97,6 +101,7 @@ private fun ExerciseEditorContent(
     onSave: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    val nameFocusRequester = remember { FocusRequester() }
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
@@ -122,8 +127,12 @@ private fun ExerciseEditorContent(
             ),
             // Done doesn't save: the category and type below still need a look.
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(nameFocusRequester),
         )
+        // Only a blank name needs typing; editing an exercise is mostly about the chips.
+        LaunchedEffect(Unit) { if (name.isBlank()) nameFocusRequester.requestFocus() }
         ChipGroup(
             title = stringResource(R.string.exercise_category),
             options = Category.entries,
