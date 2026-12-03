@@ -49,7 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -71,6 +71,7 @@ import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
+import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
 import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
@@ -127,7 +128,8 @@ fun ExercisesScreen(
             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingDockClearance),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .nestedScroll(rememberClearFocusOnDrag()),
         ) {
             val createName = uiState.createName
             val createNameWithoutMatches = uiState.createNameWithoutMatches
@@ -270,10 +272,10 @@ private fun CreateExerciseCard(name: String, onClick: () -> Unit, modifier: Modi
     }
 }
 
-/** A pill search field; Enter hides the keyboard, then runs [onSearch]. */
+/** A pill search field; Enter drops focus, which hides the keyboard, then runs [onSearch]. */
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit) {
-    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
     TextField(
         value = query,
@@ -299,7 +301,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onSearch
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(
             onSearch = {
-                keyboard?.hide()
+                focusManager.clearFocus()
                 onSearch()
             },
         ),

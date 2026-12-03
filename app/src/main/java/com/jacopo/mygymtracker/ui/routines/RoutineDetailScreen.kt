@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -52,6 +54,7 @@ import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.headerTitle
+import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
 /** Creates or edits a routine. Edits save as you go, so there is no Save button. */
@@ -100,7 +103,9 @@ fun RoutineDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
-                .imePadding(),
+                .imePadding()
+                // Scrolling collapses the header, hiding the name field without unfocusing it.
+                .nestedScroll(rememberClearFocusOnDrag()),
         ) {
             items(items = uiState.exercises, key = { it.key }) { exercise ->
                 val exerciseKey = exercise.key
@@ -198,6 +203,7 @@ private fun RoutineHeader(
 ) {
     val untitled = stringResource(R.string.routine_untitled)
     val exercises = pluralStringResource(R.plurals.routine_exercise_count, exerciseCount, exerciseCount)
+    val focusManager = LocalFocusManager.current
     AppHeader(
         title = { expanded ->
             if (expanded) {
@@ -223,6 +229,7 @@ private fun RoutineHeader(
                             capitalization = KeyboardCapitalization.Sentences,
                             imeAction = ImeAction.Done,
                         ),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
@@ -253,6 +260,7 @@ private fun HeaderTextField(
     textStyle: TextStyle,
     keyboardOptions: KeyboardOptions,
     modifier: Modifier = Modifier,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     BasicTextField(
         value = value,
@@ -260,6 +268,7 @@ private fun HeaderTextField(
         textStyle = textStyle,
         singleLine = true,
         keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         decorationBox = { innerTextField ->
             Box {
