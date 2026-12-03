@@ -20,6 +20,9 @@ android {
 
     buildTypes {
         release {
+            // Personal app: the debug key lets Android Studio run release builds, which unlike
+            // debuggable ones get compiled ahead of time and don't stutter while warming up.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
