@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Exercise library curation</title>
+<!-- Template for build_library.py --preview: __DATA__/__MATCH__/__RAW__/__SHA__ are filled in. -->
+<style>
+:root{--bg:#121316;--fg:#e3e2e6;--mut:#9a9aa4;--card:#1d1e22;--acc:#a8c7fa;--ok:#7dd9a4;--warn:#f2c46d;--bad:#f28b82}
+body{margin:0;font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{position:sticky;top:0;background:var(--bg);padding:12px 16px;border-bottom:1px solid #333;z-index:2}
+h1{font-size:18px;margin:0 0 6px}.stats{color:var(--mut);margin-bottom:8px}
+.stats b{color:var(--fg)}input,select{background:var(--card);color:var(--fg);border:1px solid #444;border-radius:8px;padding:6px 10px}
+.chips{display:inline-flex;gap:6px;margin-left:8px;flex-wrap:wrap}.chip{border:1px solid #444;border-radius:16px;padding:4px 10px;cursor:pointer;user-select:none}
+.chip.on{background:var(--acc);color:#062e6f;border-color:var(--acc)}
+table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid #2a2b30;vertical-align:middle;text-align:left}
+th{color:var(--mut);font-weight:500;position:sticky;top:118px;background:var(--bg)}
+img.t{width:56px;height:56px;border-radius:8px;background:#fff;object-fit:cover}
+.raw{color:var(--mut);font-size:12px}.new{font-weight:600}.st{font-size:12px;border-radius:6px;padding:2px 6px}
+.kept{background:#1f3b2c;color:var(--ok)}.variant,.weighted{background:#3b331f;color:var(--warn)}.duplicate{background:#3b1f1f;color:var(--bad)}
+.stretch{outline:1px dashed var(--mut)}tr.x td{background:#18191c}.det{padding:8px 0 8px 64px;display:flex;gap:16px}
+.det img{width:180px;height:180px;border-radius:12px;background:#fff}.det ol{margin:0;padding-left:18px;max-width:640px}
+.muted{color:var(--mut)}section.match{padding:12px 16px;border-bottom:1px solid #333}
+section.match summary{cursor:pointer}.miss{color:var(--bad)}.hit{color:var(--ok)}
+.cur{font-size:11px;font-weight:400;color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:0 4px;margin-left:6px}
+</style></head><body>
+<header><h1>Exercise library curation &mdash; hasaneyldrm @ __SHA__ <span class="muted">(media &copy; Gym visual &mdash; https://gymvisual.com/)</span></h1>
+<div class="stats" id="stats"></div>
+<input id="q" placeholder="Search old or new name" size="32">
+<select id="cat"><option value="">All categories</option></select>
+<select id="trk"><option value="">All tracking</option><option>WEIGHT_REPS</option><option>REPS</option><option>DURATION</option></select>
+<span class="chips" id="chips"></span></header>
+<div id="matches"></div>
+<table><thead><tr><th></th><th>Name (old &rarr; new)</th><th>Category</th><th>Tracking</th><th>Plates</th><th>Status</th></tr></thead>
+<tbody id="tb"></tbody></table>
+<script>
+const RAW="__RAW__", D=__DATA__, M=__MATCH__;
+const img=e=>RAW+"images/"+e.media+".jpg", gif=e=>RAW+"videos/"+e.media+".gif";
+const S=["kept","variant","duplicate","weighted"], on=new Set(["kept"]); let stretch=true;
+const chips=document.getElementById("chips");
+for(const s of S){const c=document.createElement("span");c.className="chip"+(on.has(s)?" on":"");c.textContent=s+" ("+D.filter(e=>e.status==s).length+")";
+ c.onclick=()=>{on.has(s)?on.delete(s):on.add(s);c.classList.toggle("on");draw()};chips.append(c)}
+{const c=document.createElement("span");c.className="chip on";c.textContent="stretches ("+D.filter(e=>e.stretch&&e.status=="kept").length+")";
+ c.onclick=()=>{stretch=!stretch;c.classList.toggle("on");draw()};chips.append(c)}
+const cats=[...new Set(D.map(e=>e.category))].sort();const cs=document.getElementById("cat");
+for(const c of cats){const o=document.createElement("option");o.textContent=c;cs.append(o)}
+const kept=D.filter(e=>e.status=="kept");
+document.getElementById("stats").innerHTML=`<b>${D.length}</b> upstream &rarr; <b>${kept.length}</b> kept (<b>${kept.filter(e=>!e.stretch).length}</b> without stretches) &middot; `+
+ cats.map(c=>`${c} <b>${kept.filter(e=>e.category==c).length}</b>`).join(" &middot; ");
+const mc=document.getElementById("matches");
+for(const m of M){const s=document.createElement("section");s.className="match";
+ s.innerHTML=`<details><summary>${m.label}: <b class="hit">${Object.keys(m.hit).length}</b> of ${m.all.length} names link to the library`+
+  ` (<b>${m.hitN}</b> of ${m.allN} ${m.unit}) &mdash; click for list</summary><div>`+
+  m.all.map(([n,c])=>m.hit[n]?`<div class="hit">&#10003; ${n} <span class="muted">${c} &middot; &rarr; ${m.hit[n]}</span></div>`
+   :`<div class="miss">&#10007; ${n} <span class="muted">${c}</span></div>`).join("")+"</div></details>";mc.append(s)}
+const tb=document.getElementById("tb");let open=null;
+function draw(){const q=document.getElementById("q").value.toLowerCase(),c=cs.value,t=document.getElementById("trk").value;
+ tb.innerHTML="";for(const e of D){if(!on.has(e.status)||(!stretch&&e.stretch)||(c&&e.category!=c)||(t&&e.tracking!=t))continue;
+  if(q&&!e.raw.includes(q)&&!e.name.toLowerCase().includes(q)&&!e.aliases.some(a=>a.toLowerCase().includes(q)))continue;
+  const tr=document.createElement("tr");if(e.stretch)tr.className="stretch";
+  tr.innerHTML=`<td><img class="t" loading="lazy" src="${img(e)}"></td><td><div class="raw">${e.raw}</div><div class="new">${e.name}${e.curated?'<span class="cur">curated</span>':""}</div>${e.aliases.length?`<div class="raw">also links: ${e.aliases.join(", ")}</div>`:""}</td>
+  <td>${e.category}</td><td>${e.tracking}</td><td>${e.barbell?"&#10003;":""}</td><td><span class="st ${e.status}">${e.status}${e.into?" &rarr; "+D.find(x=>x.id==e.into).name:""}</span></td>`;
+  tr.onclick=()=>{if(open){open.remove();if(open.prev===tr){open=null;return}}const x=document.createElement("tr");x.className="x";x.prev=tr;
+   x.innerHTML=`<td colspan=6><div class="det"><img src="${gif(e)}"><ol>${e.steps.map(s=>"<li>"+s+"</li>").join("")}</ol></div>
+   <div class="muted" style="padding-left:64px">id ${e.id} &middot; ${e.equipment} &middot; target ${e.target} &middot; secondary ${e.secondary.join(", ")}</div></td>`;
+   tr.after(x);open=x};tb.append(tr)}}
+for(const id of ["q","cat","trk"])document.getElementById(id).oninput=draw;draw();
+</script></body></html>

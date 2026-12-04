@@ -33,3 +33,7 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Exercise library generator: upstream download cache, and thumbnails (media (c) Gym visual, not redistributed)
+tools/exdb/.cache/
+app/src/main/assets/exdb/thumbs/
