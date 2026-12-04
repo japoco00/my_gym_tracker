@@ -1,4 +1,4 @@
-package com.jacopo.mygymtracker.ui.components
+package com.jacopo.mygymtracker.ui.exercises
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
+import com.jacopo.mygymtracker.ui.components.AppBottomSheet
+import com.jacopo.mygymtracker.ui.components.EmptyStateText
+import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
