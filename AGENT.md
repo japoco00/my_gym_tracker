@@ -3,7 +3,7 @@
 ## 1. Project Overview & Tech Stack
 - **Platform**: Android (Min SDK 26, Compile SDK 37, Target SDK 36, JVM 17)
 - **Language**: Kotlin 2.4 via AGP 9 built-in Kotlin (no `kotlin-android` plugin)
-- **UI Toolkit**: Jetpack Compose with Material 3 (Expressive APIs); charts with Vico (`compose-m3`); home screen widgets with Glance
+- **UI Toolkit**: Jetpack Compose with Material 3 (Expressive APIs); charts with Vico (`compose-m3`); home screen widgets with Glance; images and GIFs with Coil 3
 - **Architecture**: Clean layered MVVM (`domain`, `data`, `di`, feature-organized `ui`) with Manual Dependency Injection
 - **Persistence**: Room (SQLite) for routines and workouts; Preferences DataStore for user settings
 - **Navigation**: Jetpack Navigation Compose with Kotlin Serialization (`kotlinx.serialization`) type-safe routes
@@ -18,7 +18,7 @@
 
 ```text
 com.jacopo.mygymtracker
-├── MyApplication.kt      # Owns AppContainer; creates notification channels; keeps the widgets updated
+├── MyApplication.kt      # Owns AppContainer and Coil's image loader; creates notification channels; links the library and keeps the widgets updated
 ├── MainActivity.kt       # Single-activity Compose host; applies the theme from MainViewModel
 ├── MainViewModel.kt      # App-wide state the activity needs: settings (theme), screens asked for by widgets
 ├── di/                   # AppContainer + CreationExtras.appContainer()
@@ -31,7 +31,8 @@ com.jacopo.mygymtracker
 │   └── warmup/           # Pure warm-up math: ramp-up sets towards a working weight
 ├── data/
 │   ├── backup/           # @Serializable DTOs: the backup file format
-│   ├── local/            # AppDatabase, catalog seed, dao/, entity/ (tables, @Relation POJOs, query rows)
+│   ├── library/          # ExerciseLibrary: the read-only exercise library bundled in assets/exdb/
+│   ├── local/            # AppDatabase, migrations, dao/, entity/ (tables, @Relation POJOs, query rows)
 │   ├── mapper/           # Entity <-> Domain and Backup <-> Domain extensions
 │   └── repository/       # Repositories exposing Domain models & Flows (Room, DataStore)
 ├── resttimer/            # Rest timer: controller, foreground service, notifications
@@ -63,7 +64,7 @@ com.jacopo.mygymtracker
 4. **`ui/<feature>/`**: Immutable presentation state (`*UiState`) consumed by Compose screens.
 
 ### 4.2 Relational Model & Catalog Rules
-- **Exercise Catalog**: [`ExerciseEntity`](class://com.jacopo.mygymtracker.data.local.entity.ExerciseEntity) is the global exercise catalog, unique by name ignoring case. Names are stored normalised (trimmed, single spaces); compare them with `isSameExerciseName` (`domain/model/Exercise.kt`), never by hand. Routines and workouts reference it; it never holds a `routineId`.
+- **Exercise Catalog**: [`ExerciseEntity`](class://com.jacopo.mygymtracker.data.local.entity.ExerciseEntity) is the global exercise catalog ("your exercises"), unique by name ignoring case. Names are stored normalised (trimmed, single spaces); compare them with `isSameExerciseName` (`domain/model/Exercise.kt`), never by hand. Routines and workouts reference it; it never holds a `routineId`. A nullable `libraryId` links an exercise to its exercise library entry (see 4.6).
 - **Ownership cascades**: `routines → routine_exercises → planned_sets` and `workout_sessions → workout_exercises → logged_sets` use `onDelete = CASCADE`.
 - **Catalog references RESTRICT**: `routine_exercises.exerciseId` and `workout_exercises.exerciseId` block deleting an exercise still in use; `ExerciseRepository` checks first so the UI can explain why.
 - **History outlives routines**: `workout_sessions.routineId` is `SET_NULL` and `routineName` is a snapshot taken at start.
@@ -76,7 +77,7 @@ com.jacopo.mygymtracker
 ### 4.3 Schema & Migrations
 - Version 4 is the baseline; versions 1-3 are dropped destructively (development data only).
 - Every entity change from version 4 on: bump the version in [`AppDatabase`](class://com.jacopo.mygymtracker.data.local.AppDatabase), ship a `Migration` (or `@AutoMigration`) with a `MigrationsTest` case, and commit the exported schema JSON in `app/schemas/`. User history must survive app updates.
-- The default exercise catalog is seeded once by `CatalogSeedCallback.onCreate`.
+- There is no catalog seed: a new install starts with no exercises, and the user fills the catalog from the exercise library (or by creating their own).
 
 ### 4.4 Settings & Units
 - `SettingsRepository` wraps Preferences DataStore and exposes `Flow<UserSettings>`.
@@ -92,6 +93,14 @@ com.jacopo.mygymtracker
 - When you add a persisted field (entity column or setting), add it to the DTOs too, or backups silently drop it, and fill it in `BackupRepositoryTest.fill()` so the round-trip test covers it. When the DTOs change, bump `BackupFile.CURRENT_FORMAT_VERSION` and give new fields a default so older files still import.
 - The JSON is written with `encodeDefaults = true`: every value is in the file, so changing a default later never changes what a restore brings back.
 - Strong CSV import (`data/backup/StrongCsv.kt`) is a merge, not a restore: it only adds finished workouts, skipping any whose start time already exists, and links exercises by name through `resolveCatalogId`, creating missing ones. Columns are found by header name, because Strong's layout differs between versions and platforms.
+- After a backup or Strong import, `SettingsViewModel` runs `ExerciseRepository.linkLibrary()`, so imported exercises get linked to the library like existing ones.
+
+### 4.6 Exercise Library
+- A read-only library of ~1,260 curated exercises from [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) (data under MIT, pinned commit). It is **not** in the database: [`ExerciseLibrary`](class://com.jacopo.mygymtracker.data.library.ExerciseLibrary) parses `assets/exdb/library.json` once, off the main thread, through `AppContainer.exerciseLibrary()`. It offers `byId`, `entryOf(exercise)`, `match(name)` (name or alias, ignoring case and punctuation) and a ranked word `search`.
+- **Generator**: `python tools/exdb/build_library.py [--thumbs] [--preview OUT.html] [--strong STRONG.csv]` rewrites `library.json` (committed) from the pinned upstream commit. Names follow Strong's style ("Bench Press (Barbell)"). Hand curation (renames, aliases, categories, tracking types, drops) lives in `tools/exdb/overrides.json`, keyed by upstream id; never hand-edit `library.json`. `ExerciseLibrary.key` and the script's `key` must stay twins.
+- **Media**: the stills and GIFs are © Gym visual, so they are not committed. `--thumbs` downloads the stills into `assets/exdb/thumbs/` (gitignored); `LibraryThumbnail` falls back to the remote image when a still is missing (a fresh clone). The How-to GIF is always fetched online from the pinned commit. Show `GymVisualCredit` wherever the pictures appear (How-to sheet, picker, Library list); Settings > About credits both sources.
+- **Linking**: exercises become library exercises only through `ExerciseRepository`. `materialise(entry)` returns the catalog exercise for a picked entry (the linked one, else the unlinked one with its name, else a new one). `linkLibrary()` links every exercise whose name matches an entry and merges duplicates into one; it writes only what changed, runs on every start (`MyApplication.startBackgroundWork`) and after imports, and skips while a workout is in progress.
+- **UI**: the picker (`ui/exercises/AddExercisesSheet` + `ExercisePickerViewModel`) and the Exercises tab share `ExerciseSearch`, so both find the same exercises. `ExerciseHowToSheet(libraryId)` (own ViewModel, keyed by id) shows the demo, muscles and steps; open it from the Exercises tab, the picker's library hits, the workout and routine exercise menus (`HowToMenuItem`) and the progress screen's top bar, only for library exercises.
 
 ---
 
@@ -114,7 +123,7 @@ com.jacopo.mygymtracker
 - **Stateless Screens**: `*Screen` composables accept `uiState`, event callbacks, and `modifier: Modifier = Modifier`, never a ViewModel instance.
 - **Strings**: All user-visible text lives in `res/values/strings.xml`, read with `stringResource` / `pluralStringResource`. Formatting of dates, durations and weights goes through `ui/format/`.
 - **Scaffolds**: Each screen owns its `Scaffold` and top bar, built with the shared `ui/components/AppHeader` (big collapsing title, `Pill` facts, rounded `surfaceContainer` block). The one exception is Home, whose poster greeting is the header. `MyGymTrackerApp` overlays the floating `ui/components/FloatingDock` (a `ShortNavigationBar`) only on tab roots (`TopLevelDestination`), so detail screens are full screen. Tab screens set `containerColor = TabScreenContainerColor` (transparent): the old tab slides out beneath the new one, which an opaque container would hide.
-- **Create actions**: tabs have no FABs and the dock has no "+". Create lives in the content: Routines has a dashed "New routine" card above its routine list, and Exercises has a create row at the top of its list (a plain "New exercise", or "Create “name”" prefilled from a search with no exact match; at the top, not the end, so creating never needs a search or a scroll). When the search matches nothing, the row grows into a big primary card, and Enter in the search field creates it too. Tab screens end their lists with `FloatingDockClearance` so the last item scrolls clear of the dock. Home starts workouts from an in-page `SplitButtonLayout`.
+- **Create actions**: tabs have no FABs and the dock has no "+". Create lives in the content: Routines has a dashed "New routine" card above its routine list, and Exercises has a create row at the top of its list (a plain "New exercise", or "Create “name”" prefilled from a search with no exact match; at the top, not the end, so creating never needs a search or a scroll). When the search matches nothing, in your exercises or the library, the row grows into a big primary card, and Enter in the search field creates it too. When only the library matches, an "N more in the library" row replaces it. A Mine | Library toggle in the Exercises header switches between your exercises and the whole library. Tab screens end their lists with `FloatingDockClearance` so the last item scrolls clear of the dock. Home starts workouts from an in-page `SplitButtonLayout`.
 - **Shared building blocks** (`ui/components/`): every screen follows the workout screen's Material 3 Expressive style. Reuse these instead of writing a feature-local variant:
   - `AppHeader`: a `String` title, or a composable `(expanded) -> Unit` title for custom content such as the routine editor's editable name. Expanded titles use `Typography.headerTitle`.
   - `Pill` for header facts (`Pill(icon, text)` for the usual icon + text), `SectionLabel` for list section titles, `ShapeBadge` for a short value + label inside a `MaterialShapes` shape in `AppHeader`'s actions (stays visible when collapsed). Animate only the shape through its `shapeModifier`.
@@ -126,7 +135,9 @@ com.jacopo.mygymtracker
   - `SetEditorSheet`: the only set editor (`RepsField` / `WeightField` / `DurationField` with steppers). It takes the screen's `exercises` and the open `editingSet`, and reports every change as a `SetEdit` through `onEdit`. `ExerciseUiState` / `SetUiState` / `SetEdit` live next to it and are shared by workouts, history and routines; ViewModels reduce an edit with `List<ExerciseUiState>.apply(edit)` and `EditingSet?.apply(edit)` instead of their own copies. `canComplete = true` only in a live workout (the set can be ticked). `hasRpe = true` only for logged sets (workouts, history), never for a plan. `previousSets` (live workout) adds a "last time" chip. `plates` shows the plates per side, for barbell exercises only.
   - `RestChip` + `RestEditorSheet` show and edit an exercise's rest (`null` = the settings default) in the routine editor and the workout.
   - `ExerciseEditorSheet` creates or edits a catalog exercise. Pass `isNameTaken` so duplicate names can't be saved.
-  - `AddExercisesSheet` picks catalog exercises; `DestructiveOverflowMenu` ends with one destructive action, other `items` above it; `SwipeToDeleteContainer` wraps swipe-to-delete rows.
+  - `DestructiveOverflowMenu` ends with one destructive action, other `items` above it; `SwipeToDeleteContainer` wraps swipe-to-delete rows. The exercise picker, `AddExercisesSheet`, lives in `ui/exercises/` with the library code (see 4.6).
+  - `ConnectedToggles`: a connected button group picking one option (theme, the Exercises tab's Mine | Library).
+  - `LibraryThumbnail` (a library still), `ExerciseThumbnail` (the 40 dp row tile: the still, or a dumbbell for your own exercises) and `GymVisualCredit` (`LibraryImage.kt`).
   - `DateLineChart`: the one line chart over dates (exercise progress, body weight).
   - `ActiveWorkoutCard` (resume the workout in progress) and `StartConflictDialog` (starting while one is in progress), on Home and Routines. Their ViewModels share the start logic through `ui/workout/WorkoutStarter`.
 - **Editors save as you go**: the routine editor has no Save button. Its ViewModel debounces each edit into a save and flushes pending edits in `onCleared` on the app scope, so Back (and predictive back) never loses work.
@@ -159,7 +170,7 @@ com.jacopo.mygymtracker
 
 ## 8. Home Screen Widgets
 - Built with Glance in `widget/`: `UpNextWidget` (start the next routine or resume the running workout) and `WeekWidget` (this week's training days, the streak, the next routine). Both draw one pure `widgetData(...)`, which reuses `domain/home` and `domain/history`.
-- **Updates**: `MyApplication.keepWidgetsUpdated()`, started by `MainActivity`, redraws both widgets whenever `observeWidgetData()` changes, until the process dies. Only the app writes their data, so nothing changes before it runs. Don't start it in `MyApplication.onCreate`: Robolectric creates the application in every test, and it would open the real database. `updatePeriodMillis` (1 h) moves "today" past midnight. Keep `WidgetData` small, so unrelated writes (typing a weight) don't redraw them.
+- **Updates**: `MyApplication.startBackgroundWork()`, started by `MainActivity`, links the library and redraws both widgets whenever `observeWidgetData()` changes, until the process dies. Only the app writes their data, so nothing changes before it runs. Don't start it in `MyApplication.onCreate`: Robolectric creates the application in every test, and it would open the real database. `updatePeriodMillis` (1 h) moves "today" past midnight. Keep `WidgetData` small, so unrelated writes (typing a weight) don't redraw them.
 - **Taps**: widgets never write data. Their buttons open `MainActivity` with a `WidgetRequest` (`Context.widgetIntent`). `MainViewModel.onWidgetRequest` resolves it into a `WidgetDestination`, starting the workout if needed, and the shell opens it once with `navigateFromWidget`. `MainActivity` is `singleTop`, so requests reach `onNewIntent`.
 - Widget screens are pushed on top of whatever is open, so their route can already be lower in the stack. Closing still works: `popBackStack<Route>(inclusive = true)` pops only the topmost copy.
 - **Glance limits**: no animations, at most 10 children per `Row`/`Column`, rounded corners only on API 31+. Shapes are white vector drawables tinted with `GlanceTheme` colours. Widgets follow the system colours, not the in-app theme.
@@ -169,7 +180,7 @@ com.jacopo.mygymtracker
 ## 9. Testing
 - JVM unit tests live in `app/src/test`. CI (`.github/workflows/ci.yml`) runs unit tests, lint and a debug build on every pull request; run its Gradle command locally before pushing.
 - **Domain logic** (`domain/`): plain JUnit, no Android.
-- **Room repositories**: Robolectric (`@RunWith(AndroidJUnit4::class)`) against an in-memory database from `createTestDatabase()` (no catalog seed, so each test owns its data).
+- **Room repositories**: Robolectric (`@RunWith(AndroidJUnit4::class)`) against an in-memory database from `createTestDatabase()` (empty, so each test owns its data). `AppDatabase.exerciseRepository(library)` builds an `ExerciseRepository` over an empty library by default; `libraryExercise(id, name, aliases…)` makes entries for a test library.
 - **Migrations**: `MigrationsTest` (Robolectric + `MigrationTestHelper`) creates the old version from `app/schemas/`, inserts rows, runs `runMigrationsAndValidate` and checks the data survived.
 - **`SettingsRepository`**: plain JUnit with `InMemoryPreferencesDataStore`.
 - **Time-based code** (`RestTimerController`): `runTest` with virtual time (`advanceTimeBy`).
