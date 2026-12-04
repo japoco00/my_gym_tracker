@@ -17,8 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -34,6 +37,21 @@ enum class TabDirection(val sign: Int) { FORWARD(1), BACKWARD(-1) }
  */
 class TabEntrance(val direction: TabDirection, val visibilityScope: AnimatedVisibilityScope) {
     private var elements = 0
+
+    /**
+     * Whether the user has scrolled the screen. Elements composed after that were scrolled in, so they just
+     * appear: joining the cascade would keep the entrance running, and a fling would slide every row in.
+     */
+    var isScrolled = false
+        private set
+
+    /** Attach above the screen's scrollables to set [isScrolled]. */
+    val scrollListener: NestedScrollConnection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            isScrolled = true
+            return Offset.Zero
+        }
+    }
 
     /**
      * Each element's place on screen, counted in composition order, so screens compose their [tabCascade]
@@ -64,7 +82,7 @@ private val CascadeDistance = 90.dp
 
 /**
  * Slides this element in from the side the user moved toward in the dock, fading in, a beat after the
- * element above it. Elements that compose after the entrance (scrolled in, loaded late) just appear.
+ * element above it. Elements that compose once the entrance has landed or the user has scrolled just appear.
  */
 @Composable
 fun Modifier.tabCascade(): Modifier {
@@ -72,10 +90,15 @@ fun Modifier.tabCascade(): Modifier {
     val distance = with(LocalDensity.current) { CascadeDistance.roundToPx() } * entrance.direction.sign
     val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    // Decided once per element, so one already sliding in finishes when the user starts scrolling.
     val enter = remember(entrance) {
-        val delay = entrance.nextPlace().coerceAtMost(CascadeMaxSteps) * CascadeStepMillis
-        fadeIn(fade.delayed(delay)) + slideInHorizontally(slide.delayed(delay)) { distance }
-    }
+        if (entrance.isScrolled) {
+            null
+        } else {
+            val delay = entrance.nextPlace().coerceAtMost(CascadeMaxSteps) * CascadeStepMillis
+            fadeIn(fade.delayed(delay)) + slideInHorizontally(slide.delayed(delay)) { distance }
+        }
+    } ?: return this
     return then(with(entrance.visibilityScope) { Modifier.animateEnterExit(enter, ExitTransition.None) })
 }
 

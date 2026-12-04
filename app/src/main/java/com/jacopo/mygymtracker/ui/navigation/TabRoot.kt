@@ -2,11 +2,14 @@ package com.jacopo.mygymtracker.ui.navigation
 
 import android.os.Bundle
 import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import com.jacopo.mygymtracker.ui.components.LocalNavAnimatedVisibilityScope
@@ -68,6 +71,12 @@ fun AnimatedContentScope.TabRoot(tab: TopLevelDestination, content: @Composable 
     CompositionLocalProvider(
         LocalNavAnimatedVisibilityScope provides this,
         LocalTabEntrance provides entrance,
-        content = content,
-    )
+    ) {
+        Box(
+            modifier = if (entrance != null) Modifier.nestedScroll(entrance.scrollListener) else Modifier,
+            propagateMinConstraints = true,
+        ) {
+            content()
+        }
+    }
 }
