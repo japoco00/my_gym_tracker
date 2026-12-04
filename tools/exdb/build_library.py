@@ -1,12 +1,10 @@
 """Builds the app's read-only exercise library from hasaneyldrm/exercises-dataset (pinned commit).
 
-    python tools/exdb/build_library.py [--thumbs] [--preview OUT.html] [--strong STRONG.csv]
+    python tools/exdb/build_library.py [--preview OUT.html] [--strong STRONG.csv]
 
 Always writes app/src/main/assets/exdb/library.json (committed). Names follow Strong's style
-("Bench Press (Barbell)"); overrides.json (keyed by upstream id) holds the hand curation.
-  --thumbs   download the 180x180 thumbnails into app/src/main/assets/exdb/thumbs/<id>.jpg
-             (gitignored: the media is (c) Gym visual, see NOTICE.md upstream; the app falls
-             back to the remote image when a thumbnail is missing)
+("Bench Press (Barbell)"); overrides.json (keyed by upstream id) holds the hand curation. The stills
+are (c) Gym visual, so they aren't committed: the app's build downloads them (downloadLibraryThumbs).
   --preview  HTML page of every upstream row and what happened to it, for curating
   --strong   report which exercise names of a Strong CSV export link to the library
 """
@@ -18,7 +16,6 @@ import re
 import sys
 import urllib.request
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 UPSTREAM_SHA = "7455efae41b330c265e7cd4b78dfa848e7ce5ebd"
@@ -28,7 +25,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CACHE = HERE / ".cache" / f"exercises-{UPSTREAM_SHA[:7]}.json"
 ASSET_DIR = ROOT / "app" / "src" / "main" / "assets" / "exdb"
-THUMBS = ASSET_DIR / "thumbs"
 
 CATEGORIES = {"CHEST", "BACK", "SHOULDERS", "BICEPS", "TRICEPS", "FOREARMS", "LEGS", "GLUTES", "CORE",
               "FULL_BODY", "CARDIO", "OTHER"}
@@ -261,18 +257,6 @@ def upstream_rows():
     return json.loads(CACHE.read_text(encoding="utf-8"))
 
 
-def download_thumbs(entries):
-    THUMBS.mkdir(parents=True, exist_ok=True)
-    todo = [e for e in entries if e["status"] == "kept" and not (THUMBS / f"{e['id']}.jpg").exists()]
-
-    def one(e):
-        (THUMBS / f"{e['id']}.jpg").write_bytes(fetch(f"{RAW}images/{e['media']}.jpg"))
-
-    with ThreadPoolExecutor(16) as pool:
-        list(pool.map(one, todo))
-    print(f"thumbs: {len(todo)} downloaded into {THUMBS.relative_to(ROOT)}")
-
-
 def strong_report(entries, strong_csv):
     index = {key(n): e for e in entries if e["status"] == "kept" for n in [e["name"]] + e["aliases"]}
     with open(strong_csv, encoding="utf-8-sig") as fh:
@@ -286,7 +270,6 @@ def strong_report(entries, strong_csv):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--thumbs", action="store_true")
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--strong", type=Path)
     args = parser.parse_args()
@@ -300,8 +283,6 @@ def main():
     print("categories:", Counter(e["category"] for e in kept).most_common())
     print("tracking:", Counter(e["tracking"] for e in kept).most_common())
     match = [strong_report(entries, args.strong)] if args.strong else []
-    if args.thumbs:
-        download_thumbs(entries)
     if args.preview:
         page = ((HERE / "preview.html").read_text(encoding="utf-8")
                 .replace("__SHA__", UPSTREAM_SHA[:7]).replace("__RAW__", RAW)

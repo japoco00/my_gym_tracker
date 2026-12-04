@@ -20,6 +20,12 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      # The library stills the build downloads; cached so every run doesn't fetch them again.
+      - uses: actions/cache@v6
+        with:
+          path: tools/exdb/.cache/thumbs
+          key: exdb-thumbs-${{ hashFiles('app/src/main/assets/exdb/library.json') }}
+          restore-keys: exdb-thumbs-
       - run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
       - if: failure()
         uses: actions/upload-artifact@v7

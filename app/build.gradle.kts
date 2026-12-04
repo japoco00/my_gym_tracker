@@ -1,3 +1,12 @@
+import groovy.json.JsonSlurper
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -57,6 +66,17 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+val downloadLibraryThumbs = tasks.register<DownloadLibraryThumbs>("downloadLibraryThumbs") {
+    library.set(layout.projectDirectory.file("src/main/assets/exdb/library.json"))
+    cacheDir.set(rootProject.layout.projectDirectory.dir("tools/exdb/.cache/thumbs"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(downloadLibraryThumbs, DownloadLibraryThumbs::outputDir)
+    }
+}
+
 
 dependencies {
     // Core & Lifecycle
@@ -109,4 +129,62 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.androidx.room.testing)
+}
+
+/**
+ * Bundles the exercise library's stills as `assets/exdb/thumbs/<id>.jpg`. They are © Gym visual, so they aren't
+ * committed: the first build downloads them from the library's pinned upstream commit into [cacheDir], which `clean`
+ * keeps, and needs internet.
+ */
+abstract class DownloadLibraryThumbs : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val library: RegularFileProperty
+
+    @get:Internal
+    abstract val cacheDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        val file = JsonSlurper().parse(library.get().asFile) as Map<*, *>
+        val source = file["source"] as String
+        val media = (file["entries"] as List<*>).map { it as Map<*, *> }.associate { it["id"] as String to it["media"] as String }
+        val cache = cacheDir.get().dir(source.take(7)).asFile.apply { mkdirs() }
+        val missing = media.values.distinct().filterNot { File(cache, "$it.jpg").exists() }
+        if (missing.isNotEmpty()) {
+            logger.lifecycle("Downloading ${missing.size} exercise library stills into $cache")
+            download(missing.associateWith { "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/$source/images/$it.jpg" }, cache)
+        }
+        val thumbs = outputDir.get().dir("exdb/thumbs").asFile.apply { deleteRecursively(); mkdirs() }
+        media.forEach { (id, name) -> File(cache, "$name.jpg").copyTo(File(thumbs, "$id.jpg")) }
+    }
+
+    private fun download(urls: Map<String, String>, cache: File) {
+        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
+        val pool = Executors.newFixedThreadPool(16)
+        val failures = try {
+            urls.map { (name, url) ->
+                pool.submit(Callable {
+                    val request = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(60)).build()
+                    val response = client.send(request, HttpResponse.BodyHandlers.ofByteArray())
+                    check(response.statusCode() == 200) { "HTTP ${response.statusCode()} for $url" }
+                    // Written aside, then renamed: a cancelled build leaves no half picture in the cache.
+                    val part = File(cache, "$name.jpg.part").apply { writeBytes(response.body()) }
+                    check(part.renameTo(File(cache, "$name.jpg"))) { "Couldn't save $name.jpg" }
+                })
+            }.mapNotNull { runCatching { it.get() }.exceptionOrNull() }
+        } finally {
+            pool.shutdown()
+        }
+        if (failures.isNotEmpty()) {
+            throw GradleException(
+                "${failures.size} of ${urls.size} exercise library stills failed to download. " +
+                    "The first build needs internet; run it again online.",
+                failures.first(),
+            )
+        }
+    }
 }
