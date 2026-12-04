@@ -137,7 +137,7 @@ com.jacopo.mygymtracker
   - `ExerciseEditorSheet` creates or edits a catalog exercise. Pass `isNameTaken` so duplicate names can't be saved.
   - `DestructiveOverflowMenu` ends with one destructive action, other `items` above it; `SwipeToDeleteContainer` wraps swipe-to-delete rows. The exercise picker, `AddExercisesSheet`, lives in `ui/exercises/` with the library code (see 4.6).
   - `ConnectedToggles`: a connected button group picking one option (theme, the Exercises tab's Mine | Library).
-  - `LibraryThumbnail` (a library still over an equipment glyph, so a still that is loading or missing never leaves a blank tile), `ExerciseThumbnail` (the 40 dp row slot: the still, or a bare barbell or dumbbell glyph, by `isBarbell`, for your own exercises) and `GymVisualCredit` (`LibraryImage.kt`).
+  - `LibraryThumbnail` (a library still on a grey box; there are no equipment glyphs), `ExerciseThumbnail` (the 40 dp row slot: the still, or an empty slot so the text lines up, for your own exercises that aren't linked to the library) and `GymVisualCredit` (`LibraryImage.kt`).
   - `DateLineChart`: the one line chart over dates (exercise progress, body weight).
   - `ActiveWorkoutCard` (resume the workout in progress) and `StartConflictDialog` (starting while one is in progress), on Home and Routines. Their ViewModels share the start logic through `ui/workout/WorkoutStarter`.
 - **Editors save as you go**: the routine editor has no Save button. Its ViewModel debounces each edit into a save and flushes pending edits in `onCleared` on the app scope, so Back (and predictive back) never loses work.

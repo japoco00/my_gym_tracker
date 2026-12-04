@@ -528,7 +528,7 @@ private fun ExerciseListItem(
         onClick = onClick,
         shapes = shapes,
         modifier = modifier,
-        leadingContent = { ExerciseThumbnail(entry, isBarbell = exercise.isBarbell) },
+        leadingContent = { ExerciseThumbnail(entry) },
         supportingContent = { Text(exercise.trackingType.label()) },
         trailingContent = { ExerciseMenu(onEdit = onEdit, onDelete = onDelete, onShowHowTo = onShowHowTo) },
     ) {
@@ -553,7 +553,7 @@ private fun LibraryListItem(
         onClick = onClick,
         shapes = shapes,
         modifier = modifier,
-        leadingContent = { ExerciseThumbnail(entry, isBarbell = entry.isBarbell) },
+        leadingContent = { ExerciseThumbnail(entry) },
         supportingContent = { Text(entry.target) },
     ) {
         Text(

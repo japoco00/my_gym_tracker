@@ -26,21 +26,16 @@ sealed interface PickerItem {
     /** For the thumbnail and the How-to sheet; `null` for an exercise of yours that isn't from the library. */
     val entry: LibraryExercise?
 
-    /** Which glyph stands in for a missing picture. */
-    val isBarbell: Boolean
-
     data class Mine(val exercise: Exercise, override val entry: LibraryExercise?) : PickerItem {
         override val key: String get() = "mine-${exercise.id}"
         override val name: String get() = exercise.name
         override val category: Category get() = exercise.category
-        override val isBarbell: Boolean get() = exercise.isBarbell
     }
 
     data class Library(override val entry: LibraryExercise) : PickerItem {
         override val key: String get() = "lib-${entry.id}"
         override val name: String get() = entry.name
         override val category: Category get() = entry.category
-        override val isBarbell: Boolean get() = entry.isBarbell
     }
 }
 

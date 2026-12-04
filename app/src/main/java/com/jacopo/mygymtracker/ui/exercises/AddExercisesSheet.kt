@@ -237,7 +237,7 @@ private fun PickerRow(
                     )
                 }
             } else {
-                ExerciseThumbnail(entry = entry, isBarbell = item.isBarbell)
+                ExerciseThumbnail(entry)
             }
         },
         trailingContent = entry?.let {
