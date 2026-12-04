@@ -6,7 +6,7 @@ package com.jacopo.mygymtracker.domain.model
  *
  * @property aliases other names that link a user's exercise to this entry, e.g. "Bench Press".
  * @property target the main muscle worked; [secondary] the others.
- * @property imageUrl a 180×180 still; [gifUrl] the animated demo. Both online; the media is © Gym visual.
+ * @property gifUrl the animated demo, online; the media is © Gym visual. The still is bundled, see `LibraryThumbnail`.
  */
 data class LibraryExercise(
     val id: String,
@@ -18,7 +18,6 @@ data class LibraryExercise(
     val target: String,
     val secondary: List<String>,
     val steps: List<String>,
-    val imageUrl: String,
     val gifUrl: String,
 )
 

@@ -58,7 +58,7 @@ class ExerciseLibrary(val entries: List<LibraryExercise>) {
 
         fun parse(input: InputStream): ExerciseLibrary {
             val file = input.bufferedReader().use { Json.decodeFromString<LibraryFile>(it.readText()) }
-            val media = "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/${file.source}"
+            val videos = "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/${file.source}/videos"
             return ExerciseLibrary(
                 entries = file.entries.map {
                     LibraryExercise(
@@ -71,8 +71,7 @@ class ExerciseLibrary(val entries: List<LibraryExercise>) {
                         target = it.target,
                         secondary = it.secondary,
                         steps = it.steps,
-                        imageUrl = "$media/images/${it.media}.jpg",
-                        gifUrl = "$media/videos/${it.media}.gif",
+                        gifUrl = "$videos/${it.media}.gif",
                     )
                 },
             )

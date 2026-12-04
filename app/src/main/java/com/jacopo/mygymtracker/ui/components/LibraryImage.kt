@@ -7,10 +7,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,17 +20,14 @@ import com.jacopo.mygymtracker.domain.model.LibraryExercise
 
 /**
  * The still of a library entry, cropped to the size [modifier] gives it. It's decorative: the entry's name is always
- * next to it. The APK bundles the stills (`tools/exdb/build_library.py --thumbs`); a build without them, such as one
- * from a fresh clone, loads them online instead.
+ * next to it. Every build bundles the stills (the `downloadLibraryThumbs` task in `app/build.gradle.kts`).
  */
 @Composable
 fun LibraryThumbnail(entry: LibraryExercise, modifier: Modifier = Modifier) {
-    var model by remember(entry.id) { mutableStateOf("file:///android_asset/exdb/thumbs/${entry.id}.jpg") }
     AsyncImage(
-        model = model,
+        model = "file:///android_asset/exdb/thumbs/${entry.id}.jpg",
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        onError = { model = entry.imageUrl },
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),

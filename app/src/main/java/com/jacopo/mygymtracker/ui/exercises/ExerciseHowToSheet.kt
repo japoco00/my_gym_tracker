@@ -162,7 +162,6 @@ private fun ExerciseHowToContentPreview() {
                         "Engaging your abs, slowly lift your upper body off the ground.",
                         "Slowly lower your upper body back down to the starting position.",
                     ),
-                    imageUrl = "",
                     gifUrl = "",
                 ),
             )

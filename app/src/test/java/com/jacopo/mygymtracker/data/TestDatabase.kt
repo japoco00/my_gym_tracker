@@ -39,7 +39,6 @@ fun libraryExercise(
     target = "Lats",
     secondary = emptyList(),
     steps = listOf("Do it."),
-    imageUrl = "https://example.com/$id.jpg",
     gifUrl = "https://example.com/$id.gif",
 )
 
