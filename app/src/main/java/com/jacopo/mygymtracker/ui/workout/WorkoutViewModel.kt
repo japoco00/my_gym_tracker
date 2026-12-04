@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.jacopo.mygymtracker.data.repository.ExerciseRepository
 import com.jacopo.mygymtracker.data.repository.RoutineRepository
 import com.jacopo.mygymtracker.data.repository.SettingsRepository
 import com.jacopo.mygymtracker.data.repository.WorkoutRepository
@@ -40,7 +39,6 @@ class WorkoutViewModel(
     private val sessionId: Int,
     private val workoutRepository: WorkoutRepository,
     private val routineRepository: RoutineRepository,
-    private val exerciseRepository: ExerciseRepository,
     private val settingsRepository: SettingsRepository,
     private val restTimer: RestTimerController,
     private val applicationScope: CoroutineScope,
@@ -63,7 +61,6 @@ class WorkoutViewModel(
 
     init {
         loadWorkout()
-        observeExerciseCatalog()
         observeSettings()
         observeRestTimer()
     }
@@ -79,14 +76,6 @@ class WorkoutViewModel(
             val previousSets = workoutRepository.getLastPerformance(exerciseIds)
             val earlierSets = workoutRepository.getEarlierSets(exerciseIds, before = workout.startedAt)
             _uiState.update { it.withWorkout(workout, previousSets, earlierSets) }
-        }
-    }
-
-    private fun observeExerciseCatalog() {
-        viewModelScope.launch {
-            exerciseRepository.observeCatalog().collect { catalog ->
-                _uiState.update { it.copy(catalogExercises = catalog) }
-            }
         }
     }
 
@@ -362,7 +351,6 @@ class WorkoutViewModel(
                     sessionId = sessionId,
                     workoutRepository = container.workoutRepository,
                     routineRepository = container.routineRepository,
-                    exerciseRepository = container.exerciseRepository,
                     settingsRepository = container.settingsRepository,
                     restTimer = container.restTimer,
                     applicationScope = container.applicationScope,

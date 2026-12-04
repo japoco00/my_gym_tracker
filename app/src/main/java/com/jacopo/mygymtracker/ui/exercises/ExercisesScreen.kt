@@ -1,5 +1,6 @@
 package com.jacopo.mygymtracker.ui.exercises
 
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,13 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -44,7 +48,11 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,12 +70,16 @@ import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
+import com.jacopo.mygymtracker.domain.model.LibraryExercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.ui.components.AppHeader
+import com.jacopo.mygymtracker.ui.components.ConnectedToggles
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.ExerciseEditorSheet
+import com.jacopo.mygymtracker.ui.components.ExerciseThumbnail
 import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
+import com.jacopo.mygymtracker.ui.components.GymVisualCredit
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
@@ -82,6 +94,7 @@ fun ExercisesScreen(
     uiState: ExercisesUiState,
     onQueryChange: (String) -> Unit,
     onCategoryFilterChange: (Category?) -> Unit,
+    onLibraryShownChange: (Boolean) -> Unit,
     onCreateExercise: (name: String) -> Unit,
     onExerciseClick: (Exercise) -> Unit,
     onEditExercise: (Exercise) -> Unit,
@@ -97,14 +110,39 @@ fun ExercisesScreen(
         onConfirmDelete = onConfirmDelete,
         onDismiss = onDismissDialog,
     )
+    var howToId by rememberSaveable { mutableStateOf<String?>(null) }
+    howToId?.let { ExerciseHowToSheet(libraryId = it, onDismiss = { howToId = null }) }
 
+    // One per list, so each keeps its place while the other is shown.
+    val mineListState = rememberLazyListState()
+    val libraryListState = rememberLazyListState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         topBar = {
             AppHeader(
                 title = stringResource(R.string.exercises_title),
                 scrollBehavior = scrollBehavior,
-                pills = { if (!uiState.isLoading) CatalogPill(uiState.catalog.size) },
+                actions = {
+                    ConnectedToggles(
+                        options = listOf(false, true),
+                        selected = uiState.isLibraryShown,
+                        onSelect = onLibraryShownChange,
+                        label = { isLibrary ->
+                            stringResource(
+                                if (isLibrary) R.string.exercises_source_library else R.string.exercises_source_mine,
+                            )
+                        },
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
+                },
+                pills = {
+                    val library = uiState.library
+                    when {
+                        uiState.isLoading -> Unit
+                        !uiState.isLibraryShown -> CountPill(R.plurals.exercises_catalog_count, uiState.catalog.size)
+                        library != null -> CountPill(R.plurals.exercises_library_count, library.entries.size)
+                    }
+                },
                 modifier = Modifier.tabCascade(),
             ) {
                 SearchField(
@@ -124,6 +162,7 @@ fun ExercisesScreen(
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
         LazyColumn(
+            state = if (uiState.isLibraryShown) libraryListState else mineListState,
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingDockClearance),
             modifier = Modifier
@@ -131,84 +170,197 @@ fun ExercisesScreen(
                 .padding(innerPadding)
                 .nestedScroll(rememberClearFocusOnDrag()),
         ) {
-            val createName = uiState.createName
-            val createNameWithoutMatches = uiState.createNameWithoutMatches
-            if (createNameWithoutMatches != null) {
-                item(key = "create-card") {
-                    CreateExerciseCard(
-                        name = createNameWithoutMatches,
-                        onClick = { onCreateExercise(createNameWithoutMatches) },
-                        modifier = Modifier
-                            .animateItem()
-                            .tabCascade(),
-                    )
-                }
-            } else if (uiState.query.isBlank() || createName != null) {
-                // At the top, not the end, so creating never needs a search or a scroll. Hidden by an exact match.
-                item(key = "create") {
-                    CreateExerciseItem(
-                        name = createName,
-                        onClick = { onCreateExercise(createName.orEmpty()) },
-                        modifier = Modifier
-                            .animateItem()
-                            .tabCascade()
-                            .padding(bottom = 16.dp),
-                    )
-                }
-            }
-            if (uiState.visibleGroups.isEmpty() && createName == null) {
-                item(key = "empty") {
-                    EmptyStateText(
-                        text = stringResource(R.string.exercises_empty),
-                        modifier = Modifier
-                            .tabCascade()
-                            .padding(horizontal = 12.dp),
-                    )
-                }
-            }
-            uiState.visibleGroups.entries.forEachIndexed { groupIndex, (category, exercises) ->
-                item(key = "category-${category.name}") {
-                    SectionLabel(
-                        text = category.label(),
-                        modifier = Modifier
-                            .animateItem()
-                            .tabCascade()
-                            .padding(top = if (groupIndex == 0) 0.dp else 16.dp),
-                    )
-                }
-                itemsIndexed(items = exercises, key = { _, exercise -> checkNotNull(exercise.id) }) { index, exercise ->
-                    ExerciseListItem(
-                        exercise = exercise,
-                        shapes = ListItemDefaults.segmentedShapes(index = index, count = exercises.size),
-                        onClick = { onExerciseClick(exercise) },
-                        onEdit = { onEditExercise(exercise) },
-                        onDelete = { onDeleteExercise(exercise) },
-                        modifier = Modifier
-                            .animateItem()
-                            .tabCascade(),
-                    )
-                }
+            if (uiState.isLibraryShown) {
+                libraryItems(
+                    groups = uiState.libraryGroups,
+                    isLoaded = uiState.library != null,
+                    onEntryClick = { howToId = it.id },
+                )
+            } else {
+                mineItems(
+                    uiState = uiState,
+                    onCreateExercise = onCreateExercise,
+                    onShowLibrary = { onLibraryShownChange(true) },
+                    onExerciseClick = onExerciseClick,
+                    onEditExercise = onEditExercise,
+                    onDeleteExercise = onDeleteExercise,
+                    onShowHowTo = { howToId = it.id },
+                )
             }
         }
     }
 }
 
-@Composable
-private fun CatalogPill(count: Int) {
-    Pill(icon = painterResource(R.drawable.ic_list), text = pluralStringResource(R.plurals.exercises_catalog_count, count, count))
+/**
+ * Your exercises, under a group that creates one and, when the search also matches library entries that aren't
+ * yours, leads to them.
+ */
+private fun LazyListScope.mineItems(
+    uiState: ExercisesUiState,
+    onCreateExercise: (name: String) -> Unit,
+    onShowLibrary: () -> Unit,
+    onExerciseClick: (Exercise) -> Unit,
+    onEditExercise: (Exercise) -> Unit,
+    onDeleteExercise: (Exercise) -> Unit,
+    onShowHowTo: (LibraryExercise) -> Unit,
+) {
+    val createName = uiState.createName
+    val createNameWithoutMatches = uiState.createNameWithoutMatches
+    if (createNameWithoutMatches != null) {
+        item(key = "create-card") {
+            CreateExerciseCard(
+                name = createNameWithoutMatches,
+                onClick = { onCreateExercise(createNameWithoutMatches) },
+                modifier = Modifier
+                    .animateItem()
+                    .tabCascade(),
+            )
+        }
+    } else {
+        // At the top, not the end, so creating never needs a search or a scroll. Hidden by an exact match.
+        val showsCreate = uiState.query.isBlank() || createName != null
+        val libraryMatches = uiState.libraryOnlyMatchCount
+        val count = listOf(showsCreate, libraryMatches > 0).count { it }
+        if (showsCreate) {
+            item(key = "create") {
+                CreateExerciseItem(
+                    name = createName,
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+                    onClick = { onCreateExercise(createName.orEmpty()) },
+                    modifier = Modifier
+                        .animateItem()
+                        .tabCascade()
+                        .padding(bottom = if (count == 1) 16.dp else 0.dp),
+                )
+            }
+        }
+        if (libraryMatches > 0) {
+            item(key = "library-matches") {
+                LibraryMatchesItem(
+                    count = libraryMatches,
+                    shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
+                    onClick = onShowLibrary,
+                    modifier = Modifier
+                        .animateItem()
+                        .tabCascade()
+                        .padding(bottom = 16.dp),
+                )
+            }
+        }
+    }
+    if (uiState.visibleGroups.isEmpty() && createName == null) {
+        item(key = "empty") {
+            EmptyStateText(
+                text = stringResource(R.string.exercises_empty),
+                modifier = Modifier
+                    .tabCascade()
+                    .padding(horizontal = 12.dp),
+            )
+        }
+    }
+    uiState.visibleGroups.entries.forEachIndexed { groupIndex, (category, exercises) ->
+        item(key = "category-${category.name}") {
+            SectionLabel(
+                text = category.label(),
+                modifier = Modifier
+                    .animateItem()
+                    .tabCascade()
+                    .padding(top = if (groupIndex == 0) 0.dp else 16.dp),
+            )
+        }
+        itemsIndexed(items = exercises, key = { _, exercise -> checkNotNull(exercise.id) }) { index, exercise ->
+            val entry = uiState.library?.entryOf(exercise)
+            ExerciseListItem(
+                exercise = exercise,
+                entry = entry,
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = exercises.size),
+                onClick = { onExerciseClick(exercise) },
+                onEdit = { onEditExercise(exercise) },
+                onDelete = { onDeleteExercise(exercise) },
+                onShowHowTo = entry?.let { { onShowHowTo(it) } },
+                modifier = Modifier
+                    .animateItem()
+                    .tabCascade(),
+            )
+        }
+    }
 }
 
-/** A tonal one-row group that creates [name], or a blank exercise without one. */
+/** The library by category, under the credit its pictures require. Nothing until it has loaded. */
+private fun LazyListScope.libraryItems(
+    groups: Map<Category, List<LibraryExercise>>,
+    isLoaded: Boolean,
+    onEntryClick: (LibraryExercise) -> Unit,
+) {
+    if (!isLoaded) return
+    if (groups.isEmpty()) {
+        item(key = "empty") {
+            EmptyStateText(
+                text = stringResource(R.string.exercises_empty),
+                modifier = Modifier
+                    .tabCascade()
+                    .padding(horizontal = 12.dp),
+            )
+        }
+        return
+    }
+    item(key = "credit") {
+        GymVisualCredit(
+            modifier = Modifier
+                .animateItem()
+                .tabCascade()
+                .padding(start = 12.dp, bottom = 12.dp),
+        )
+    }
+    groups.entries.forEachIndexed { groupIndex, (category, entries) ->
+        item(key = "category-${category.name}") {
+            SectionLabel(
+                text = category.label(),
+                modifier = Modifier
+                    .animateItem()
+                    .tabCascade()
+                    .padding(top = if (groupIndex == 0) 0.dp else 16.dp),
+            )
+        }
+        itemsIndexed(items = entries, key = { _, entry -> entry.id }) { index, entry ->
+            LibraryListItem(
+                entry = entry,
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = entries.size),
+                onClick = { onEntryClick(entry) },
+                modifier = Modifier
+                    .animateItem()
+                    .tabCascade(),
+            )
+        }
+    }
+}
+
 @Composable
-private fun CreateExerciseItem(name: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun CountPill(@PluralsRes text: Int, count: Int) {
+    Pill(icon = painterResource(R.drawable.ic_list), text = pluralStringResource(text, count, count))
+}
+
+/** The tonal colours of the actions above your exercises. */
+@Composable
+private fun actionItemColors() = ListItemDefaults.segmentedColors(
+    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    trailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+)
+
+/** A tonal row that creates [name], or a blank exercise without one. */
+@Composable
+private fun CreateExerciseItem(
+    name: String?,
+    shapes: ListItemShapes,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     SegmentedListItem(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ),
+        shapes = shapes,
+        colors = actionItemColors(),
         modifier = modifier,
         leadingContent = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
     ) {
@@ -218,6 +370,28 @@ private fun CreateExerciseItem(name: String?, onClick: () -> Unit, modifier: Mod
             } else {
                 stringResource(R.string.exercises_create_named, name)
             },
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** A tonal row that shows the library, where the search also finds [count] entries that aren't yours. */
+@Composable
+private fun LibraryMatchesItem(count: Int, shapes: ListItemShapes, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        colors = actionItemColors(),
+        modifier = modifier,
+        leadingContent = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+        trailingContent = {
+            Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        },
+    ) {
+        Text(
+            text = pluralStringResource(R.plurals.exercises_library_matches, count, count),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -342,18 +516,21 @@ private fun CategoryFilterRow(
 @Composable
 private fun ExerciseListItem(
     exercise: Exercise,
+    entry: LibraryExercise?,
     shapes: ListItemShapes,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onShowHowTo: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
         modifier = modifier,
+        leadingContent = { ExerciseThumbnail(entry) },
         supportingContent = { Text(exercise.trackingType.label()) },
-        trailingContent = { ExerciseMenu(onEdit = onEdit, onDelete = onDelete) },
+        trailingContent = { ExerciseMenu(onEdit = onEdit, onDelete = onDelete, onShowHowTo = onShowHowTo) },
     ) {
         Text(
             text = exercise.name,
@@ -364,9 +541,35 @@ private fun ExerciseListItem(
     }
 }
 
+/** A library entry; tapping it shows how it's done. */
 @Composable
-private fun ExerciseMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun LibraryListItem(
+    entry: LibraryExercise,
+    shapes: ListItemShapes,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier,
+        leadingContent = { ExerciseThumbnail(entry) },
+        supportingContent = { Text(entry.target) },
+    ) {
+        Text(
+            text = entry.name,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Edit and delete, after "How to" when [onShowHowTo] isn't `null`. */
+@Composable
+private fun ExerciseMenu(onEdit: () -> Unit, onDelete: () -> Unit, onShowHowTo: (() -> Unit)?) {
     DestructiveOverflowMenu(action = stringResource(R.string.action_delete), onAction = onDelete) { close ->
+        if (onShowHowTo != null) HowToMenuItem(close = close, onClick = onShowHowTo)
         DropdownMenuItem(
             text = { Text(stringResource(R.string.action_edit)) },
             leadingIcon = { Icon(imageVector = Icons.Default.Edit, contentDescription = null) },
@@ -439,6 +642,7 @@ private fun ExercisesScreenPreview() {
             ),
             onQueryChange = {},
             onCategoryFilterChange = {},
+            onLibraryShownChange = {},
             onCreateExercise = {},
             onExerciseClick = {},
             onEditExercise = {},

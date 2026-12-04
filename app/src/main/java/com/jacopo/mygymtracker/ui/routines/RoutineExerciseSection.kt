@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +32,8 @@ import com.jacopo.mygymtracker.ui.components.SetMarker
 import com.jacopo.mygymtracker.ui.components.SetRow
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
+import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
+import com.jacopo.mygymtracker.ui.exercises.HowToMenuItem
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.format.setMarker
@@ -48,6 +54,8 @@ fun RoutineExerciseSection(
     modifier: Modifier = Modifier,
 ) {
     val exerciseKey = exercise.key
+    var howToId by rememberSaveable { mutableStateOf<String?>(null) }
+    howToId?.let { ExerciseHowToSheet(libraryId = it, onDismiss = { howToId = null }) }
     Column(
         modifier = modifier
             .padding(top = 20.dp, bottom = 4.dp)
@@ -61,7 +69,12 @@ fun RoutineExerciseSection(
                 exercise.exercise.trackingType.label(),
             ),
         ) {
-            DestructiveOverflowMenu(action = stringResource(R.string.action_remove_exercise), onAction = onRemove)
+            DestructiveOverflowMenu(
+                action = stringResource(R.string.action_remove_exercise),
+                onAction = onRemove,
+            ) { close ->
+                exercise.exercise.libraryId?.let { id -> HowToMenuItem(close = close, onClick = { howToId = id }) }
+            }
         }
         val numbers = exercise.sets.map { it.type }.normalSetNumbers()
         exercise.sets.forEachIndexed { index, set ->

@@ -333,6 +333,18 @@
         <item quantity="one">%d in catalog</item>
         <item quantity="other">%d in catalog</item>
     </plurals>
+    <!-- Connected toggle over the list: your exercises, or the bundled library. -->
+    <string name="exercises_source_mine">Mine</string>
+    <string name="exercises_source_library">Library</string>
+    <plurals name="exercises_library_count">
+        <item quantity="one">%d in library</item>
+        <item quantity="other">%d in library</item>
+    </plurals>
+    <!-- Under your search results: library entries that match too and aren't yours yet. -->
+    <plurals name="exercises_library_matches">
+        <item quantity="one">%d more in the library</item>
+        <item quantity="other">%d more in the library</item>
+    </plurals>
     <string name="exercise_dialog_title_new">New exercise</string>
     <string name="exercise_dialog_title_edit">Edit exercise</string>
     <string name="exercise_name_taken">An exercise with this name already exists.</string>
@@ -345,8 +357,20 @@
     <string name="exercise_in_use_title">Can’t delete “%1$s”</string>
     <string name="exercise_in_use_message">It’s used in a routine or a logged workout. Remove it from those first.</string>
     <string name="add_exercises_title">Add exercises</string>
-    <string name="add_exercises_select">Select</string>
-    <string name="add_exercises_deselect">Deselect</string>
+    <string name="add_exercises_from_library">From the library</string>
+    <string name="add_exercises_empty">No exercises yet. Search the library to add some.</string>
+
+    <!-- Exercise library and its How-to sheet -->
+    <string name="how_to">How to</string>
+    <string name="how_to_muscles">Muscles</string>
+    <!-- %1$s is the main muscle worked, e.g. "Target: Pectorals". -->
+    <string name="how_to_target">Target: %1$s</string>
+    <!-- %1$s lists the other muscles worked, e.g. "Also: Triceps, Delts". -->
+    <string name="how_to_secondary">Also: %1$s</string>
+    <string name="how_to_steps">Steps</string>
+    <string name="how_to_missing">This exercise is no longer in the library.</string>
+    <!-- Required by the pictures' owner wherever they're shown. -->
+    <string name="library_media_credit" translatable="false">© Gym visual — https://gymvisual.com/</string>
 
     <!-- Exercise categories -->
     <string name="category_chest">Chest</string>
@@ -421,6 +445,10 @@
     <string name="strong_import_confirm">Choose file</string>
     <string name="strong_imported">Strong workouts imported</string>
     <string name="strong_invalid_file">Not a Strong CSV export</string>
+    <string name="settings_about">About</string>
+    <string name="settings_library_data">Exercise library</string>
+    <string name="settings_library_data_description">Names, muscles and steps from hasaneyldrm/exercises-dataset, under the MIT license</string>
+    <string name="settings_library_media">Exercise pictures</string>
 
     <!-- Home screen widgets -->
     <string name="widget_up_next">Up next</string>

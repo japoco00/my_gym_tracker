@@ -5,10 +5,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.jacopo.mygymtracker.data.library.ExerciseLibrary
 import com.jacopo.mygymtracker.data.repository.ExerciseRepository
 import com.jacopo.mygymtracker.di.appContainer
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
+import com.jacopo.mygymtracker.domain.model.LibraryExercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.isSameExerciseName
 import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
@@ -36,24 +38,44 @@ sealed interface ExerciseDialog {
     data class InUse(val exercise: Exercise) : ExerciseDialog
 }
 
+/**
+ * @property isLibraryShown whether the list shows the library instead of your exercises.
+ */
 data class ExercisesUiState(
     val catalog: List<Exercise> = emptyList(),
+    val library: ExerciseLibrary? = null,
     val query: String = "",
     val categoryFilter: Category? = null,
+    val isLibraryShown: Boolean = false,
     val dialog: ExerciseDialog? = null,
     val isLoading: Boolean = true,
 ) {
-    val visibleExercises: List<Exercise> = catalog.filter {
-        (categoryFilter == null || it.category == categoryFilter) &&
-            it.name.contains(normalizeExerciseName(query), ignoreCase = true)
-    }
+    private val search = ExerciseSearch(query, catalog, library)
+
+    /** Your exercises matching the query, see [ExerciseSearch.mine], in the filtered category. */
+    val visibleExercises: List<Exercise> = search.mine.filter { isInFilter(it.category) }
 
     /** [visibleExercises] grouped by category, in [Category] order. */
     val visibleGroups: Map<Category, List<Exercise>> = visibleExercises.sortedBy { it.category }.groupBy { it.category }
 
-    /** Categories that have exercises, plus the filtered one so its chip can always be cleared. */
-    val categories: List<Category> = Category.entries.filter { category ->
-        category == categoryFilter || catalog.any { it.category == category }
+    /** How many library entries in the filtered category match the query and are not yours yet. */
+    val libraryOnlyMatchCount: Int = search.libraryOnly.count { isInFilter(it.category) }
+
+    /**
+     * The library list, in the filtered category: without a query all of it, by category then name; with one the
+     * matches, the group of the best match first. Empty while your exercises are shown.
+     */
+    val libraryGroups: Map<Category, List<LibraryExercise>> = when {
+        !isLibraryShown || library == null -> emptyList()
+        search.isBlank -> library.entries.sortedWith(compareBy({ it.category }, { it.name }))
+        else -> search.hits
+    }.filter { isInFilter(it.category) }.groupBy { it.category }
+
+    /** Categories that the shown list has, plus the filtered one so its chip can always be cleared. */
+    val categories: List<Category> = run {
+        val shown = if (isLibraryShown) library?.entries.orEmpty().map { it.category } else catalog.map { it.category }
+        val present = shown.toHashSet()
+        Category.entries.filter { it == categoryFilter || it in present }
     }
 
     /**
@@ -65,8 +87,12 @@ data class ExercisesUiState(
         .joinToString(" ") { word -> word.replaceFirstChar { it.titlecase() } }
         .takeIf { name -> name.isNotEmpty() && catalog.none { isSameExerciseName(it.name, name) } }
 
-    /** [createName] when the search matches nothing: the list becomes one big card that creates it, as does Enter. */
-    val createNameWithoutMatches: String? = createName?.takeIf { visibleExercises.isEmpty() }
+    /**
+     * [createName] when the search matches nothing, not even in the library: the list becomes one big card that
+     * creates it, as does Enter.
+     */
+    val createNameWithoutMatches: String? =
+        createName?.takeIf { !isLibraryShown && visibleExercises.isEmpty() && libraryOnlyMatchCount == 0 }
 
     /** Whether [name] belongs to another catalog exercise, or is the name the repository just refused. */
     fun isNameTaken(name: String): Boolean {
@@ -74,16 +100,18 @@ data class ExercisesUiState(
         return edit.rejectedName?.let { isSameExerciseName(it, name) } == true ||
             catalog.any { it.id != edit.exercise?.id && isSameExerciseName(it.name, name) }
     }
+
+    private fun isInFilter(category: Category): Boolean = categoryFilter == null || category == categoryFilter
 }
 
 class ExercisesViewModel(
     private val exerciseRepository: ExerciseRepository,
+    library: suspend () -> ExerciseLibrary,
 ) : ViewModel() {
 
     // Updated synchronously so the search field never lags behind typing.
     private val _uiState = MutableStateFlow(ExercisesUiState())
     val uiState: StateFlow<ExercisesUiState> = _uiState.asStateFlow()
-
 
     init {
         viewModelScope.launch {
@@ -91,11 +119,18 @@ class ExercisesViewModel(
                 _uiState.update { it.copy(catalog = catalog, isLoading = false) }
             }
         }
+        viewModelScope.launch {
+            val loaded = library()
+            _uiState.update { it.copy(library = loaded) }
+        }
     }
 
     fun onQueryChange(query: String) = _uiState.update { it.copy(query = query) }
 
     fun onCategoryFilterChange(category: Category?) = _uiState.update { it.copy(categoryFilter = category) }
+
+    /** Shows the library instead of your exercises, or back; the query and the filter stay. */
+    fun onLibraryShownChange(isShown: Boolean) = _uiState.update { it.copy(isLibraryShown = isShown) }
 
     /** Opens the editor for a new exercise, its name field prefilled with [name]. */
     fun openNewExercise(name: String = "") = showDialog(ExerciseDialog.Edit(exercise = null, name = name))
@@ -145,7 +180,8 @@ class ExercisesViewModel(
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                ExercisesViewModel(exerciseRepository = appContainer().exerciseRepository)
+                val container = appContainer()
+                ExercisesViewModel(exerciseRepository = container.exerciseRepository, library = container::exerciseLibrary)
             }
         }
     }

@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.jacopo.mygymtracker.data.repository.ExerciseRepository
 import com.jacopo.mygymtracker.data.repository.SettingsRepository
 import com.jacopo.mygymtracker.data.repository.WorkoutRepository
 import com.jacopo.mygymtracker.di.appContainer
@@ -30,7 +29,6 @@ import kotlinx.coroutines.withContext
 class WorkoutDetailViewModel(
     private val sessionId: Int,
     private val workoutRepository: WorkoutRepository,
-    exerciseRepository: ExerciseRepository,
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
@@ -45,11 +43,6 @@ class WorkoutDetailViewModel(
             val workout = workoutRepository.getWorkout(sessionId)?.takeIf { it.finishedAt != null }
             val prSetIndexes = workout?.let { prSetIndexes(it) }.orEmpty()
             _uiState.update { it.copy(workout = workout, prSetIndexes = prSetIndexes, isClosed = workout == null) }
-        }
-        viewModelScope.launch {
-            exerciseRepository.observeCatalog().collect { catalog ->
-                _uiState.update { it.copy(catalogExercises = catalog) }
-            }
         }
         viewModelScope.launch {
             settingsRepository.observeSettings().collect { settings ->
@@ -169,7 +162,6 @@ class WorkoutDetailViewModel(
                 WorkoutDetailViewModel(
                     sessionId = sessionId,
                     workoutRepository = container.workoutRepository,
-                    exerciseRepository = container.exerciseRepository,
                     settingsRepository = container.settingsRepository,
                 )
             }

@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -97,6 +98,7 @@ fun SettingsScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val snackbarHostState = remember { SnackbarHostState() }
+    val uriHandler = LocalUriHandler.current
     var confirmImport by rememberSaveable { mutableStateOf(false) }
     var strongUnit by rememberSaveable { mutableStateOf<WeightUnit?>(null) }
     var editName by rememberSaveable { mutableStateOf(false) }
@@ -310,9 +312,28 @@ fun SettingsScreen(
             ) {
                 Text(text = stringResource(R.string.settings_strong_import))
             }
+
+            SectionLabel(text = stringResource(R.string.settings_about), modifier = Modifier.padding(top = 16.dp))
+            SegmentedListItem(
+                onClick = { uriHandler.openUri(LIBRARY_DATA_URL) },
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                supportingContent = { Text(text = stringResource(R.string.settings_library_data_description)) },
+            ) {
+                Text(text = stringResource(R.string.settings_library_data))
+            }
+            SegmentedListItem(
+                onClick = { uriHandler.openUri(LIBRARY_MEDIA_URL) },
+                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+                supportingContent = { Text(text = stringResource(R.string.library_media_credit)) },
+            ) {
+                Text(text = stringResource(R.string.settings_library_media))
+            }
         }
     }
 }
+
+private const val LIBRARY_DATA_URL = "https://github.com/hasaneyldrm/exercises-dataset"
+private const val LIBRARY_MEDIA_URL = "https://gymvisual.com/"
 
 /** Edits the name from [initialName]; a blank name clears it. Opens ready to type, cursor at the end. */
 @Composable

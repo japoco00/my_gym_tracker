@@ -1,109 +1,112 @@
 package com.jacopo.mygymtracker.ui.exercises
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFloatingActionButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
+import com.jacopo.mygymtracker.domain.model.LibraryExercise
 import com.jacopo.mygymtracker.ui.components.AppBottomSheet
 import com.jacopo.mygymtracker.ui.components.EmptyStateText
+import com.jacopo.mygymtracker.ui.components.ExerciseThumbnail
+import com.jacopo.mygymtracker.ui.components.GymVisualCredit
+import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
+/**
+ * Picks exercises of yours and, by searching, from the library. [onConfirm] gets them with ids, in picking order:
+ * library picks are added to yours first.
+ */
 @Composable
 fun AddExercisesSheet(
-    catalogExercises: List<Exercise>,
     onDismiss: () -> Unit,
     onConfirm: (List<Exercise>) -> Unit,
 ) {
-    var searchQuery by remember { mutableStateOf("") }
+    val viewModel: ExercisePickerViewModel = viewModel(factory = ExercisePickerViewModel.Factory)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var isSearching by remember { mutableStateOf(false) }
-    val selectedExercises = remember { mutableStateListOf<Exercise>() }
-
-    val displayedExercises = remember(catalogExercises, searchQuery) {
-        catalogExercises.filter { it.name.contains(searchQuery.trim(), ignoreCase = true) }
-    }
+    var howToId by remember { mutableStateOf<String?>(null) }
+    // The view model outlives the sheet, which starts afresh every time it opens.
+    DisposableEffect(viewModel) { onDispose(viewModel::reset) }
 
     AppBottomSheet(onDismissRequest = onDismiss) { hideThen ->
         AddExercisesSheetContent(
-            exercises = displayedExercises,
-            selectedExercises = selectedExercises,
-            searchQuery = searchQuery,
+            uiState = uiState,
             isSearching = isSearching,
             onStartSearch = { isSearching = true },
             onClearSearch = {
-                searchQuery = ""
+                viewModel.onQueryChange("")
                 isSearching = false
             },
-            onSearchQueryChange = { searchQuery = it },
-            onToggleExercise = { exercise ->
-                if (exercise in selectedExercises) {
-                    selectedExercises.remove(exercise)
-                } else {
-                    selectedExercises.add(exercise)
-                }
-            },
-            onConfirm = {
-                val chosen = selectedExercises.toList()
-                hideThen { onConfirm(chosen) }
-            },
+            onQueryChange = viewModel::onQueryChange,
+            onToggle = viewModel::toggle,
+            onShowHowTo = { howToId = it.id },
+            onConfirm = { viewModel.confirm { picked -> hideThen { onConfirm(picked) } } },
         )
     }
+    howToId?.let { ExerciseHowToSheet(libraryId = it, onDismiss = { howToId = null }) }
 }
 
 @Composable
 private fun AddExercisesSheetContent(
-    exercises: List<Exercise>,
-    selectedExercises: List<Exercise>,
-    searchQuery: String,
+    uiState: ExercisePickerUiState,
     isSearching: Boolean,
     onStartSearch: () -> Unit,
     onClearSearch: () -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onToggleExercise: (Exercise) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onToggle: (PickerItem) -> Unit,
+    onShowHowTo: (LibraryExercise) -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -131,8 +134,8 @@ private fun AddExercisesSheetContent(
                     val focusRequester = remember { FocusRequester() }
                     val focusManager = LocalFocusManager.current
                     TextField(
-                        value = searchQuery,
-                        onValueChange = onSearchQueryChange,
+                        value = uiState.query,
+                        onValueChange = onQueryChange,
                         placeholder = { Text(text = stringResource(R.string.exercises_search_hint)) },
                         singleLine = true,
                         trailingIcon = {
@@ -154,79 +157,42 @@ private fun AddExercisesSheetContent(
                 }
             }
 
-            if (exercises.isEmpty()) {
-                Box(
+            when {
+                uiState.isLoading -> Unit
+                uiState.mine.isEmpty() && uiState.libraryHits.isEmpty() -> Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
                 ) {
-                    EmptyStateText(text = stringResource(R.string.exercises_empty))
+                    EmptyStateText(
+                        text = stringResource(
+                            if (uiState.query.isBlank()) R.string.add_exercises_empty else R.string.exercises_empty,
+                        ),
+                        textAlign = TextAlign.Center,
+                    )
                 }
-            } else {
-                LazyColumn(
+                else -> LazyColumn(
+                    // Keeps the last row's info button clear of the Done button.
+                    contentPadding = PaddingValues(bottom = 128.dp),
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(rememberClearFocusOnDrag()),
                 ) {
-                    items(
-                        items = exercises,
-                        key = { it.id ?: it.name },
-                    ) { exercise ->
-                        val isSelected = exercise in selectedExercises
-                        Card(
-                            shape = RectangleShape,
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                },
-                                contentColor = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                            ) {
-                                IconButton(onClick = { onToggleExercise(exercise) }) {
-                                    Icon(
-                                        imageVector = if (isSelected) {
-                                            Icons.Default.CheckCircle
-                                        } else {
-                                            Icons.Default.AddCircle
-                                        },
-                                        contentDescription = if (isSelected) {
-                                            stringResource(R.string.add_exercises_deselect)
-                                        } else {
-                                            stringResource(R.string.add_exercises_select)
-                                        },
-                                    )
-                                }
-                                Text(
-                                    text = exercise.name,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(horizontal = 4.dp),
-                                )
-                                SuggestionChip(
-                                    onClick = {},
-                                    label = {
-                                        Text(
-                                            text = exercise.category.label(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
-                                    },
-                                    modifier = Modifier.wrapContentSize(),
-                                )
-                            }
+                    items(items = uiState.mine, key = { it.key }) { item ->
+                        PickerRow(item, uiState.isSelected(item), onToggle, onShowHowTo)
+                    }
+                    if (uiState.libraryHits.isNotEmpty()) {
+                        item(key = "library") {
+                            SectionLabel(
+                                text = stringResource(R.string.add_exercises_from_library),
+                                modifier = Modifier.padding(start = 4.dp, top = 16.dp),
+                            )
                         }
+                        items(items = uiState.libraryHits, key = { it.key }) { item ->
+                            PickerRow(item, uiState.isSelected(item), onToggle, onShowHowTo)
+                        }
+                        item(key = "credit") { GymVisualCredit(modifier = Modifier.padding(16.dp)) }
                     }
                 }
             }
@@ -243,25 +209,69 @@ private fun AddExercisesSheetContent(
     }
 }
 
+/** Tapping the row picks it; its picture turns into a check mark while picked. */
+@Composable
+private fun PickerRow(
+    item: PickerItem,
+    isSelected: Boolean,
+    onToggle: (PickerItem) -> Unit,
+    onShowHowTo: (LibraryExercise) -> Unit,
+) {
+    val entry = item.entry
+    ListItem(
+        headlineContent = { Text(text = item.name) },
+        supportingContent = { Text(text = item.category.label()) },
+        leadingContent = {
+            if (isSelected) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.primary),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            } else {
+                ExerciseThumbnail(entry = entry)
+            }
+        },
+        trailingContent = entry?.let {
+            {
+                IconButton(onClick = { onShowHowTo(it) }) {
+                    Icon(imageVector = Icons.Outlined.Info, contentDescription = stringResource(R.string.how_to))
+                }
+            }
+        },
+        colors = ListItemDefaults.colors(
+            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        ),
+        modifier = Modifier.toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onToggle(item) }),
+    )
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun AddExercisesSheetContentPreview() {
+    val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
+    val squat = Exercise(id = 2, name = "Squat", category = Category.LEGS)
     AppTheme {
         AddExercisesSheetContent(
-            exercises = listOf(
-                Exercise(id = 1, name = "Bench Press", category = Category.CHEST),
-                Exercise(id = 2, name = "Squat", category = Category.LEGS),
-                Exercise(id = 3, name = "Deadlift", category = Category.BACK),
+            uiState = ExercisePickerUiState(
+                catalog = listOf(bench, squat),
+                selected = listOf(PickerItem.Mine(bench, entry = null)),
+                isLoading = false,
             ),
-            selectedExercises = listOf(
-                Exercise(id = 1, name = "Bench Press", category = Category.CHEST),
-            ),
-            searchQuery = "",
             isSearching = false,
             onStartSearch = {},
             onClearSearch = {},
-            onSearchQueryChange = {},
-            onToggleExercise = {},
+            onQueryChange = {},
+            onToggle = {},
+            onShowHowTo = {},
             onConfirm = {},
         )
     }

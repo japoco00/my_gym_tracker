@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jacopo.mygymtracker.data.InMemoryPreferencesDataStore
 import com.jacopo.mygymtracker.data.createTestDatabase
-import com.jacopo.mygymtracker.data.exerciseRepository
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.newExercise
 import com.jacopo.mygymtracker.data.repository.RoutineRepository
@@ -380,7 +379,6 @@ class WorkoutViewModelTest {
                     sessionId = sessionId,
                     workoutRepository = workouts,
                     routineRepository = routines,
-                    exerciseRepository = database.exerciseRepository(),
                     settingsRepository = settings,
                     restTimer = RestTimerController(backgroundScope, clock = { testScheduler.currentTime }),
                     applicationScope = backgroundScope,

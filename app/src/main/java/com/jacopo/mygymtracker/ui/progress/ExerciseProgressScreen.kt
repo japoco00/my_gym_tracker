@@ -14,10 +14,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialShapes
@@ -29,6 +31,10 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
@@ -55,6 +61,7 @@ import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.ShapeBadge
+import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.format.formatDate
 import com.jacopo.mygymtracker.ui.format.formatDuration
 import com.jacopo.mygymtracker.ui.format.formatSet
@@ -73,8 +80,19 @@ fun ExerciseProgressScreen(
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    var isHowToShown by rememberSaveable { mutableStateOf(false) }
+    uiState.libraryId?.takeIf { isHowToShown }?.let { id ->
+        ExerciseHowToSheet(libraryId = id, onDismiss = { isHowToShown = false })
+    }
     Scaffold(
-        topBar = { ProgressHeader(uiState = uiState, scrollBehavior = scrollBehavior, onBack = onBack) },
+        topBar = {
+            ProgressHeader(
+                uiState = uiState,
+                scrollBehavior = scrollBehavior,
+                onBack = onBack,
+                onShowHowTo = { isHowToShown = true },
+            )
+        },
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { innerPadding ->
         when {
@@ -94,13 +112,17 @@ fun ExerciseProgressScreen(
     }
 }
 
-/** The exercise's name over its category and workout count, with the metric's record in a sunny badge. */
+/**
+ * The exercise's name over its category and workout count, with the metric's record in a sunny badge, after a
+ * "How to" button when the exercise is from the library.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProgressHeader(
     uiState: ExerciseProgressUiState,
     scrollBehavior: TopAppBarScrollBehavior,
     onBack: () -> Unit,
+    onShowHowTo: () -> Unit,
 ) {
     val workoutCount =
         pluralStringResource(R.plurals.history_workout_count, uiState.sessions.size, uiState.sessions.size)
@@ -111,6 +133,11 @@ private fun ProgressHeader(
             BackButton(onClick = onBack)
         },
         actions = {
+            if (uiState.libraryId != null) {
+                IconButton(onClick = onShowHowTo) {
+                    Icon(imageVector = Icons.Outlined.Info, contentDescription = stringResource(R.string.how_to))
+                }
+            }
             uiState.record?.valueOf(uiState.metric)?.let { best ->
                 val (value, unit) = uiState.metric.valueAndUnit(best, uiState.weightUnit)
                 ShapeBadge(

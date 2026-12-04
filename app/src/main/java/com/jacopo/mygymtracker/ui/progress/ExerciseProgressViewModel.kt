@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /**
+ * @property libraryId the exercise's library entry, whose "How to" the header offers; `null` without one.
  * @property metric one of [metrics], the ones for this exercise's [trackingType].
  * @property sessions every finished workout with this exercise, oldest first.
  * @property chartSessions the [sessions] with a positive value for [metric], i.e. the plotted ones.
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.stateIn
 data class ExerciseProgressUiState(
     val exerciseName: String = "",
     val category: Category? = null,
+    val libraryId: String? = null,
     val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
     val metric: ProgressMetric = trackingType.progressMetrics().first(),
     val sessions: List<SessionProgress> = emptyList(),
@@ -64,6 +66,7 @@ class ExerciseProgressViewModel(
         ExerciseProgressUiState(
             exerciseName = exercise?.name.orEmpty(),
             category = exercise?.category,
+            libraryId = exercise?.libraryId,
             trackingType = trackingType,
             metric = selected?.takeIf { it in metrics } ?: metrics.first(),
             sessions = history.mapNotNull { it.toSessionProgress(trackingType) },

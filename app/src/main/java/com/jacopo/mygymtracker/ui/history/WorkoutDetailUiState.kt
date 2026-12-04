@@ -1,6 +1,5 @@
 package com.jacopo.mygymtracker.ui.history
 
-import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
@@ -24,7 +23,6 @@ data class WorkoutDetailUiState(
     val editedExercises: List<ExerciseUiState>? = null,
     val editingSet: EditingSet? = null,
     val isAddExercisesSheetOpen: Boolean = false,
-    val catalogExercises: List<Exercise> = emptyList(),
     val weightUnit: WeightUnit = WeightUnit.KG,
     val plates: List<Double> = WeightUnit.KG.defaultPlates,
     val isDeleteDialogOpen: Boolean = false,

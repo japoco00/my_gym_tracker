@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +76,8 @@ import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetRow
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
+import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
+import com.jacopo.mygymtracker.ui.exercises.HowToMenuItem
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.setMarker
 import com.jacopo.mygymtracker.ui.format.setName
@@ -112,6 +115,8 @@ fun WorkoutExerciseSection(
     val sets = exercise.sets
     val doneCount = sets.count { it.isCompleted }
     val numbers = sets.map { it.type }.normalSetNumbers()
+    var howToId by rememberSaveable { mutableStateOf<String?>(null) }
+    howToId?.let { ExerciseHowToSheet(libraryId = it, onDismiss = { howToId = null }) }
     Column(
         modifier = modifier
             .padding(top = 20.dp, bottom = 4.dp)
@@ -122,6 +127,7 @@ fun WorkoutExerciseSection(
             subtitle = pluralStringResource(R.plurals.workout_sets_progress, sets.size, doneCount, sets.size),
         ) {
             DestructiveOverflowMenu(action = stringResource(R.string.action_remove_exercise), onAction = onRemove) { close ->
+                exercise.exercise.libraryId?.let { id -> HowToMenuItem(close = close, onClick = { howToId = id }) }
                 if (onWarmUp != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.warm_up_add)) },

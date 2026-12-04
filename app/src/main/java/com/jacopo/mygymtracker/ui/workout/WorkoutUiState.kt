@@ -1,6 +1,5 @@
 package com.jacopo.mygymtracker.ui.workout
 
-import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WeightUnit
@@ -37,7 +36,6 @@ data class WorkoutUiState(
     val exercises: List<ExerciseUiState> = emptyList(),
     val previousSets: Map<Int, List<LoggedSet>> = emptyMap(),
     val earlierSets: Map<Int, List<LoggedSet>> = emptyMap(),
-    val catalogExercises: List<Exercise> = emptyList(),
     val weightUnit: WeightUnit = WeightUnit.KG,
     val defaultRestSeconds: Int = UserSettings.DEFAULT_REST_SECONDS,
     val plates: List<Double> = WeightUnit.KG.defaultPlates,

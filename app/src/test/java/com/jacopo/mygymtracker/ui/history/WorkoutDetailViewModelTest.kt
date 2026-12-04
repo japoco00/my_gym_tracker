@@ -154,7 +154,6 @@ class WorkoutDetailViewModelTest {
                 WorkoutDetailViewModel(
                     sessionId = sessionId,
                     workoutRepository = workouts,
-                    exerciseRepository = database.exerciseRepository(),
                     settingsRepository = SettingsRepository(InMemoryPreferencesDataStore()),
                 )
             }

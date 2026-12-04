@@ -181,7 +181,6 @@ fun RoutineDetailScreen(
 
     if (uiState.isAddExercisesSheetOpen) {
         AddExercisesSheet(
-            catalogExercises = uiState.catalogExercises,
             onDismiss = onDismissAddExercises,
             onConfirm = onConfirmAddExercises,
         )

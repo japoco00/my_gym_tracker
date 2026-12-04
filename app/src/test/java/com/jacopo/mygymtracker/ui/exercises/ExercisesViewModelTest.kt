@@ -123,8 +123,71 @@ class ExercisesViewModelTest {
         assertNull(createNameWithoutMatches(""))
     }
 
+    @Test
+    fun visibleExercises_ignorePunctuationAndMatchTheAliasesOfTheirLibraryEntry() {
+        val pullUp = Exercise(id = 1, name = "Pull-Up", category = Category.BACK)
+        val panca = Exercise(id = 2, name = "Panca Piana", category = Category.CHEST, libraryId = "bench")
+        val library = ExerciseLibrary(listOf(libraryExercise("bench", "Barbell Bench Press", "Bench Press")))
+        fun visible(query: String) =
+            ExercisesUiState(catalog = listOf(pullUp, panca), library = library, query = query).visibleExercises
+
+        assertEquals(listOf(pullUp), visible("pullup"))
+        assertEquals(listOf(panca), visible("bench press"))
+    }
+
+    @Test
+    fun createNameWithoutMatches_isNullWhenOnlyTheLibraryMatches() {
+        val library = ExerciseLibrary(listOf(libraryExercise("rdl", "Romanian Deadlift", "RDL")))
+
+        val state = ExercisesUiState(library = library, query = "rdl")
+
+        assertEquals(1, state.libraryOnlyMatchCount)
+        assertEquals("Rdl", state.createName)
+        assertNull(state.createNameWithoutMatches)
+        // Once yours, the entry is no longer a library-only match.
+        val mine = Exercise(id = 1, name = "Stacco Rumeno", category = Category.LEGS, libraryId = "rdl")
+        assertEquals(0, state.copy(catalog = listOf(mine)).libraryOnlyMatchCount)
+    }
+
+    @Test
+    fun libraryGroups_listTheWholeLibraryOrTheMatchesInTheFilteredCategory() {
+        val squat = libraryExercise("squat", "Squat", category = Category.LEGS)
+        val lunge = libraryExercise("lunge", "Lunge", category = Category.LEGS)
+        val bench = libraryExercise("bench", "Bench Press", category = Category.CHEST)
+        val legPress = libraryExercise("leg-press", "Leg Press", category = Category.LEGS)
+        val library = ExerciseLibrary(listOf(squat, lunge, bench, legPress))
+        val state = ExercisesUiState(library = library, isLibraryShown = true)
+
+        // By category then name; with a query, the group of the best (shortest) match first.
+        assertEquals(
+            listOf(Category.CHEST to listOf(bench), Category.LEGS to listOf(legPress, lunge, squat)),
+            state.libraryGroups.toList(),
+        )
+        assertEquals(
+            listOf(Category.LEGS to listOf(legPress), Category.CHEST to listOf(bench)),
+            state.copy(query = "press").libraryGroups.toList(),
+        )
+        assertEquals(
+            mapOf(Category.LEGS to listOf(legPress)),
+            state.copy(query = "press", categoryFilter = Category.LEGS).libraryGroups,
+        )
+        assertEquals(emptyMap<Category, List<LibraryExercise>>(), state.copy(isLibraryShown = false).libraryGroups)
+    }
+
+    @Test
+    fun categories_areThoseOfTheShownList() {
+        val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
+        val library = ExerciseLibrary(listOf(libraryExercise("wrist-curl", "Wrist Curl", category = Category.FOREARMS)))
+        val state = ExercisesUiState(catalog = listOf(bench), library = library)
+
+        assertEquals(listOf(Category.CHEST), state.categories)
+        assertEquals(listOf(Category.FOREARMS), state.copy(isLibraryShown = true).categories)
+    }
+
     private suspend fun loadedViewModel(): ExercisesViewModel {
-        val factory = viewModelFactory { initializer { ExercisesViewModel(exercises) } }
+        val factory = viewModelFactory {
+            initializer { ExercisesViewModel(exercises) { ExerciseLibrary(emptyList()) } }
+        }
         val viewModel = ViewModelProvider.create(viewModels, factory)[ExercisesViewModel::class]
         viewModel.uiState.first { !it.isLoading }
         return viewModel
