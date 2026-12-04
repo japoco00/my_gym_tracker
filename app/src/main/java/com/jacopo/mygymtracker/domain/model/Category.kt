@@ -7,6 +7,7 @@ enum class Category {
     SHOULDERS,
     BICEPS,
     TRICEPS,
+    FOREARMS,
     LEGS,
     GLUTES,
     CORE,

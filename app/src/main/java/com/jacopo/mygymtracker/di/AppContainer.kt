@@ -6,6 +6,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.jacopo.mygymtracker.MyApplication
+import com.jacopo.mygymtracker.data.library.ExerciseLibrary
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.repository.BackupRepository
 import com.jacopo.mygymtracker.data.repository.BodyWeightRepository
@@ -19,6 +20,7 @@ import com.jacopo.mygymtracker.resttimer.RestTimerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 
 /**
  * Manual dependency container. Owns every app-scoped singleton.
@@ -31,6 +33,13 @@ class AppContainer(context: Context) {
 
     private val database: AppDatabase by lazy { AppDatabase.create(context) }
 
+    private val library: ExerciseLibrary by lazy {
+        ExerciseLibrary.parse(context.assets.open("exdb/library.json"))
+    }
+
+    /** The bundled exercise library, parsed off the main thread on first use. */
+    suspend fun exerciseLibrary(): ExerciseLibrary = withContext(Dispatchers.IO) { library }
+
     val routineRepository: RoutineRepository by lazy {
         RoutineRepository(
             database = database,
@@ -40,7 +49,7 @@ class AppContainer(context: Context) {
     }
 
     val exerciseRepository: ExerciseRepository by lazy {
-        ExerciseRepository(database = database, exerciseDao = database.exerciseDao())
+        ExerciseRepository(database = database, exerciseDao = database.exerciseDao(), library = ::exerciseLibrary)
     }
 
     val workoutRepository: WorkoutRepository by lazy {

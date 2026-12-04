@@ -6,11 +6,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jacopo.mygymtracker.data.createTestDatabase
+import com.jacopo.mygymtracker.data.exerciseRepository
+import com.jacopo.mygymtracker.data.library.ExerciseLibrary
+import com.jacopo.mygymtracker.data.libraryExercise
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.newExercise
 import com.jacopo.mygymtracker.data.repository.ExerciseRepository
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
+import com.jacopo.mygymtracker.domain.model.LibraryExercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
 import kotlinx.coroutines.flow.first
@@ -38,7 +42,7 @@ class ExercisesViewModelTest {
     @Before
     fun setUp() {
         database = createTestDatabase()
-        exercises = ExerciseRepository(database, database.exerciseDao())
+        exercises = database.exerciseRepository()
     }
 
     @After

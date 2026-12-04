@@ -5,6 +5,7 @@ package com.jacopo.mygymtracker.domain.model
  *
  * @property id catalog id, or `null` if the exercise has not been persisted yet.
  * @property isBarbell loaded with plates, so the set editor shows the plates per side.
+ * @property libraryId the [LibraryExercise] this exercise is, or `null` for one the user made up.
  */
 data class Exercise(
     val id: Int? = null,
@@ -13,6 +14,7 @@ data class Exercise(
     val trackingType: TrackingType = TrackingType.WEIGHT_REPS,
     val note: String? = null,
     val isBarbell: Boolean = false,
+    val libraryId: String? = null,
 )
 
 /**

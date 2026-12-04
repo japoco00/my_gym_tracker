@@ -13,7 +13,7 @@ class MyApplication : Application() {
     lateinit var container: AppContainer
         private set
 
-    private var widgetUpdates: Job? = null
+    private var backgroundWork: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -22,11 +22,15 @@ class MyApplication : Application() {
     }
 
     /**
-     * Keeps the home screen widgets in sync until the process dies. Started by the UI, the only
-     * writer of their data, rather than here: unit tests create the app too and shouldn't open
-     * its database. Main thread only.
+     * Links the catalog to the exercise library, then keeps the home screen widgets in sync until the process dies.
+     * Started by the UI, the only writer of the widgets' data, rather than here: unit tests create the app too and
+     * shouldn't open its database. Main thread only.
      */
-    fun keepWidgetsUpdated() {
-        if (widgetUpdates == null) widgetUpdates = container.applicationScope.launch { updateWidgetsOnChange() }
+    fun startBackgroundWork() {
+        if (backgroundWork != null) return
+        backgroundWork = container.applicationScope.launch {
+            launch { container.exerciseRepository.linkLibrary() }
+            updateWidgetsOnChange()
+        }
     }
 }

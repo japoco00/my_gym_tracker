@@ -106,6 +106,7 @@ class BackupRepositoryTest {
             backup.copy(formatVersion = BackupFile.CURRENT_FORMAT_VERSION + 1),
             backup.copy(exercises = backup.exercises.filter { it.name != "Squat" }),
             backup.copy(exercises = backup.exercises + backup.exercises.first().copy(name = "SQUAT")),
+            backup.copy(exercises = backup.exercises.map { it.copy(libraryId = "0043") }),
         ).map { Json.encodeToString(it) }
 
         invalid.forEach { assertEquals(ImportResult.INVALID_FILE, app.backup.importJson(it)) }
@@ -166,7 +167,7 @@ class BackupRepositoryTest {
             settings.setAutoStartRest(false)
             settings.setKeepScreenOn(false)
             settings.setName("Jacopo")
-            val squat = Exercise(name = "Squat", category = Category.LEGS, note = "High bar", isBarbell = true)
+            val squat = Exercise(name = "Squat", category = Category.LEGS, note = "High bar", isBarbell = true, libraryId = "0043")
             val plank = newExercise("Plank", Category.CORE).copy(trackingType = TrackingType.DURATION)
             val routine = routineOf(
                 "Push",

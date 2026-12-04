@@ -2,11 +2,17 @@ package com.jacopo.mygymtracker.data.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jacopo.mygymtracker.data.createTestDatabase
+import com.jacopo.mygymtracker.data.exerciseRepository
+import com.jacopo.mygymtracker.data.library.ExerciseLibrary
+import com.jacopo.mygymtracker.data.libraryExercise
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.newExercise
 import com.jacopo.mygymtracker.data.routineOf
+import com.jacopo.mygymtracker.data.withAllSetsCompleted
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
+import com.jacopo.mygymtracker.domain.model.PlannedSet
+import com.jacopo.mygymtracker.domain.model.TrackingType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -21,6 +27,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ExerciseRepositoryTest {
 
+    private val pullUp = libraryExercise("0001", "Pull Up", "Pullups", category = Category.BACK)
+
     private lateinit var database: AppDatabase
     private lateinit var exercises: ExerciseRepository
     private lateinit var routines: RoutineRepository
@@ -29,7 +37,7 @@ class ExerciseRepositoryTest {
     @Before
     fun setUp() {
         database = createTestDatabase()
-        exercises = ExerciseRepository(database, database.exerciseDao())
+        exercises = database.exerciseRepository(ExerciseLibrary(listOf(pullUp)))
         routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
         workouts = WorkoutRepository(database, database.workoutDao(), database.exerciseDao())
     }
@@ -118,6 +126,87 @@ class ExerciseRepositoryTest {
         assertTrue(exercises.deleteExercise(squat.id))
     }
 
+    @Test
+    fun linkLibrary_renamesAndCategorisesAMatchingExerciseKeepingTheUsersSettings() = runTest {
+        exercises.saveExercise(
+            Exercise(name = "pull-up", category = Category.OTHER, trackingType = TrackingType.REPS, note = "Slow"),
+        )
+
+        exercises.linkLibrary()
+
+        val linked = exercises.observeCatalog().first().single()
+        assertEquals(
+            Exercise(linked.id, "Pull Up", Category.BACK, TrackingType.REPS, note = "Slow", libraryId = "0001"),
+            linked,
+        )
+    }
+
+    @Test
+    fun linkLibrary_mergesExercisesMatchingOneEntryIntoTheOneWithMostHistory() = runTest {
+        val sets = listOf(PlannedSet(5, 50.0))
+        val routineId = routines.saveRoutine(routineOf("Back", newExercise("Pullups") to sets))
+        val sessionId = workouts.startWorkout(routines.getRoutine(routineId)!!)!!
+        workouts.finishWorkout(workouts.getWorkout(sessionId)!!.withAllSetsCompleted())
+        val withHistory = catalogEntry("Pullups")
+        exercises.saveExercise(newExercise("Pull-up").copy(note = "Wide grip"))
+        val otherRoutineId = routines.saveRoutine(routineOf("Pull", catalogEntry("Pull-up") to sets))
+
+        exercises.linkLibrary()
+
+        val merged = exercises.observeCatalog().first().single()
+        assertEquals(withHistory.id, merged.id)
+        assertEquals("Pull Up", merged.name)
+        assertEquals("Wide grip", merged.note)
+        assertEquals(merged, routines.getRoutine(otherRoutineId)!!.exercises.single().exercise)
+        assertEquals(1, workouts.observeExerciseHistory(merged.id!!).first().size)
+    }
+
+    @Test
+    fun linkLibrary_leavesExercisesNotInTheLibraryAlone() = runTest {
+        exercises.saveExercise(newExercise("Pull down corda"))
+
+        exercises.linkLibrary()
+
+        val custom = exercises.observeCatalog().first().single()
+        assertEquals("Pull down corda", custom.name)
+        assertNull(custom.libraryId)
+    }
+
+    @Test
+    fun linkLibrary_keepsTheNameTheUserGaveALinkedExercise() = runTest {
+        val linked = exercises.materialise(pullUp)
+        exercises.saveExercise(linked.copy(name = "Trazioni"))
+        exercises.saveExercise(newExercise("Pull Up"))
+
+        exercises.linkLibrary()
+
+        assertEquals(listOf(linked.copy(name = "Trazioni")), exercises.observeCatalog().first())
+    }
+
+    @Test
+    fun linkLibrary_waitsWhileAWorkoutIsInProgress() = runTest {
+        val routineId = routines.saveRoutine(routineOf("Back", newExercise("pull-up") to listOf(PlannedSet(5, 50.0))))
+        workouts.startWorkout(routines.getRoutine(routineId)!!)
+
+        exercises.linkLibrary()
+
+        assertNull(catalogEntry("pull-up").libraryId)
+    }
+
+    @Test
+    fun materialise_reusesTheExerciseWithTheEntryNameOrAddsOne() = runTest {
+        exercises.saveExercise(newExercise("pull up"))
+        val existing = catalogEntry("pull up")
+
+        assertEquals(existing.copy(libraryId = "0001"), exercises.materialise(pullUp))
+        assertEquals(existing.copy(libraryId = "0001"), exercises.materialise(pullUp))
+        database.exerciseDao().deleteAll()
+        val added = exercises.materialise(pullUp)
+        assertEquals(Exercise(added.id, "Pull Up", Category.BACK, libraryId = "0001"), added)
+        assertEquals(listOf(added), exercises.observeCatalog().first())
+    }
+
     private suspend fun catalogEntry(name: String): Exercise =
         exercises.observeCatalog().first().single { it.name == name }
+
 }

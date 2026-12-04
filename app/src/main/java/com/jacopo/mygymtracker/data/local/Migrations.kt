@@ -6,7 +6,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 /**
  * Adds tracking types to exercises and a duration to sets.
  * Seeded bodyweight and timed exercises get their type; everything else stays weight x reps.
- * The names are frozen here on purpose: a migration must not change when the seed list does.
+ * The names are those of the catalog seeded back then.
  */
 internal val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -30,7 +30,7 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
 
 /**
  * Adds a rest time to routine and workout exercises (`NULL` = the settings default)
- * and a barbell flag to exercises. Seeded barbell lifts get the flag; names frozen as above.
+ * and a barbell flag to exercises. Seeded barbell lifts get the flag, by name as above.
  */
 internal val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -62,5 +62,13 @@ internal val MIGRATION_6_7 = object : Migration(6, 7) {
             "CREATE TABLE IF NOT EXISTS body_weights " +
                 "(dateEpochDay INTEGER NOT NULL, weightKg REAL NOT NULL, PRIMARY KEY(dateEpochDay))",
         )
+    }
+}
+
+/** Adds the exercise library link. Existing exercises start unlinked; the app links them on startup. */
+internal val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE exercises ADD COLUMN libraryId TEXT")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_exercises_libraryId ON exercises (libraryId)")
     }
 }

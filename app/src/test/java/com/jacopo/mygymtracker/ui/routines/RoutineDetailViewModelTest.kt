@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jacopo.mygymtracker.data.InMemoryPreferencesDataStore
 import com.jacopo.mygymtracker.data.createTestDatabase
+import com.jacopo.mygymtracker.data.exerciseRepository
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.repository.ExerciseRepository
 import com.jacopo.mygymtracker.data.repository.RoutineRepository
@@ -54,7 +55,7 @@ class RoutineDetailViewModelTest {
     fun setUp() {
         database = createTestDatabase()
         routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
-        exercises = ExerciseRepository(database, database.exerciseDao())
+        exercises = database.exerciseRepository()
     }
 
     @After

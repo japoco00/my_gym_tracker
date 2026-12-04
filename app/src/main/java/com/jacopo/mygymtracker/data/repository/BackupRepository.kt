@@ -153,11 +153,13 @@ class BackupRepository(
     }
 }
 
-/** Throws [IllegalArgumentException] for a newer format, duplicate exercise names, or unknown exercises. */
+/** Throws [IllegalArgumentException] for a newer format, duplicate exercise names or library links, or unknown exercises. */
 private fun BackupFile.validate() {
     require(formatVersion in 1..BackupFile.CURRENT_FORMAT_VERSION) { "Unsupported format $formatVersion" }
     val names = exercises.map { it.name }
     require(names.distinctBy { it.lowercase() }.size == names.size) { "Duplicate exercise names" }
+    val libraryIds = exercises.mapNotNull { it.libraryId }
+    require(libraryIds.distinct().size == libraryIds.size) { "Duplicate library links" }
     val referenced = (routines.flatMap { it.exercises } + workouts.flatMap { it.exercises }).map { it.exercise }
     require(names.containsAll(referenced)) { "Unknown exercise" }
 }

@@ -34,6 +34,7 @@ fun Exercise.toEntity(): ExerciseEntity = ExerciseEntity(
     trackingType = trackingType,
     note = note,
     isBarbell = isBarbell,
+    libraryId = libraryId,
 )
 
 fun ExerciseEntity.toDomain(): Exercise = Exercise(
@@ -43,6 +44,7 @@ fun ExerciseEntity.toDomain(): Exercise = Exercise(
     trackingType = trackingType,
     note = note,
     isBarbell = isBarbell,
+    libraryId = libraryId,
 )
 
 // endregion

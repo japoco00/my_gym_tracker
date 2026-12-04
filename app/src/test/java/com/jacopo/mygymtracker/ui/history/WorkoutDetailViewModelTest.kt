@@ -7,9 +7,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jacopo.mygymtracker.data.InMemoryPreferencesDataStore
 import com.jacopo.mygymtracker.data.createTestDatabase
+import com.jacopo.mygymtracker.data.exerciseRepository
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.newExercise
-import com.jacopo.mygymtracker.data.repository.ExerciseRepository
 import com.jacopo.mygymtracker.data.repository.RoutineRepository
 import com.jacopo.mygymtracker.data.repository.SettingsRepository
 import com.jacopo.mygymtracker.data.repository.WorkoutRepository
@@ -124,7 +124,7 @@ class WorkoutDetailViewModelTest {
         val sessionId = finishedWorkout()
         val viewModel = editingViewModel(sessionId)
         val squat = viewModel.uiState.value.editedExercises!!.single().exercise
-        val bench = ExerciseRepository(database, database.exerciseDao()).let { repository ->
+        val bench = database.exerciseRepository().let { repository ->
             repository.saveExercise(newExercise("Bench"))
             repository.observeCatalog().first().single { it.name == "Bench" }
         }
@@ -154,7 +154,7 @@ class WorkoutDetailViewModelTest {
                 WorkoutDetailViewModel(
                     sessionId = sessionId,
                     workoutRepository = workouts,
-                    exerciseRepository = ExerciseRepository(database, database.exerciseDao()),
+                    exerciseRepository = database.exerciseRepository(),
                     settingsRepository = SettingsRepository(InMemoryPreferencesDataStore()),
                 )
             }

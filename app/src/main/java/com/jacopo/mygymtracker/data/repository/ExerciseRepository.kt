@@ -1,19 +1,24 @@
 package com.jacopo.mygymtracker.data.repository
 
 import androidx.room.withTransaction
+import com.jacopo.mygymtracker.data.library.ExerciseLibrary
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.local.dao.ExerciseDao
+import com.jacopo.mygymtracker.data.local.entity.ExerciseEntity
 import com.jacopo.mygymtracker.data.mapper.toDomain
 import com.jacopo.mygymtracker.data.mapper.toEntity
 import com.jacopo.mygymtracker.domain.model.Exercise
+import com.jacopo.mygymtracker.domain.model.LibraryExercise
 import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
+import com.jacopo.mygymtracker.domain.model.toExercise
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Access to the reusable exercise catalog. */
+/** Access to the reusable exercise catalog and its links to the exercise [library]. */
 class ExerciseRepository(
     private val database: AppDatabase,
     private val exerciseDao: ExerciseDao,
+    private val library: suspend () -> ExerciseLibrary,
 ) {
     /** Emits the whole catalog, sorted by name. */
     fun observeCatalog(): Flow<List<Exercise>> =
@@ -44,6 +49,59 @@ class ExerciseRepository(
         if (exerciseDao.isInUse(exerciseId)) return@withTransaction false
         exerciseDao.delete(exerciseId)
         true
+    }
+
+    /**
+     * The catalog exercise for a library [entry], with an id: the one linked to it, else the unlinked one with
+     * its name (linking it now), else a new one.
+     */
+    suspend fun materialise(entry: LibraryExercise): Exercise = database.withTransaction {
+        val row = exerciseDao.findByLibraryId(entry.id)
+            ?: exerciseDao.findByName(entry.name)?.let { sameName ->
+                if (sameName.libraryId != null) sameName else sameName.copy(libraryId = entry.id).also { exerciseDao.update(it) }
+            }
+            ?: entry.toExercise().toEntity().let { it.copy(exerciseId = exerciseDao.insert(it).toInt()) }
+        row.toDomain()
+    }
+
+    /**
+     * Links every exercise whose name is a library entry's name or alias ([ExerciseLibrary.match]). A newly linked
+     * exercise takes the entry's name and category; its tracking type, barbell flag and note stay the user's.
+     * Several exercises matching one entry become one: the linked one, else the one with the most history, takes
+     * over the others' routines and workouts, and they are deleted.
+     *
+     * Writes only what changed, so it runs on every start and after imports. Skipped while a workout is in progress:
+     * its screen holds exercise ids a merge could delete. Screens opened in the moment it runs could hold them too.
+     */
+    suspend fun linkLibrary() {
+        val library = library()
+        database.withTransaction {
+            if (database.workoutDao().hasActive()) return@withTransaction
+            exerciseDao.getAll()
+                .groupBy { row -> row.libraryId?.let(library::byId) ?: library.match(row.name) }
+                .forEach { (entry, rows) -> if (entry != null) link(entry, rows) }
+        }
+    }
+
+    private suspend fun link(entry: LibraryExercise, rows: List<ExerciseEntity>) {
+        val keeper = rows.find { it.libraryId == entry.id } ?: rows.maxBy { exerciseDao.historySize(it.exerciseId) }
+        val merged = rows - keeper
+        for (row in merged) {
+            exerciseDao.moveRoutineReferences(from = row.exerciseId, to = keeper.exerciseId)
+            exerciseDao.moveWorkoutReferences(from = row.exerciseId, to = keeper.exerciseId)
+            exerciseDao.delete(row.exerciseId)
+        }
+        var linked = keeper.copy(note = keeper.note ?: merged.firstNotNullOfOrNull { it.note })
+        if (keeper.libraryId != entry.id) {
+            // Another entry's exercise renamed by the user may hold the name already.
+            val nameTaken = exerciseDao.findByName(entry.name).let { it != null && it.exerciseId != keeper.exerciseId }
+            linked = linked.copy(
+                name = if (nameTaken) keeper.name else entry.name,
+                category = entry.category,
+                libraryId = entry.id,
+            )
+        }
+        if (linked != keeper) exerciseDao.update(linked)
     }
 }
 

@@ -31,6 +31,19 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE name = :name LIMIT 1")
     suspend fun findByName(name: String): ExerciseEntity?
 
+    @Query("SELECT * FROM exercises WHERE libraryId = :libraryId")
+    suspend fun findByLibraryId(libraryId: String): ExerciseEntity?
+
+    /** How many workouts logged the exercise. */
+    @Query("SELECT COUNT(*) FROM workout_exercises WHERE exerciseId = :exerciseId")
+    suspend fun historySize(exerciseId: Int): Int
+
+    @Query("UPDATE routine_exercises SET exerciseId = :to WHERE exerciseId = :from")
+    suspend fun moveRoutineReferences(from: Int, to: Int)
+
+    @Query("UPDATE workout_exercises SET exerciseId = :to WHERE exerciseId = :from")
+    suspend fun moveWorkoutReferences(from: Int, to: Int)
+
     @Query("SELECT * FROM exercises ORDER BY name")
     fun observeAll(): Flow<List<ExerciseEntity>>
 

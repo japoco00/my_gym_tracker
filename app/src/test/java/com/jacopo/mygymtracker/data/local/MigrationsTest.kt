@@ -117,6 +117,22 @@ class MigrationsTest {
         }
     }
 
+    @Test
+    fun migrate7To8_leavesExercisesUnlinked_andKeepsLibraryIdsUnique() {
+        helper.createDatabase(DB_NAME, 7).use { db ->
+            db.execSQL("INSERT INTO exercises (exerciseId, name, category) VALUES (1, 'Squat', 'LEGS'), (2, 'Row', 'BACK')")
+        }
+
+        val db = helper.runMigrationsAndValidate(DB_NAME, 8, true, MIGRATION_7_8)
+
+        db.query("SELECT libraryId FROM exercises").use { cursor ->
+            while (cursor.moveToNext()) assertTrue("existing exercises start unlinked", cursor.isNull(0))
+        }
+        db.execSQL("UPDATE exercises SET libraryId = '0043' WHERE exerciseId = 1")
+        val duplicate = runCatching { db.execSQL("UPDATE exercises SET libraryId = '0043' WHERE exerciseId = 2") }
+        assertTrue("two exercises can't link the same entry", duplicate.isFailure)
+    }
+
     private companion object {
         const val DB_NAME = "migration-test"
     }

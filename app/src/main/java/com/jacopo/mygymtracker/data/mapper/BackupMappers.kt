@@ -49,6 +49,7 @@ fun Exercise.toBackup() = BackupExercise(
     trackingType = trackingType,
     note = note,
     isBarbell = isBarbell,
+    libraryId = libraryId,
 )
 
 fun BackupExercise.toDomain() = Exercise(
@@ -57,6 +58,7 @@ fun BackupExercise.toDomain() = Exercise(
     trackingType = trackingType,
     note = note,
     isBarbell = isBarbell,
+    libraryId = libraryId,
 )
 
 fun Routine.toBackup() = BackupRoutine(

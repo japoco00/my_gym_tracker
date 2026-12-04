@@ -179,6 +179,7 @@ fun Category.label(): String = stringResource(
         Category.SHOULDERS -> R.string.category_shoulders
         Category.BICEPS -> R.string.category_biceps
         Category.TRICEPS -> R.string.category_triceps
+        Category.FOREARMS -> R.string.category_forearms
         Category.LEGS -> R.string.category_legs
         Category.GLUTES -> R.string.category_glutes
         Category.CORE -> R.string.category_core

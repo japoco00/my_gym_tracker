@@ -11,11 +11,11 @@ import com.jacopo.mygymtracker.domain.model.TrackingType
  * A reusable exercise in the global catalog.
  * It is linked to routines and workouts only through [RoutineExerciseEntity] and
  * [WorkoutExerciseEntity], and must never hold a routine or workout id.
- * Names are unique, ignoring case.
+ * Names are unique, ignoring case; so is [libraryId], the exercise library entry it is (`null` for custom ones).
  */
 @Entity(
     tableName = "exercises",
-    indices = [Index(value = ["name"], unique = true)],
+    indices = [Index(value = ["name"], unique = true), Index(value = ["libraryId"], unique = true)],
 )
 data class ExerciseEntity(
     @PrimaryKey(autoGenerate = true)
@@ -28,4 +28,5 @@ data class ExerciseEntity(
     val note: String? = null,
     @ColumnInfo(defaultValue = "0")
     val isBarbell: Boolean = false,
+    val libraryId: String? = null,
 )

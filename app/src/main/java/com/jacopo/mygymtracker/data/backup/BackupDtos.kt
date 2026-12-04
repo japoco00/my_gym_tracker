@@ -30,8 +30,9 @@ data class BackupFile(
          * 3 added set types, RPE and body weights.
          * 4 added the user's name.
          * 5 added the seed colour.
+         * 6 added the exercise library link and the forearms category.
          */
-        const val CURRENT_FORMAT_VERSION = 5
+        const val CURRENT_FORMAT_VERSION = 6
     }
 }
 
@@ -56,6 +57,7 @@ data class BackupExercise(
     val trackingType: TrackingType,
     val note: String?,
     val isBarbell: Boolean,
+    val libraryId: String? = null,
 )
 
 /** [id] links workouts to their routine within the file; the import assigns a new one. */
