@@ -91,6 +91,24 @@ class WorkoutDetailViewModelTest {
     }
 
     @Test
+    fun requestCancelEditing_asksOnlyWhenThereAreChanges() = runTest {
+        val viewModel = editingViewModel(finishedWorkout())
+        val squat = viewModel.uiState.value.editedExercises!!.single()
+        val firstSet = squat.sets.first().key
+
+        viewModel.editSet(SetEdit.Reps(squat.key, firstSet, 7))
+        viewModel.requestCancelEditing()
+        assertTrue(viewModel.uiState.value.isDiscardDialogOpen)
+        assertTrue(viewModel.uiState.value.isEditing)
+
+        viewModel.dismissDiscardDialog()
+        viewModel.editSet(SetEdit.Reps(squat.key, firstSet, 5))
+        viewModel.requestCancelEditing()
+        assertFalse(viewModel.uiState.value.isDiscardDialogOpen)
+        assertFalse(viewModel.uiState.value.isEditing)
+    }
+
+    @Test
     fun saveEdits_withoutSets_staysInEditMode() = runTest {
         val sessionId = finishedWorkout()
         val viewModel = editingViewModel(sessionId)

@@ -26,6 +26,7 @@ data class WorkoutDetailUiState(
     val weightUnit: WeightUnit = WeightUnit.KG,
     val plates: List<Double> = WeightUnit.KG.defaultPlates,
     val isDeleteDialogOpen: Boolean = false,
+    val isDiscardDialogOpen: Boolean = false,
     val isClosed: Boolean = false,
 ) {
     val isEditing: Boolean = editedExercises != null
@@ -36,6 +37,9 @@ data class WorkoutDetailUiState(
     /** The totals follow the edits, so the header shows what Save would store. */
     private val shownExercises: List<WorkoutExercise> =
         editedExercises?.map { it.toWorkoutExercise() } ?: workout?.exercises.orEmpty()
+
+    /** Edits that differ from the stored workout; undoing a change by hand counts as no change. */
+    val hasUnsavedEdits: Boolean = isEditing && shownExercises != workout?.exercises
 
     val durationSeconds: Long = workout?.finishedAt?.let { Duration.between(workout.startedAt, it).seconds } ?: 0
     val setCount: Int = shownExercises.sumOf { it.sets.size }

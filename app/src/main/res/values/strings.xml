@@ -206,6 +206,8 @@
     </plurals>
     <string name="history_edit_title">Edit workout</string>
     <string name="history_edit_needs_set">Keep at least one set, or delete the workout instead.</string>
+    <string name="history_discard_edits_title">Discard your changes?</string>
+    <string name="history_keep_editing">Keep editing</string>
 
     <!-- Body weight -->
     <string name="body_weight_title">Body weight</string>

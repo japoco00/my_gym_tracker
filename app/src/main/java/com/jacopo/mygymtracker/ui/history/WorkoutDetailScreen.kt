@@ -94,6 +94,8 @@ fun WorkoutDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onCancelEdit: () -> Unit,
+    onConfirmDiscardEdits: () -> Unit,
+    onDismissDiscardDialog: () -> Unit,
     onSaveEdits: () -> Unit,
     onDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
@@ -108,6 +110,19 @@ fun WorkoutDetailScreen(
     celebrate: Boolean = false,
 ) {
     BackHandler(enabled = uiState.isEditing, onBack = onCancelEdit)
+
+    if (uiState.isDiscardDialogOpen) {
+        AlertDialog(
+            onDismissRequest = onDismissDiscardDialog,
+            title = { Text(stringResource(R.string.history_discard_edits_title)) },
+            confirmButton = {
+                TextButton(onClick = onConfirmDiscardEdits) { Text(stringResource(R.string.action_discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDiscardDialog) { Text(stringResource(R.string.history_keep_editing)) }
+            },
+        )
+    }
 
     if (uiState.isDeleteDialogOpen) {
         AlertDialog(
@@ -367,6 +382,8 @@ private fun WorkoutDetailScreenPreview() {
             onBack = {},
             onEdit = {},
             onCancelEdit = {},
+            onConfirmDiscardEdits = {},
+            onDismissDiscardDialog = {},
             onSaveEdits = {},
             onDelete = {},
             onConfirmDelete = {},

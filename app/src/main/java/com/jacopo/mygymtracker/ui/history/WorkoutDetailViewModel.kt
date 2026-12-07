@@ -73,9 +73,24 @@ class WorkoutDetailViewModel(
         _uiState.update { it.copy(editedExercises = workout.exercises.map { exercise -> exercise.toUiState() }) }
     }
 
+    /** Leaves edit mode, asking first if that would drop changes. */
+    fun requestCancelEditing() {
+        if (_uiState.value.hasUnsavedEdits) {
+            _uiState.update { it.copy(isDiscardDialogOpen = true) }
+        } else {
+            cancelEditing()
+        }
+    }
+
+    fun dismissDiscardDialog() {
+        _uiState.update { it.copy(isDiscardDialogOpen = false) }
+    }
+
     /** Leaves edit mode, dropping the unsaved changes. */
     fun cancelEditing() {
-        _uiState.update { it.copy(editedExercises = null, editingSet = null, isAddExercisesSheetOpen = false) }
+        _uiState.update {
+            it.copy(editedExercises = null, editingSet = null, isAddExercisesSheetOpen = false, isDiscardDialogOpen = false)
+        }
     }
 
     fun openAddExercisesSheet() {
