@@ -1,14 +1,17 @@
 package com.jacopo.mygymtracker.ui.routines
 
 import com.jacopo.mygymtracker.domain.model.Exercise
-import com.jacopo.mygymtracker.domain.model.PlannedSet
 import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.domain.model.RoutineExercise
 import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.isSameExerciseName
+import com.jacopo.mygymtracker.domain.model.toLoggedSet
+import com.jacopo.mygymtracker.domain.model.toPlannedSet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetUiState
+import com.jacopo.mygymtracker.ui.components.toLoggedSet
+import com.jacopo.mygymtracker.ui.components.toUiState
 
 /**
  * @property id null until a new routine is first saved.
@@ -65,9 +68,7 @@ fun RoutineDetailUiState.withRoutine(routine: Routine): RoutineDetailUiState = c
 
 fun RoutineExercise.toUiState(): ExerciseUiState = ExerciseUiState(
     exercise = exercise,
-    sets = sets.map {
-        SetUiState(reps = it.reps, weightKg = it.weightKg, durationSeconds = it.durationSeconds, type = it.type)
-    },
+    sets = sets.map { it.toLoggedSet().toUiState() },
     restSeconds = restSeconds,
 )
 
@@ -87,9 +88,7 @@ fun RoutineDetailUiState.toDomain(untitledName: String): Routine = Routine(
 
 private fun ExerciseUiState.toDomain(): RoutineExercise = RoutineExercise(
     exercise = exercise.copy(name = exercise.name.trim()),
-    sets = sets.map {
-        PlannedSet(reps = it.reps, weightKg = it.weightKg, durationSeconds = it.durationSeconds, type = it.type)
-    },
+    sets = sets.map { it.toLoggedSet().toPlannedSet() },
     restSeconds = restSeconds,
 )
 

@@ -36,6 +36,14 @@ data class LoggedSet(
     val rpe: Double? = null,
 )
 
+/** A planned set to perform: not ticked yet, and without RPE. */
+fun PlannedSet.toLoggedSet(): LoggedSet =
+    LoggedSet(reps = reps, weightKg = weightKg, durationSeconds = durationSeconds, type = type)
+
+/** The plan matching a performed set; whether it was ticked and its RPE are dropped. */
+fun LoggedSet.toPlannedSet(): PlannedSet =
+    PlannedSet(reps = reps, weightKg = weightKg, durationSeconds = durationSeconds, type = type)
+
 /** Starts a workout pre-filled with the routine's plan. */
 fun Routine.toWorkoutSession(startedAt: Instant): WorkoutSession = WorkoutSession(
     routineId = id,
@@ -44,9 +52,7 @@ fun Routine.toWorkoutSession(startedAt: Instant): WorkoutSession = WorkoutSessio
     exercises = exercises.map { routineExercise ->
         WorkoutExercise(
             exercise = routineExercise.exercise,
-            sets = routineExercise.sets.map {
-                LoggedSet(reps = it.reps, weightKg = it.weightKg, durationSeconds = it.durationSeconds, type = it.type)
-            },
+            sets = routineExercise.sets.map { it.toLoggedSet() },
             restSeconds = routineExercise.restSeconds,
         )
     },
@@ -63,9 +69,7 @@ fun WorkoutSession.withCompletedSetsOnly(): WorkoutSession = copy(
 fun WorkoutSession.toRoutineExercises(): List<RoutineExercise> = exercises.map { exercise ->
     RoutineExercise(
         exercise = exercise.exercise,
-        sets = exercise.sets.map {
-            PlannedSet(reps = it.reps, weightKg = it.weightKg, durationSeconds = it.durationSeconds, type = it.type)
-        },
+        sets = exercise.sets.map { it.toPlannedSet() },
         restSeconds = exercise.restSeconds,
     )
 }
