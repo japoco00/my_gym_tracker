@@ -16,6 +16,7 @@ import com.jacopo.mygymtracker.domain.model.RoutineExercise
 import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
+import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
 import java.time.Instant
 import java.time.LocalDate
 
@@ -52,8 +53,9 @@ fun Exercise.toBackup() = BackupExercise(
     libraryId = libraryId,
 )
 
+/** Names are normalized like the ones typed in the app, see [normalizeExerciseName]. */
 fun BackupExercise.toDomain() = Exercise(
-    name = name,
+    name = normalizeExerciseName(name),
     category = category,
     trackingType = trackingType,
     note = note,

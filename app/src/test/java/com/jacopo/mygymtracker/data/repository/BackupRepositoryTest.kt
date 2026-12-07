@@ -106,12 +106,26 @@ class BackupRepositoryTest {
             backup.copy(formatVersion = BackupFile.CURRENT_FORMAT_VERSION + 1),
             backup.copy(exercises = backup.exercises.filter { it.name != "Squat" }),
             backup.copy(exercises = backup.exercises + backup.exercises.first().copy(name = "SQUAT")),
+            backup.copy(exercises = backup.exercises + backup.exercises.first().copy(name = " squat ")),
+            backup.copy(exercises = backup.exercises + backup.exercises.first().copy(name = "  ")),
             backup.copy(exercises = backup.exercises.map { it.copy(libraryId = "0043") }),
         ).map { Json.encodeToString(it) }
 
         invalid.forEach { assertEquals(ImportResult.INVALID_FILE, app.backup.importJson(it)) }
 
         assertEquals(exported, app.backup.exportJson())
+    }
+
+    @Test
+    fun import_normalizesExerciseNames() = runTest {
+        app.fill()
+        val exported = app.backup.exportJson().replace("\"Squat\"", "\"  Squat \"")
+
+        val restored = TestApp()
+        assertEquals(ImportResult.IMPORTED, restored.backup.importJson(exported))
+
+        assertEquals(listOf("Plank", "Squat"), restored.database.exerciseDao().getAll().map { it.name })
+        assertEquals(app.backup.exportJson(), restored.backup.exportJson())
     }
 
     @Test

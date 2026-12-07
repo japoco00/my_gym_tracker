@@ -15,6 +15,8 @@ import com.jacopo.mygymtracker.data.mapper.toBackup
 import com.jacopo.mygymtracker.data.mapper.toDomain
 import com.jacopo.mygymtracker.data.mapper.toEntity
 import com.jacopo.mygymtracker.domain.model.WeightUnit
+import com.jacopo.mygymtracker.domain.model.isSameExerciseName
+import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -153,11 +155,15 @@ class BackupRepository(
     }
 }
 
-/** Throws [IllegalArgumentException] for a newer format, duplicate exercise names or library links, or unknown exercises. */
+/**
+ * Throws [IllegalArgumentException] for a newer format, blank or duplicate exercise names (as the app compares
+ * them, see [isSameExerciseName]), duplicate library links, or unknown exercises.
+ */
 private fun BackupFile.validate() {
     require(formatVersion in 1..BackupFile.CURRENT_FORMAT_VERSION) { "Unsupported format $formatVersion" }
     val names = exercises.map { it.name }
-    require(names.distinctBy { it.lowercase() }.size == names.size) { "Duplicate exercise names" }
+    require(names.none { it.isBlank() }) { "Blank exercise name" }
+    require(names.distinctBy { normalizeExerciseName(it).lowercase() }.size == names.size) { "Duplicate exercise names" }
     val libraryIds = exercises.mapNotNull { it.libraryId }
     require(libraryIds.distinct().size == libraryIds.size) { "Duplicate library links" }
     val referenced = (routines.flatMap { it.exercises } + workouts.flatMap { it.exercises }).map { it.exercise }
