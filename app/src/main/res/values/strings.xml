@@ -20,6 +20,8 @@
     <string name="unit_kg">kg</string>
     <string name="unit_lb">lb</string>
     <string name="weight_with_unit">%1$s %2$s</string>
+    <!-- Joins a list's parts, e.g. "3 exercises · 12 sets"; quoted to keep the spaces. -->
+    <string name="list_separator">" · "</string>
     <string name="rest_decrease">−%1$d s</string>
     <string name="rest_increase">+%1$d s</string>
     <string name="pr">PR</string>
@@ -184,6 +186,8 @@
     <string name="history_this_week">This week</string>
     <string name="history_last_week">Last week</string>
     <string name="history_week_of">Week of %1$s</string>
+    <!-- A workout's start and duration, e.g. "Mon, Jul 14 · 6:30 PM · 52:10". -->
+    <string name="history_workout_time">%1$s · %2$s</string>
     <string name="history_day_trained">Trained</string>
     <plurals name="history_set_count">
         <item quantity="one">%d set</item>

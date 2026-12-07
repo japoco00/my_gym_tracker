@@ -403,7 +403,7 @@ private fun SetTypeToggles(selected: SetType, onSelect: (SetType) -> Unit, modif
 @Composable
 private fun PlatesPerSide(weightKg: Double, unit: WeightUnit, plates: List<Double>) {
     val breakdown = platesPerSide(unit.fromKg(weightKg), plates)
-    val loaded = breakdown.plates.joinToString(" · ") { formatWeight(it) }
+    val loaded = breakdown.plates.joinToString(stringResource(R.string.list_separator)) { formatWeight(it) }
         .ifEmpty { stringResource(R.string.plates_none) }
     Text(
         text = if (breakdown.remainder == 0.0) {

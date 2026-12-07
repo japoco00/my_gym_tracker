@@ -47,15 +47,16 @@ fun RoutineListItem(
 ) {
     val exerciseCount = routine.exercises.size
     val setCount = routine.exercises.sumOf { it.sets.size }
+    val separator = stringResource(R.string.list_separator)
     val overline = listOfNotNull(
         pluralStringResource(R.plurals.routine_exercise_count, exerciseCount, exerciseCount),
         pluralStringResource(R.plurals.history_set_count, setCount, setCount),
         routine.note?.takeIf { it.isNotBlank() },
-    ).joinToString(" · ")
+    ).joinToString(separator)
     val exerciseNames = if (routine.exercises.isEmpty()) {
         stringResource(R.string.routine_no_exercises)
     } else {
-        routine.exercises.joinToString(" · ") { it.exercise.name }
+        routine.exercises.joinToString(separator) { it.exercise.name }
     }
     val startLabel = stringResource(
         if (isWorkoutActive) R.string.routine_resume else R.string.routine_start,

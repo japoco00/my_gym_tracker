@@ -354,7 +354,11 @@ private fun WorkoutListItem(
         modifier = modifier,
         overlineContent = {
             Text(
-                text = "${formatWeekdayTime(workout.startedAt)} · ${formatDuration(durationSeconds)}",
+                text = stringResource(
+                    R.string.history_workout_time,
+                    formatWeekdayTime(workout.startedAt),
+                    formatDuration(durationSeconds),
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
