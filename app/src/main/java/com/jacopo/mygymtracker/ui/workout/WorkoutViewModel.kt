@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Edits are written to the database this long after the last change, so a crash loses little. */
@@ -47,6 +49,7 @@ class WorkoutViewModel(
     private val _uiState = MutableStateFlow(WorkoutUiState())
     val uiState: StateFlow<WorkoutUiState> = _uiState.asStateFlow()
 
+    private val saveLock = Mutex()
     private var draftJob: Job? = null
     private var hasUnsavedEdits = false
 
@@ -291,9 +294,7 @@ class WorkoutViewModel(
 
     /** viewModelScope is already canceled here, so a pending draft is saved in the app scope. */
     override fun onCleared() {
-        if (!hasUnsavedEdits) return
-        val workout = _uiState.value.toDomain(sessionId)
-        applicationScope.launch { workoutRepository.saveDraft(workout) }
+        if (hasUnsavedEdits) applicationScope.launch { saveDraft() }
     }
 
     private fun scheduleDraftSave() {
@@ -301,11 +302,18 @@ class WorkoutViewModel(
         draftJob?.cancel()
         draftJob = viewModelScope.launch {
             delay(DRAFT_SAVE_DELAY_MS)
-            val workout = _uiState.value.toDomain(sessionId)
-            withContext(NonCancellable) { workoutRepository.saveDraft(workout) }
+            withContext(NonCancellable) { saveDraft() }
             // Not reached if a newer edit canceled this job meanwhile: that edit is still unsaved.
             hasUnsavedEdits = false
         }
+    }
+
+    /**
+     * Writes the current state. The lock keeps saves in order and each reads the state on its turn,
+     * so a save still running when the screen closes can't overwrite the newer edits saved after it.
+     */
+    private suspend fun saveDraft() = saveLock.withLock {
+        workoutRepository.saveDraft(_uiState.value.toDomain(sessionId))
     }
 
     private fun presentExerciseIds(state: WorkoutUiState): Set<Int> =

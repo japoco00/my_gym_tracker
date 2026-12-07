@@ -211,6 +211,18 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun closingScreen_afterADraftSave_keepsTheNewerEdit() = runTest {
+        val viewModel = loadedViewModel(startWorkout())
+        viewModel.updateFirstSetReps(8)
+        awaitActiveSets { it.first().reps == 8 }
+
+        viewModel.updateFirstSetReps(9)
+        viewModels.clear()
+
+        assertEquals(listOf(LoggedSet(9, 100.0), LoggedSet(5, 100.0)), awaitActiveSets { it.first().reps == 9 })
+    }
+
+    @Test
     fun setEditor_opensAndCloses() = runTest {
         val viewModel = loadedViewModel(startWorkout())
         val squat = viewModel.uiState.value.exercises.single()
