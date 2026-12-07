@@ -323,6 +323,11 @@
     <string name="set_with_rpe">%1$s · RPE %2$s</string>
     <string name="action_add_set">Add set</string>
     <string name="action_remove_exercise">Remove exercise</string>
+    <string name="action_reorder_exercises">Reorder exercises</string>
+    <string name="reorder_exercises_title">Exercise order</string>
+    <string name="reorder_exercises_hint">Drag the handles to change the order.</string>
+    <string name="reorder_move_up">Move up</string>
+    <string name="reorder_move_down">Move down</string>
     <string name="warm_up_add">Add warm-up sets</string>
     <string name="warm_up_title">Warm-up sets</string>
     <!-- The first working set's weight, e.g. "Ramping up to 100 kg". -->

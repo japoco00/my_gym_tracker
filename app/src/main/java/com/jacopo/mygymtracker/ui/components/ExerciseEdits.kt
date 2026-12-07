@@ -76,6 +76,14 @@ inline fun List<ExerciseUiState>.updateExercise(
     if (exercise.key == exerciseKey) transform(exercise) else exercise
 }
 
+/** Moves the exercise [fromKey] to where [toKey] is now; unchanged if either key is missing. */
+fun List<ExerciseUiState>.move(fromKey: String, toKey: String): List<ExerciseUiState> {
+    val from = indexOfFirst { it.key == fromKey }
+    val to = indexOfFirst { it.key == toKey }
+    if (from == -1 || to == -1 || from == to) return this
+    return toMutableList().apply { add(to, removeAt(from)) }
+}
+
 /** Catalog ids of the exercises in the list. */
 fun List<ExerciseUiState>.exerciseIds(): Set<Int> = mapNotNull { it.exercise.id }.toSet()
 
