@@ -193,6 +193,8 @@ private fun AddExercisesSheetContent(
                         items(items = list.libraryHits, key = { it.key }) { item ->
                             PickerRow(item, uiState.isSelected(item), onToggle, onShowHowTo)
                         }
+                    }
+                    if (list.showsLibraryStills) {
                         item(key = "credit") { GymVisualCredit(modifier = Modifier.padding(16.dp)) }
                     }
                 }

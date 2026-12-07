@@ -82,6 +82,9 @@ data class ExerciseList(
     /** [visibleExercises] grouped by category, in [Category] order. */
     val visibleGroups: Map<Category, List<Exercise>> = visibleExercises.sortedBy { it.category }.groupBy { it.category }
 
+    /** Whether one of [visibleExercises] shows its library entry's still, so the list owes Gym visual its credit. */
+    val showsLibraryStills: Boolean = library != null && visibleExercises.any { library.entryOf(it) != null }
+
     /** How many library entries in the filtered category match the query and are not yours yet. */
     private val libraryOnlyMatchCount: Int = search.libraryOnly.count { isInFilter(it.category) }
 

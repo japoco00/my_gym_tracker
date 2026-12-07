@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -65,6 +66,16 @@ class ExercisePickerViewModelTest {
         assertEquals(listOf(bench), search("bench").mine.map { it.exercise })
         assertEquals(listOf(barbellBench), search("bench").libraryHits.map { it.entry })
         assertEquals(emptyList<PickerItem>(), search("").libraryHits)
+    }
+
+    @Test
+    fun showsLibraryStills_whenALibraryHitOrALinkedExerciseOfYoursIsListed() {
+        val myPullUp = Exercise(id = 1, name = "Pull Up", category = Category.BACK, libraryId = pullUp.id)
+        val bench = Exercise(id = 2, name = "Bench Press", category = Category.CHEST)
+
+        assertTrue(PickerList(catalog = listOf(myPullUp, bench), library = library).showsLibraryStills)
+        assertFalse(PickerList(catalog = listOf(bench), library = library).showsLibraryStills)
+        assertTrue(PickerList(catalog = listOf(bench), library = library, query = "bench").showsLibraryStills)
     }
 
     @Test

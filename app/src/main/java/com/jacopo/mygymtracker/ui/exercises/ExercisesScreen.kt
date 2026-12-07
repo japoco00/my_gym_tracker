@@ -194,7 +194,7 @@ fun ExercisesScreen(
 
 /**
  * Your exercises, under a group that creates one and, when the search also matches library entries that aren't
- * yours, leads to them.
+ * yours, leads to them; over the credit when one of them shows a library still.
  */
 private fun LazyListScope.mineItems(
     list: ExerciseList,
@@ -281,6 +281,16 @@ private fun LazyListScope.mineItems(
                 modifier = Modifier
                     .animateItem()
                     .tabCascade(),
+            )
+        }
+    }
+    if (list.showsLibraryStills) {
+        item(key = "credit") {
+            GymVisualCredit(
+                modifier = Modifier
+                    .animateItem()
+                    .tabCascade()
+                    .padding(start = 12.dp, top = 16.dp),
             )
         }
     }

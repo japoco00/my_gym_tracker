@@ -196,6 +196,18 @@ class ExercisesViewModelTest {
         assertEquals(listOf(Category.FOREARMS), state.copy(isLibraryShown = true).categories)
     }
 
+    @Test
+    fun showsLibraryStills_onlyWhenAVisibleExerciseHasALibraryEntry() {
+        val library = ExerciseLibrary(listOf(libraryExercise("bench", "Barbell Bench Press")))
+        val panca = Exercise(id = 1, name = "Panca Piana", category = Category.CHEST, libraryId = "bench")
+        val squat = Exercise(id = 2, name = "Squat", category = Category.LEGS)
+        val state = ExerciseList(catalog = listOf(panca, squat), library = library)
+
+        assertTrue(state.showsLibraryStills)
+        assertFalse(state.copy(categoryFilter = Category.LEGS).showsLibraryStills)
+        assertFalse(state.copy(library = null).showsLibraryStills)
+    }
+
     private suspend fun loadedViewModel(): ExercisesViewModel {
         val factory = viewModelFactory {
             initializer { ExercisesViewModel(exercises) }

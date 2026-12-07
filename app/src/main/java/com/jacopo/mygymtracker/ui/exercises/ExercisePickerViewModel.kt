@@ -61,6 +61,9 @@ data class PickerList(
 
     /** Library entries matching the query, minus those already in [mine]. Empty without a query. */
     val libraryHits: List<PickerItem.Library> = search.libraryOnly.map { PickerItem.Library(it) }
+
+    /** Whether a row shows a library still, so the list owes Gym visual its credit. */
+    val showsLibraryStills: Boolean = libraryHits.isNotEmpty() || mine.any { it.entry != null }
 }
 
 /** Picks exercises of yours and, by searching, from the library; a library pick joins yours on confirm. */
