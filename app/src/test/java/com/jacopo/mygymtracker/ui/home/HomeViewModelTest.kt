@@ -21,6 +21,7 @@ import com.jacopo.mygymtracker.domain.model.PlannedSet
 import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
 import com.jacopo.mygymtracker.ui.MutableClock
+import com.jacopo.mygymtracker.ui.workout.WorkoutStartState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -129,8 +130,8 @@ class HomeViewModelTest {
 
         viewModel.workoutStarter.start(push)
 
-        val sessionId = viewModel.workoutStarter.startedWorkoutId.first { it != null }
-        assertEquals(sessionId, viewModel.uiState.first { it.activeWorkout != null }.activeWorkout?.id)
+        val started = viewModel.workoutStarter.state.first { it is WorkoutStartState.Started } as WorkoutStartState.Started
+        assertEquals(started.sessionId, viewModel.uiState.first { it.activeWorkout != null }.activeWorkout?.id)
     }
 
     private suspend fun loadedViewModel(seed: Int = 0): HomeViewModel {

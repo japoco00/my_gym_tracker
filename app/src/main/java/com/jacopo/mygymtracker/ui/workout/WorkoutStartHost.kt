@@ -19,27 +19,25 @@ fun WorkoutStartHost(
     activeWorkout: WorkoutSession?,
     onOpenWorkout: (sessionId: Int) -> Unit,
 ) {
-    val startedWorkoutId by starter.startedWorkoutId.collectAsStateWithLifecycle()
-    LaunchedEffect(startedWorkoutId) {
-        startedWorkoutId?.let { sessionId ->
-            onOpenWorkout(sessionId)
+    val state by starter.state.collectAsStateWithLifecycle()
+    when (val current = state) {
+        is WorkoutStartState.Started -> LaunchedEffect(current.sessionId) {
+            onOpenWorkout(current.sessionId)
             starter.onWorkoutOpened()
         }
-    }
-
-    val conflict by starter.conflict.collectAsStateWithLifecycle()
-    val routine = conflict
-    if (routine != null && activeWorkout != null) {
-        StartConflictDialog(
-            activeWorkout = activeWorkout,
-            routine = routine,
-            onResume = {
-                starter.dismissConflict()
-                activeWorkout.id?.let(onOpenWorkout)
-            },
-            onDiscardAndStart = starter::discardActiveAndStart,
-            onDismiss = starter::dismissConflict,
-        )
+        is WorkoutStartState.Conflict -> if (activeWorkout != null) {
+            StartConflictDialog(
+                activeWorkout = activeWorkout,
+                routine = current.routine,
+                onResume = {
+                    starter.dismissConflict()
+                    activeWorkout.id?.let(onOpenWorkout)
+                },
+                onDiscardAndStart = starter::discardActiveAndStart,
+                onDismiss = starter::dismissConflict,
+            )
+        }
+        WorkoutStartState.Idle, WorkoutStartState.Starting -> Unit
     }
 }
 

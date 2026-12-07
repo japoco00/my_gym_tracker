@@ -5,6 +5,8 @@ import com.jacopo.mygymtracker.data.createTestDatabase
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.repository.WorkoutRepository
 import com.jacopo.mygymtracker.domain.model.Routine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -40,10 +42,23 @@ class WorkoutStarterTest {
 
         starter.startEmpty("Quick one")
 
-        val sessionId = starter.startedWorkoutId.first { it != null }
+        val sessionId = starter.awaitStarted()
         assertEquals(sessionId, workouts.observeActiveWorkout().first()?.id)
         starter.onWorkoutOpened()
-        assertNull(starter.startedWorkoutId.value)
+        assertEquals(WorkoutStartState.Idle, starter.state.value)
+    }
+
+    @Test
+    fun start_whileStarting_isIgnored() = runTest {
+        val jobs = Job()
+        val starter = WorkoutStarter(workouts, CoroutineScope(coroutineContext + jobs)) { null }
+
+        starter.startEmpty("First")
+        starter.startEmpty("Second")
+
+        assertEquals(1, jobs.children.count())
+        assertEquals("First", workouts.getWorkout(starter.awaitStarted())?.routineName)
+        jobs.complete()
     }
 
     @Test
@@ -51,20 +66,19 @@ class WorkoutStarterTest {
         val active = workouts.observeActiveWorkout().stateIn(backgroundScope, SharingStarted.Eagerly, null)
         val starter = WorkoutStarter(workouts, this) { active.value }
         starter.startEmpty("First")
-        val firstId = starter.startedWorkoutId.first { it != null }
+        val firstId = starter.awaitStarted()
         active.first { it?.id == firstId }
         starter.onWorkoutOpened()
 
         val second = Routine(name = "Second")
         starter.start(second)
-        assertEquals(second, starter.conflict.value)
+        assertEquals(WorkoutStartState.Conflict(second), starter.state.value)
 
         starter.discardActiveAndStart()
 
-        assertNull(starter.conflict.value)
-        val secondId = starter.startedWorkoutId.first { it != null }
-        assertEquals("Second", workouts.getWorkout(checkNotNull(secondId))?.routineName)
-        assertNull(workouts.getWorkout(checkNotNull(firstId)))
+        val secondId = starter.awaitStarted()
+        assertEquals("Second", workouts.getWorkout(secondId)?.routineName)
+        assertNull(workouts.getWorkout(firstId))
     }
 
     @Test
@@ -74,13 +88,16 @@ class WorkoutStarterTest {
 
         // The repository refuses a second workout even when the screen has not seen the first yet.
         starter.startEmpty("Another")
-        starter.conflict.first { it != null }
+        starter.state.first { it is WorkoutStartState.Conflict }
         starter.dismissConflict()
 
-        assertNull(starter.conflict.value)
+        assertEquals(WorkoutStartState.Idle, starter.state.value)
         assertEquals("Running", workouts.observeActiveWorkout().first()?.routineName)
     }
 
     /** A screen that has not seen any running workout yet. */
     private fun TestScope.starter() = WorkoutStarter(workouts, this) { null }
+
+    private suspend fun WorkoutStarter.awaitStarted(): Int =
+        (state.first { it is WorkoutStartState.Started } as WorkoutStartState.Started).sessionId
 }

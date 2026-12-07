@@ -4,15 +4,28 @@ import com.jacopo.mygymtracker.data.repository.WorkoutRepository
 import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** Where starting a workout stands. */
+sealed interface WorkoutStartState {
+    data object Idle : WorkoutStartState
+
+    /** A start is in flight; more taps are ignored until it lands. */
+    data object Starting : WorkoutStartState
+
+    /** The user tried to start [routine] while another workout is still running. */
+    data class Conflict(val routine: Routine) : WorkoutStartState
+
+    /** The workout just started, waiting for the screen to open it. */
+    data class Started(val sessionId: Int) : WorkoutStartState
+}
+
 /**
  * Starts workouts for a screen's ViewModel. Only one workout can run at a time, so starting while
- * [activeWorkout] returns one raises a [conflict] for the user to settle instead.
+ * [activeWorkout] returns one raises a [WorkoutStartState.Conflict] for the user to settle instead.
  *
  * @param scope usually the owner's `viewModelScope`.
  */
@@ -21,24 +34,19 @@ class WorkoutStarter(
     private val scope: CoroutineScope,
     private val activeWorkout: () -> WorkoutSession?,
 ) {
-    private val _conflict = MutableStateFlow<Routine?>(null)
-    private val _startedWorkoutId = MutableStateFlow<Int?>(null)
-    private var job: Job? = null
+    private val _state = MutableStateFlow<WorkoutStartState>(WorkoutStartState.Idle)
+    val state: StateFlow<WorkoutStartState> = _state.asStateFlow()
 
-    /** Routine the user tried to start while another workout is still running. */
-    val conflict: StateFlow<Routine?> = _conflict.asStateFlow()
-
-    /** Workout just started, waiting for the screen to open it. */
-    val startedWorkoutId: StateFlow<Int?> = _startedWorkoutId.asStateFlow()
-
-    /** Starts a workout from [routine], or raises a [conflict] if another one is still running. */
+    /** Starts a workout from [routine], or raises a conflict if another one is still running. */
     fun start(routine: Routine) {
-        if (job?.isActive == true) return
+        val current = _state.value
+        if (current is WorkoutStartState.Starting || current is WorkoutStartState.Started) return
         if (activeWorkout() != null) {
-            _conflict.value = routine
+            _state.value = WorkoutStartState.Conflict(routine)
             return
         }
-        job = scope.launch { startNow(routine) }
+        _state.value = WorkoutStartState.Starting
+        scope.launch { startNow(routine) }
     }
 
     /** Starts a workout with no exercises and no routine behind it, called [name]. */
@@ -46,33 +54,29 @@ class WorkoutStarter(
         start(Routine(name = name))
     }
 
-    /** Throws away the running workout and starts the one that caused the [conflict]. */
+    /** Throws away the running workout and starts the one that caused the conflict. */
     fun discardActiveAndStart() {
-        val routine = _conflict.value ?: return
-        if (job?.isActive == true) return
-        _conflict.value = null
-        job = scope.launch {
+        val routine = (_state.value as? WorkoutStartState.Conflict)?.routine ?: return
+        _state.value = WorkoutStartState.Starting
+        scope.launch {
             activeWorkout()?.id?.let { workoutRepository.deleteWorkout(it) }
             startNow(routine)
         }
     }
 
     fun dismissConflict() {
-        _conflict.value = null
+        if (_state.value is WorkoutStartState.Conflict) _state.value = WorkoutStartState.Idle
     }
 
-    /** Called once the screen has navigated to [startedWorkoutId]. */
+    /** Called once the screen has navigated to the started workout. */
     fun onWorkoutOpened() {
-        _startedWorkoutId.value = null
+        if (_state.value is WorkoutStartState.Started) _state.value = WorkoutStartState.Idle
     }
 
-    /** Raises a [conflict] instead of starting if another workout became active meanwhile. */
+    /** Raises a conflict instead of starting if another workout became active meanwhile. */
     private suspend fun startNow(routine: Routine) {
-        val sessionId = workoutRepository.startWorkout(routine)
-        if (sessionId == null) {
-            _conflict.value = routine
-        } else {
-            _startedWorkoutId.value = sessionId
-        }
+        _state.value = workoutRepository.startWorkout(routine)
+            ?.let { WorkoutStartState.Started(it) }
+            ?: WorkoutStartState.Conflict(routine)
     }
 }
