@@ -63,6 +63,7 @@ import com.jacopo.mygymtracker.ui.components.ConnectedToggles
 import com.jacopo.mygymtracker.ui.components.DurationField
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.SegmentedColumn
+import com.jacopo.mygymtracker.ui.components.withToggleHaptics
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
@@ -504,7 +505,7 @@ private fun SwitchItem(
 ) {
     SegmentedListItem(
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        onCheckedChange = withToggleHaptics(onCheckedChange),
         shapes = shapes,
         supportingContent = { Text(text = description) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },

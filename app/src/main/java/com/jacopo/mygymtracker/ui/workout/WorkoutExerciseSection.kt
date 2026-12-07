@@ -73,6 +73,7 @@ import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
 import com.jacopo.mygymtracker.ui.components.popIn
 import com.jacopo.mygymtracker.ui.components.popOut
+import com.jacopo.mygymtracker.ui.components.withToggleHaptics
 import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.exercises.HowToMenuItem
 import com.jacopo.mygymtracker.ui.format.formatSet
@@ -241,14 +242,10 @@ private fun SetCheck(name: String, letter: String?, checked: Boolean, onCheckedC
     val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
     val fillColor = MaterialTheme.colorScheme.primary
     val ringColor = MaterialTheme.colorScheme.outline
-    val haptics = LocalHapticFeedback.current
     val description = stringResource(R.string.workout_set_done, name)
     IconToggleButton(
         checked = checked,
-        onCheckedChange = { completed ->
-            haptics.performHapticFeedback(if (completed) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-            onCheckedChange(completed)
-        },
+        onCheckedChange = withToggleHaptics(onCheckedChange),
         modifier = Modifier.semantics { contentDescription = description },
     ) {
         Box(

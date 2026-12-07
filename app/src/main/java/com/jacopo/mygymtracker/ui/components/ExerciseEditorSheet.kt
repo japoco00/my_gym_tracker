@@ -193,7 +193,7 @@ private fun BarbellSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) 
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(value = checked, role = Role.Switch, onValueChange = withToggleHaptics(onCheckedChange)),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = stringResource(R.string.exercise_barbell), style = MaterialTheme.typography.bodyLarge)

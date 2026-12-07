@@ -61,6 +61,7 @@ import com.jacopo.mygymtracker.ui.components.ExerciseThumbnail
 import com.jacopo.mygymtracker.ui.components.GymVisualCredit
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
+import com.jacopo.mygymtracker.ui.components.withToggleHaptics
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
@@ -256,7 +257,11 @@ private fun PickerRow(
         colors = ListItemDefaults.colors(
             containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         ),
-        modifier = Modifier.toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onToggle(item) }),
+        modifier = Modifier.toggleable(
+            value = isSelected,
+            role = Role.Checkbox,
+            onValueChange = withToggleHaptics { onToggle(item) },
+        ),
     )
 }
 
