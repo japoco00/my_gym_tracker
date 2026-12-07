@@ -68,13 +68,12 @@ class WorkoutRepository(
         val sessionId = requireNotNull(workout.id) { "Only started workouts can be finished" }
         val finished = workout.withCompletedSetsOnly().copy(finishedAt = now)
         require(finished.exercises.isNotEmpty()) { "A workout needs at least one completed set" }
-        val wasActive = database.withTransaction {
-            if (!workoutDao.isActive(sessionId)) return@withTransaction false
+        return database.withTransaction {
+            if (!workoutDao.isActive(sessionId)) return@withTransaction null
             workoutDao.updateSession(finished.toEntity())
             workoutDao.writeExercises(sessionId, finished.exercises, exerciseDao)
-            true
+            getWorkout(sessionId)
         }
-        return if (wasActive) getWorkout(sessionId) else null
     }
 
     /**
@@ -88,12 +87,11 @@ class WorkoutRepository(
             .filter { it.sets.isNotEmpty() }
             .map { exercise -> exercise.copy(sets = exercise.sets.map { it.copy(isCompleted = true) }) }
         require(kept.isNotEmpty()) { "A workout needs at least one set" }
-        val wasFinished = database.withTransaction {
-            if (!workoutDao.isFinished(sessionId)) return@withTransaction false
+        return database.withTransaction {
+            if (!workoutDao.isFinished(sessionId)) return@withTransaction null
             workoutDao.writeExercises(sessionId, kept, exerciseDao)
-            true
+            getWorkout(sessionId)
         }
-        return if (wasFinished) getWorkout(sessionId) else null
     }
 
     /** Deletes a workout, in progress (discard) or finished (history). */
