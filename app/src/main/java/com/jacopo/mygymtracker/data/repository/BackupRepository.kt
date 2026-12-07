@@ -30,6 +30,7 @@ enum class ImportResult { IMPORTED, INVALID_FILE, WORKOUT_IN_PROGRESS }
  * Saves settings, catalog, routines, finished workouts and body weights to a JSON [BackupFile], and restores one.
  * Restoring replaces everything; a workout in progress blocks it, since the backup can't hold one.
  * Workouts exported from the Strong app are added to the history instead, see [importStrongCsv].
+ * Either import ends by linking the exercises to the library, see [ExerciseRepository.linkLibrary].
  */
 class BackupRepository(
     private val database: AppDatabase,
@@ -37,6 +38,7 @@ class BackupRepository(
     private val routineDao: RoutineDao,
     private val workoutDao: WorkoutDao,
     private val bodyWeightDao: BodyWeightDao,
+    private val exerciseRepository: ExerciseRepository,
     private val settingsRepository: SettingsRepository,
     private val contentResolver: ContentResolver,
 ) {
@@ -125,6 +127,7 @@ class BackupRepository(
         }
         if (!imported) return ImportResult.WORKOUT_IN_PROGRESS
         settingsRepository.replaceAll(backup.settings.toDomain())
+        exerciseRepository.linkLibrary()
         return ImportResult.IMPORTED
     }
 
@@ -143,6 +146,7 @@ class BackupRepository(
                 workoutDao.writeExercises(sessionId, workout.exercises, exerciseDao)
             }
         }
+        exerciseRepository.linkLibrary()
         return ImportResult.IMPORTED
     }
 

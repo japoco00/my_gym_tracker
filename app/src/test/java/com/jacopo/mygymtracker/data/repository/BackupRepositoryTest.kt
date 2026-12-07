@@ -6,6 +6,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jacopo.mygymtracker.data.InMemoryPreferencesDataStore
 import com.jacopo.mygymtracker.data.backup.BackupFile
 import com.jacopo.mygymtracker.data.createTestDatabase
+import com.jacopo.mygymtracker.data.exerciseRepository
+import com.jacopo.mygymtracker.data.library.ExerciseLibrary
+import com.jacopo.mygymtracker.data.libraryExercise
 import com.jacopo.mygymtracker.data.local.AppDatabase
 import com.jacopo.mygymtracker.data.local.entity.BodyWeightEntity
 import com.jacopo.mygymtracker.data.mapper.toDomain
@@ -154,8 +157,27 @@ class BackupRepositoryTest {
         assertEquals(listOf("Lunge", "Plank", "Squat"), app.database.exerciseDao().getAll().map { it.name })
     }
 
-    /** One app's worth of storage: a fresh database and settings. */
-    private inner class TestApp {
+    @Test
+    fun imports_linkTheirExercisesToTheLibrary() = runTest {
+        val library = ExerciseLibrary(listOf(libraryExercise("0100", "Lunge", "Lunges")))
+        val source = TestApp()
+        source.routines.saveRoutine(routineOf("Legs", newExercise("Lunges") to emptyList()))
+        val restored = TestApp(library)
+        val csv = "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Seconds\n" +
+            "2024-05-01 18:30:00,Legs,1h,Lunges,1,20,10,0\n"
+        val strongImported = TestApp(library)
+
+        assertEquals(ImportResult.IMPORTED, restored.backup.importJson(source.backup.exportJson()))
+        assertEquals(ImportResult.IMPORTED, strongImported.backup.importStrongCsv(csv, WeightUnit.KG, ZoneOffset.UTC))
+
+        for (imported in listOf(restored, strongImported)) {
+            val lunge = imported.database.exerciseDao().getAll().single()
+            assertEquals("Lunge" to "0100", lunge.name to lunge.libraryId)
+        }
+    }
+
+    /** One app's worth of storage: a fresh database and settings, and [library] for linking exercises. */
+    private inner class TestApp(library: ExerciseLibrary = ExerciseLibrary(emptyList())) {
         val database = createTestDatabase().also { databases += it }
         val settings = SettingsRepository(InMemoryPreferencesDataStore())
         val routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
@@ -166,6 +188,7 @@ class BackupRepositoryTest {
             routineDao = database.routineDao(),
             workoutDao = database.workoutDao(),
             bodyWeightDao = database.bodyWeightDao(),
+            exerciseRepository = database.exerciseRepository(library),
             settingsRepository = settings,
             contentResolver = ApplicationProvider.getApplicationContext<Context>().contentResolver,
         )

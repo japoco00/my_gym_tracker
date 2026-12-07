@@ -77,6 +77,7 @@ class AppContainer(context: Context) {
             routineDao = database.routineDao(),
             workoutDao = database.workoutDao(),
             bodyWeightDao = database.bodyWeightDao(),
+            exerciseRepository = exerciseRepository,
             settingsRepository = settingsRepository,
             contentResolver = context.contentResolver,
         )

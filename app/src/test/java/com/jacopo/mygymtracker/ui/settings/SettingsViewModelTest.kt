@@ -54,6 +54,7 @@ class SettingsViewModelTest {
             routineDao = database.routineDao(),
             workoutDao = database.workoutDao(),
             bodyWeightDao = database.bodyWeightDao(),
+            exerciseRepository = database.exerciseRepository(),
             settingsRepository = settings,
             contentResolver = ApplicationProvider.getApplicationContext<Context>().contentResolver,
         )
@@ -108,7 +109,6 @@ class SettingsViewModelTest {
                 SettingsViewModel(
                     settingsRepository = settings,
                     backupRepository = backups,
-                    exerciseRepository = database.exerciseRepository(),
                     applicationScope = applicationScope,
                 )
             }

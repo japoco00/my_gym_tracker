@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.data.repository.BackupRepository
-import com.jacopo.mygymtracker.data.repository.ExerciseRepository
 import com.jacopo.mygymtracker.data.repository.ImportResult
 import com.jacopo.mygymtracker.data.repository.SettingsRepository
 import com.jacopo.mygymtracker.di.appContainer
@@ -26,7 +25,6 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val backupRepository: BackupRepository,
-    private val exerciseRepository: ExerciseRepository,
     private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -53,9 +51,7 @@ class SettingsViewModel(
 
     /** Replaces everything with the backup at [uri]; the screen has already asked for confirmation. */
     fun importBackup(uri: Uri) = runBackup {
-        val result = backupRepository.importFrom(uri)
-        if (result == ImportResult.IMPORTED) exerciseRepository.linkLibrary()
-        when (result) {
+        when (backupRepository.importFrom(uri)) {
             ImportResult.IMPORTED -> R.string.backup_imported
             ImportResult.INVALID_FILE -> R.string.backup_invalid_file
             ImportResult.WORKOUT_IN_PROGRESS -> R.string.backup_workout_in_progress
@@ -66,13 +62,9 @@ class SettingsViewModel(
         _backupMessage.value = null
     }
 
-    /**
-     * Adds the workouts in the Strong export at [uri]; weights are in [unit] unless the file names its own.
-     * Its exercises are linked to the library like the user's own.
-     */
+    /** Adds the workouts in the Strong export at [uri]; weights are in [unit] unless the file names its own. */
     fun importStrong(uri: Uri, unit: WeightUnit) = runBackup {
         val imported = backupRepository.importStrongCsvFrom(uri, unit) == ImportResult.IMPORTED
-        if (imported) exerciseRepository.linkLibrary()
         if (imported) R.string.strong_imported else R.string.strong_invalid_file
     }
 
@@ -115,7 +107,6 @@ class SettingsViewModel(
                 SettingsViewModel(
                     settingsRepository = container.settingsRepository,
                     backupRepository = container.backupRepository,
-                    exerciseRepository = container.exerciseRepository,
                     applicationScope = container.applicationScope,
                 )
             }
