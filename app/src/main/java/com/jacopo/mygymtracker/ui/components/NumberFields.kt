@@ -235,6 +235,9 @@ private fun NumberField(
                         contentDescription = stringResource(R.string.set_decrease, label),
                     )
                 }
+                // shortcut: the value-based overload is deprecated since Foundation 1.13; moving to
+                // TextFieldState needs UI tests first, since it changes when edits get reported.
+                @Suppress("DEPRECATION")
                 BasicTextField(
                     value = text,
                     onValueChange = { raw ->

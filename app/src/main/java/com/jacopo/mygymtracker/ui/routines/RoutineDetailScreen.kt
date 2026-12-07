@@ -282,6 +282,9 @@ private fun HeaderTextField(
     modifier: Modifier = Modifier,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
+    // shortcut: the value-based overload is deprecated since Foundation 1.13; moving to
+    // TextFieldState means the view model owns the name and note state.
+    @Suppress("DEPRECATION")
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
