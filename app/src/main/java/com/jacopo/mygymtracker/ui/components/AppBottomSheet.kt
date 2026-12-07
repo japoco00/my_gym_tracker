@@ -51,7 +51,10 @@ fun AppBottomSheet(
     }
     val scope = rememberCoroutineScope()
     val hideThen: (() -> Unit) -> Unit = { action ->
-        scope.launch { sheetState.hide() }.invokeOnCompletion { action() }
+        // A second tap while hiding would cancel the first hide, which still runs its action: once only.
+        if (sheetState.targetValue != SheetValue.Hidden) {
+            scope.launch { sheetState.hide() }.invokeOnCompletion { action() }
+        }
     }
     // A field left focused behind the sheet gets the keyboard back when the sheet closes.
     // Must run out here: inside the sheet, the focus manager is the sheet window's own.
