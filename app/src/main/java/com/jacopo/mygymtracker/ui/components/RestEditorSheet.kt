@@ -104,7 +104,8 @@ private fun RestEditorContent(
         )
         DurationField(
             seconds = restSeconds ?: defaultSeconds,
-            onSecondsChange = { onRestChange(it.coerceAtLeast(UserSettings.REST_STEP_SECONDS)) },
+            // Partial input such as the "1" of "1:30" is below a step: ignored, not raised to one.
+            onSecondsChange = { if (it >= UserSettings.REST_STEP_SECONDS) onRestChange(it) },
             label = stringResource(R.string.rest_editor_label),
             shape = ListItemDefaults.segmentedShapes(index = 0, count = 1).shape,
             modifier = Modifier.padding(top = 16.dp),
