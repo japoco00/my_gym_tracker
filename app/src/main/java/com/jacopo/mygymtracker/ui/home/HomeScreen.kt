@@ -76,7 +76,6 @@ import com.jacopo.mygymtracker.domain.model.WorkoutSummary
 import com.jacopo.mygymtracker.domain.progress.PersonalRecord
 import com.jacopo.mygymtracker.ui.components.ActiveWorkoutCard
 import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
-import com.jacopo.mygymtracker.ui.components.StartConflictDialog
 import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
 import com.jacopo.mygymtracker.ui.components.isEnteredFromTab
 import com.jacopo.mygymtracker.ui.components.tabCascade
@@ -99,8 +98,6 @@ fun HomeScreen(
     onCreateRoutine: () -> Unit,
     onOpenRoutines: () -> Unit,
     onResumeWorkout: (sessionId: Int) -> Unit,
-    onDiscardActiveAndStart: () -> Unit,
-    onDismissStartConflict: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenWorkoutDetail: (sessionId: Int) -> Unit,
     onOpenBodyWeight: () -> Unit,
@@ -108,19 +105,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val activeWorkout = uiState.activeWorkout
-    val startConflict = uiState.startConflict
-    if (startConflict != null && activeWorkout != null) {
-        StartConflictDialog(
-            activeWorkout = activeWorkout,
-            routine = startConflict,
-            onResume = {
-                onDismissStartConflict()
-                activeWorkout.id?.let(onResumeWorkout)
-            },
-            onDiscardAndStart = onDiscardActiveAndStart,
-            onDismiss = onDismissStartConflict,
-        )
-    }
 
     // Here rather than in the header, so scrolling the header away and back doesn't replay it. Coming from
     // another tab the greeting cascades in sideways with everything else instead.
@@ -458,8 +442,6 @@ private fun HomeScreenPreview() {
             onCreateRoutine = {},
             onOpenRoutines = {},
             onResumeWorkout = {},
-            onDiscardActiveAndStart = {},
-            onDismissStartConflict = {},
             onOpenHistory = {},
             onOpenWorkoutDetail = {},
             onOpenBodyWeight = {},
@@ -480,8 +462,6 @@ private fun HomeScreenNewUserPreview() {
             onCreateRoutine = {},
             onOpenRoutines = {},
             onResumeWorkout = {},
-            onDiscardActiveAndStart = {},
-            onDismissStartConflict = {},
             onOpenHistory = {},
             onOpenWorkoutDetail = {},
             onOpenBodyWeight = {},

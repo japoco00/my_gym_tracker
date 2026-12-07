@@ -111,10 +111,10 @@ class HomeViewModelTest {
         val push = savedRoutine("Push")
         val viewModel = loadedViewModel()
 
-        viewModel.startWorkout(push)
+        viewModel.workoutStarter.start(push)
 
-        val state = viewModel.uiState.first { it.startedWorkoutId != null && it.activeWorkout != null }
-        assertEquals(state.startedWorkoutId, state.activeWorkout?.id)
+        val sessionId = viewModel.workoutStarter.startedWorkoutId.first { it != null }
+        assertEquals(sessionId, viewModel.uiState.first { it.activeWorkout != null }.activeWorkout?.id)
     }
 
     private suspend fun loadedViewModel(seed: Int = 0): HomeViewModel {

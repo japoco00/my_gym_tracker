@@ -71,7 +71,6 @@ import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
-import com.jacopo.mygymtracker.ui.components.StartConflictDialog
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
 import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
 import com.jacopo.mygymtracker.ui.components.sharedContainer
@@ -93,8 +92,6 @@ fun RoutinesScreen(
     onStartWorkout: (Routine) -> Unit,
     onStartEmptyWorkout: () -> Unit,
     onResumeWorkout: (sessionId: Int) -> Unit,
-    onDiscardActiveAndStart: () -> Unit,
-    onDismissStartConflict: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -105,19 +102,6 @@ fun RoutinesScreen(
         onConfirm = onConfirmDelete,
     )
     val activeWorkout = uiState.activeWorkout
-    val startConflict = uiState.startConflict
-    if (startConflict != null && activeWorkout != null) {
-        StartConflictDialog(
-            activeWorkout = activeWorkout,
-            routine = startConflict,
-            onResume = {
-                onDismissStartConflict()
-                activeWorkout.id?.let(onResumeWorkout)
-            },
-            onDiscardAndStart = onDiscardActiveAndStart,
-            onDismiss = onDismissStartConflict,
-        )
-    }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -387,8 +371,6 @@ private fun RoutinesScreenPreview() {
             onStartWorkout = {},
             onStartEmptyWorkout = {},
             onResumeWorkout = {},
-            onDiscardActiveAndStart = {},
-            onDismissStartConflict = {},
         )
     }
 }

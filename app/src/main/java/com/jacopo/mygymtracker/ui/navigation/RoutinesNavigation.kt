@@ -1,6 +1,5 @@
 package com.jacopo.mygymtracker.ui.navigation
 
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -10,6 +9,7 @@ import androidx.navigation.compose.composable
 import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.ui.routines.RoutinesScreen
 import com.jacopo.mygymtracker.ui.routines.RoutinesViewModel
+import com.jacopo.mygymtracker.ui.workout.WorkoutStartHost
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -27,13 +27,8 @@ fun NavGraphBuilder.routinesDestination(
     ) {
         val viewModel: RoutinesViewModel = viewModel(factory = RoutinesViewModel.Factory)
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-        LaunchedEffect(uiState.startedWorkoutId) {
-            uiState.startedWorkoutId?.let { sessionId ->
-                onOpenWorkout(sessionId)
-                viewModel.onWorkoutOpened()
-            }
-        }
+        val starter = viewModel.workoutStarter
+        WorkoutStartHost(starter, uiState.activeWorkout, onOpenWorkout)
 
         TabRoot(TopLevelDestination.ROUTINES) {
             val emptyWorkoutName = stringResource(R.string.workout_default_name)
@@ -44,11 +39,9 @@ fun NavGraphBuilder.routinesDestination(
                 onDeleteRoutine = viewModel::deleteRoutine,
                 onUndoDelete = viewModel::undoDelete,
                 onConfirmDelete = viewModel::confirmDelete,
-                onStartWorkout = viewModel::startWorkout,
-                onStartEmptyWorkout = { viewModel.startEmptyWorkout(emptyWorkoutName) },
+                onStartWorkout = starter::start,
+                onStartEmptyWorkout = { starter.startEmpty(emptyWorkoutName) },
                 onResumeWorkout = onOpenWorkout,
-                onDiscardActiveAndStart = viewModel::discardActiveAndStart,
-                onDismissStartConflict = viewModel::dismissStartConflict,
             )
         }
     }

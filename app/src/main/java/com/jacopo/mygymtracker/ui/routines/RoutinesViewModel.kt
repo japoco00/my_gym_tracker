@@ -25,16 +25,12 @@ import kotlinx.coroutines.launch
 /**
  * @property lastWorkout most recent finished workout, or `null` before the first one.
  * @property pendingDelete routine hidden from the list and waiting for the undo snackbar to close.
- * @property startConflict routine the user tried to start while [activeWorkout] is still running.
- * @property startedWorkoutId workout just started, waiting for the screen to open it.
  */
 data class RoutinesUiState(
     val routines: List<Routine> = emptyList(),
     val lastWorkout: WorkoutSummary? = null,
     val pendingDelete: Routine? = null,
     val activeWorkout: WorkoutSession? = null,
-    val startConflict: Routine? = null,
-    val startedWorkoutId: Int? = null,
     val isLoading: Boolean = true,
 )
 
@@ -45,26 +41,19 @@ class RoutinesViewModel(
 ) : ViewModel() {
 
     private val pendingDelete = MutableStateFlow<Routine?>(null)
-    private val starter = WorkoutStarter(workoutRepository, viewModelScope) { uiState.value.activeWorkout }
+    val workoutStarter = WorkoutStarter(workoutRepository, viewModelScope) { uiState.value.activeWorkout }
 
     val uiState: StateFlow<RoutinesUiState> = combine(
-        combine(
-            routineRepository.observeRoutines(),
-            workoutRepository.observeActiveWorkout(),
-            workoutRepository.observeHistory(),
-            ::Triple,
-        ),
+        routineRepository.observeRoutines(),
+        workoutRepository.observeActiveWorkout(),
+        workoutRepository.observeHistory(),
         pendingDelete,
-        starter.conflict,
-        starter.startedWorkoutId,
-    ) { (routines, activeWorkout, history), pending, conflict, startedId ->
+    ) { routines, activeWorkout, history, pending ->
         RoutinesUiState(
             routines = routines.filterNot { it.id == pending?.id },
             lastWorkout = history.firstOrNull(),
             pendingDelete = pending,
             activeWorkout = activeWorkout,
-            startConflict = conflict,
-            startedWorkoutId = startedId,
             isLoading = false,
         )
     }.stateIn(
@@ -72,20 +61,6 @@ class RoutinesViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = RoutinesUiState(),
     )
-
-    /** Starts a workout from [routine], or asks what to do if another one is still running. */
-    fun startWorkout(routine: Routine) = starter.start(routine)
-
-    /** Starts a workout with no exercises and no routine behind it, called [name]. */
-    fun startEmptyWorkout(name: String) = starter.startEmpty(name)
-
-    /** Throws away the running workout and starts the one that caused the conflict. */
-    fun discardActiveAndStart() = starter.discardActiveAndStart()
-
-    fun dismissStartConflict() = starter.dismissConflict()
-
-    /** Called once the screen has navigated to [RoutinesUiState.startedWorkoutId]. */
-    fun onWorkoutOpened() = starter.onWorkoutOpened()
 
     /** Hides [routine] at once; it is deleted for real when the undo window closes. */
     fun deleteRoutine(routine: Routine) {

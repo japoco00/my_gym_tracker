@@ -50,8 +50,6 @@ private const val BODY_WEIGHT_WEEKS = 12L
  * @property records the latest personal records, newest first.
  * @property latestBodyWeight the last logged body weight, `null` when none.
  * @property bodyWeightTrend the body weights logged in the last 12 weeks, oldest first.
- * @property startConflict routine the user tried to start while [activeWorkout] is still running.
- * @property startedWorkoutId workout just started, waiting for the screen to open it.
  */
 data class HomeUiState(
     val greeting: Greeting? = null,
@@ -65,8 +63,6 @@ data class HomeUiState(
     val latestBodyWeight: BodyWeight? = null,
     val bodyWeightTrend: List<BodyWeight> = emptyList(),
     val weightUnit: WeightUnit = WeightUnit.KG,
-    val startConflict: Routine? = null,
-    val startedWorkoutId: Int? = null,
     val isLoading: Boolean = true,
 ) {
     val activeWorkout: WorkoutSession? get() = (situation as? HomeSituation.Active)?.workout
@@ -83,7 +79,7 @@ class HomeViewModel(
     seed: Int = Random.nextInt(),
 ) : ViewModel() {
 
-    private val starter = WorkoutStarter(workoutRepository, viewModelScope) { uiState.value.activeWorkout }
+    val workoutStarter = WorkoutStarter(workoutRepository, viewModelScope) { uiState.value.activeWorkout }
 
     val uiState: StateFlow<HomeUiState> = combine(
         combine(
@@ -98,9 +94,7 @@ class HomeViewModel(
             settingsRepository.observeSettings(),
             ::Triple,
         ),
-        starter.conflict,
-        starter.startedWorkoutId,
-    ) { (routines, activeWorkout, history), (records, bodyWeights, settings), conflict, startedId ->
+    ) { (routines, activeWorkout, history), (records, bodyWeights, settings) ->
         val now = LocalDateTime.now(clock)
         val today = now.toLocalDate()
         val stats = homeStats(history, today, clock.zone, firstDayOfWeek)
@@ -126,8 +120,6 @@ class HomeViewModel(
             latestBodyWeight = bodyWeights.lastOrNull(),
             bodyWeightTrend = bodyWeights.takeLastWhile { it.date > today.minusWeeks(BODY_WEIGHT_WEEKS) },
             weightUnit = settings.weightUnit,
-            startConflict = conflict,
-            startedWorkoutId = startedId,
             isLoading = false,
         )
     }.stateIn(
@@ -135,20 +127,6 @@ class HomeViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HomeUiState(),
     )
-
-    /** Starts a workout from [routine], or asks what to do if another one is still running. */
-    fun startWorkout(routine: Routine) = starter.start(routine)
-
-    /** Starts a workout with no exercises and no routine behind it, called [name]. */
-    fun startEmptyWorkout(name: String) = starter.startEmpty(name)
-
-    /** Throws away the running workout and starts the one that caused the conflict. */
-    fun discardActiveAndStart() = starter.discardActiveAndStart()
-
-    fun dismissStartConflict() = starter.dismissConflict()
-
-    /** Called once the screen has navigated to [HomeUiState.startedWorkoutId]. */
-    fun onWorkoutOpened() = starter.onWorkoutOpened()
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
