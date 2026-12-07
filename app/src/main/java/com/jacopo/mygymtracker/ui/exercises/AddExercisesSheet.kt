@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -44,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -228,7 +226,8 @@ private fun PickerRow(
 ) {
     val entry = item.entry
     ListItem(
-        headlineContent = { Text(text = item.name) },
+        checked = isSelected,
+        onCheckedChange = withToggleHaptics { onToggle(item) },
         supportingContent = { Text(text = item.category.label()) },
         leadingContent = {
             if (isSelected) {
@@ -256,15 +255,10 @@ private fun PickerRow(
                 }
             }
         },
-        colors = ListItemDefaults.colors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-        ),
-        modifier = Modifier.toggleable(
-            value = isSelected,
-            role = Role.Checkbox,
-            onValueChange = withToggleHaptics { onToggle(item) },
-        ),
-    )
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    ) {
+        Text(text = item.name)
+    }
 }
 
 @Preview(showBackground = true)
