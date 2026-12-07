@@ -26,7 +26,7 @@ class WorkoutStarterTest {
     @Before
     fun setUp() {
         database = createTestDatabase()
-        workouts = WorkoutRepository(database, database.workoutDao(), database.exerciseDao())
+        workouts = WorkoutRepository(database)
     }
 
     @After

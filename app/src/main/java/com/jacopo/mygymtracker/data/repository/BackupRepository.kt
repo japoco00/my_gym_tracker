@@ -7,10 +7,6 @@ import com.jacopo.mygymtracker.data.backup.BackupFile
 import com.jacopo.mygymtracker.data.backup.strongCsvToWorkouts
 import com.jacopo.mygymtracker.data.backup.workoutsToCsv
 import com.jacopo.mygymtracker.data.local.AppDatabase
-import com.jacopo.mygymtracker.data.local.dao.BodyWeightDao
-import com.jacopo.mygymtracker.data.local.dao.ExerciseDao
-import com.jacopo.mygymtracker.data.local.dao.RoutineDao
-import com.jacopo.mygymtracker.data.local.dao.WorkoutDao
 import com.jacopo.mygymtracker.data.mapper.toBackup
 import com.jacopo.mygymtracker.data.mapper.toDomain
 import com.jacopo.mygymtracker.data.mapper.toEntity
@@ -34,14 +30,15 @@ enum class ImportResult { IMPORTED, INVALID_FILE, WORKOUT_IN_PROGRESS }
  */
 class BackupRepository(
     private val database: AppDatabase,
-    private val exerciseDao: ExerciseDao,
-    private val routineDao: RoutineDao,
-    private val workoutDao: WorkoutDao,
-    private val bodyWeightDao: BodyWeightDao,
     private val exerciseRepository: ExerciseRepository,
     private val settingsRepository: SettingsRepository,
     private val contentResolver: ContentResolver,
 ) {
+    private val exerciseDao = database.exerciseDao()
+    private val routineDao = database.routineDao()
+    private val workoutDao = database.workoutDao()
+    private val bodyWeightDao = database.bodyWeightDao()
+
     /** Writes the backup to [uri], a new document the user created. Returns `false` if it can't be written. */
     suspend fun exportTo(uri: Uri): Boolean = write(uri) { exportJson() }
 

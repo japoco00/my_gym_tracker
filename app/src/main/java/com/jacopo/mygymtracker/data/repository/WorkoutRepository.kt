@@ -21,11 +21,10 @@ import kotlinx.coroutines.flow.map
 import java.time.Instant
 
 /** Single source of truth for workouts: the one in progress and the finished history. */
-class WorkoutRepository(
-    private val database: AppDatabase,
-    private val workoutDao: WorkoutDao,
-    private val exerciseDao: ExerciseDao,
-) {
+class WorkoutRepository(private val database: AppDatabase) {
+    private val workoutDao = database.workoutDao()
+    private val exerciseDao = database.exerciseDao()
+
     /** Emits the workout in progress, or `null` when there is none. */
     fun observeActiveWorkout(): Flow<WorkoutSession?> =
         workoutDao.observeActive().map { it?.toDomain() }

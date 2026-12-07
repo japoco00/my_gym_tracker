@@ -42,7 +42,7 @@ class BodyWeightViewModelTest {
     @Before
     fun setUp() {
         database = createTestDatabase()
-        bodyWeights = BodyWeightRepository(database, database.bodyWeightDao())
+        bodyWeights = BodyWeightRepository(database)
     }
 
     @After

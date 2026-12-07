@@ -50,10 +50,6 @@ class SettingsViewModelTest {
         settings = SettingsRepository(InMemoryPreferencesDataStore())
         backups = BackupRepository(
             database = database,
-            exerciseDao = database.exerciseDao(),
-            routineDao = database.routineDao(),
-            workoutDao = database.workoutDao(),
-            bodyWeightDao = database.bodyWeightDao(),
             exerciseRepository = database.exerciseRepository(),
             settingsRepository = settings,
             contentResolver = ApplicationProvider.getApplicationContext<Context>().contentResolver,
@@ -70,7 +66,7 @@ class SettingsViewModelTest {
     fun import_finishesAfterLeavingSettings() = runTest {
         val file = File.createTempFile("backup", ".json").apply { deleteOnExit() }
         file.writeText(backups.exportJson())
-        val routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
+        val routines = RoutineRepository(database)
         routines.saveRoutine(routineOf("Push", newExercise("Squat") to listOf(PlannedSet(reps = 5))))
         val viewModel = createViewModel(applicationScope = backgroundScope)
 

@@ -55,7 +55,7 @@ class RoutineDetailViewModelTest {
     @Before
     fun setUp() {
         database = createTestDatabase()
-        routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
+        routines = RoutineRepository(database)
         exercises = database.exerciseRepository()
     }
 

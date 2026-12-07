@@ -21,7 +21,7 @@ fun createTestDatabase(): AppDatabase =
 
 /** An [ExerciseRepository] over this database and [library] (empty by default). */
 fun AppDatabase.exerciseRepository(library: ExerciseLibrary = ExerciseLibrary(emptyList())) =
-    ExerciseRepository(this, exerciseDao()) { library }
+    ExerciseRepository(this) { library }
 
 fun libraryExercise(
     id: String,

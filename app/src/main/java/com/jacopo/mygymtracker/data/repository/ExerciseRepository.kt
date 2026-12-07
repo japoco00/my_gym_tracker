@@ -17,9 +17,10 @@ import kotlinx.coroutines.flow.map
 /** Access to the reusable exercise catalog and its links to the exercise [library]. */
 class ExerciseRepository(
     private val database: AppDatabase,
-    private val exerciseDao: ExerciseDao,
     private val library: suspend () -> ExerciseLibrary,
 ) {
+    private val exerciseDao = database.exerciseDao()
+
     /** Emits the whole catalog, sorted by name. */
     fun observeCatalog(): Flow<List<Exercise>> =
         exerciseDao.observeAll().map { exercises -> exercises.map { it.toDomain() } }

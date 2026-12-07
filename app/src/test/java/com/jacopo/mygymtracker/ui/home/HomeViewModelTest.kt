@@ -58,9 +58,9 @@ class HomeViewModelTest {
     @Before
     fun setUp() {
         database = createTestDatabase()
-        routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
-        workouts = WorkoutRepository(database, database.workoutDao(), database.exerciseDao())
-        bodyWeights = BodyWeightRepository(database, database.bodyWeightDao())
+        routines = RoutineRepository(database)
+        workouts = WorkoutRepository(database)
+        bodyWeights = BodyWeightRepository(database)
     }
 
     @After

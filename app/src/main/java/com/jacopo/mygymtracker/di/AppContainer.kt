@@ -40,29 +40,13 @@ class AppContainer(context: Context) {
     /** The bundled exercise library, parsed off the main thread on first use. */
     suspend fun exerciseLibrary(): ExerciseLibrary = withContext(Dispatchers.IO) { library }
 
-    val routineRepository: RoutineRepository by lazy {
-        RoutineRepository(
-            database = database,
-            routineDao = database.routineDao(),
-            exerciseDao = database.exerciseDao(),
-        )
-    }
+    val routineRepository: RoutineRepository by lazy { RoutineRepository(database) }
 
-    val exerciseRepository: ExerciseRepository by lazy {
-        ExerciseRepository(database = database, exerciseDao = database.exerciseDao(), library = ::exerciseLibrary)
-    }
+    val exerciseRepository: ExerciseRepository by lazy { ExerciseRepository(database, library = ::exerciseLibrary) }
 
-    val workoutRepository: WorkoutRepository by lazy {
-        WorkoutRepository(
-            database = database,
-            workoutDao = database.workoutDao(),
-            exerciseDao = database.exerciseDao(),
-        )
-    }
+    val workoutRepository: WorkoutRepository by lazy { WorkoutRepository(database) }
 
-    val bodyWeightRepository: BodyWeightRepository by lazy {
-        BodyWeightRepository(database = database, bodyWeightDao = database.bodyWeightDao())
-    }
+    val bodyWeightRepository: BodyWeightRepository by lazy { BodyWeightRepository(database) }
 
     val settingsRepository: SettingsRepository by lazy {
         SettingsRepository(
@@ -73,10 +57,6 @@ class AppContainer(context: Context) {
     val backupRepository: BackupRepository by lazy {
         BackupRepository(
             database = database,
-            exerciseDao = database.exerciseDao(),
-            routineDao = database.routineDao(),
-            workoutDao = database.workoutDao(),
-            bodyWeightDao = database.bodyWeightDao(),
             exerciseRepository = exerciseRepository,
             settingsRepository = settingsRepository,
             contentResolver = context.contentResolver,

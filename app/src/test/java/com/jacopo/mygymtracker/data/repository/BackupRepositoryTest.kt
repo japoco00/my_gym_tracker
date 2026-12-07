@@ -180,14 +180,10 @@ class BackupRepositoryTest {
     private inner class TestApp(library: ExerciseLibrary = ExerciseLibrary(emptyList())) {
         val database = createTestDatabase().also { databases += it }
         val settings = SettingsRepository(InMemoryPreferencesDataStore())
-        val routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
-        val workouts = WorkoutRepository(database, database.workoutDao(), database.exerciseDao())
+        val routines = RoutineRepository(database)
+        val workouts = WorkoutRepository(database)
         val backup = BackupRepository(
             database = database,
-            exerciseDao = database.exerciseDao(),
-            routineDao = database.routineDao(),
-            workoutDao = database.workoutDao(),
-            bodyWeightDao = database.bodyWeightDao(),
             exerciseRepository = database.exerciseRepository(library),
             settingsRepository = settings,
             contentResolver = ApplicationProvider.getApplicationContext<Context>().contentResolver,

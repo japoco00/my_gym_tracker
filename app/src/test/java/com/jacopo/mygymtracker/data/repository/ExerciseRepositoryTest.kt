@@ -38,8 +38,8 @@ class ExerciseRepositoryTest {
     fun setUp() {
         database = createTestDatabase()
         exercises = database.exerciseRepository(ExerciseLibrary(listOf(pullUp)))
-        routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
-        workouts = WorkoutRepository(database, database.workoutDao(), database.exerciseDao())
+        routines = RoutineRepository(database)
+        workouts = WorkoutRepository(database)
     }
 
     @After

@@ -2,7 +2,6 @@ package com.jacopo.mygymtracker.data.repository
 
 import androidx.room.withTransaction
 import com.jacopo.mygymtracker.data.local.AppDatabase
-import com.jacopo.mygymtracker.data.local.dao.BodyWeightDao
 import com.jacopo.mygymtracker.data.mapper.toDomain
 import com.jacopo.mygymtracker.data.mapper.toEntity
 import com.jacopo.mygymtracker.domain.model.BodyWeight
@@ -11,10 +10,9 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /** The body weight log: one entry per day. */
-class BodyWeightRepository(
-    private val database: AppDatabase,
-    private val bodyWeightDao: BodyWeightDao,
-) {
+class BodyWeightRepository(private val database: AppDatabase) {
+    private val bodyWeightDao = database.bodyWeightDao()
+
     /** Emits every entry, oldest first. */
     fun observeAll(): Flow<List<BodyWeight>> =
         bodyWeightDao.observeAll().map { entries -> entries.map { it.toDomain() } }

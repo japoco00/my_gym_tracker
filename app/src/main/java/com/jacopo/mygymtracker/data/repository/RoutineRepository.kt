@@ -13,11 +13,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** Single source of truth for routines, including their ordered exercises and planned sets. */
-class RoutineRepository(
-    private val database: AppDatabase,
-    private val routineDao: RoutineDao,
-    private val exerciseDao: ExerciseDao,
-) {
+class RoutineRepository(private val database: AppDatabase) {
+    private val routineDao = database.routineDao()
+    private val exerciseDao = database.exerciseDao()
+
     /** Emits all routines, fully populated, whenever a routine, link, set, or catalog entry changes. */
     fun observeRoutines(): Flow<List<Routine>> =
         routineDao.observeAllWithExercises().map { routines -> routines.map { it.toDomain() } }

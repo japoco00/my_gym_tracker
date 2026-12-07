@@ -26,7 +26,7 @@ class RoutineRepositoryTest {
     @Before
     fun setUp() {
         database = createTestDatabase()
-        repository = RoutineRepository(database, database.routineDao(), database.exerciseDao())
+        repository = RoutineRepository(database)
     }
 
     @After

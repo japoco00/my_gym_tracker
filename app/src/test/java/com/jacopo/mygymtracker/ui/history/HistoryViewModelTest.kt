@@ -43,8 +43,8 @@ class HistoryViewModelTest {
     @Before
     fun setUp() {
         database = createTestDatabase()
-        routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
-        workouts = WorkoutRepository(database, database.workoutDao(), database.exerciseDao())
+        routines = RoutineRepository(database)
+        workouts = WorkoutRepository(database)
     }
 
     @After
@@ -101,7 +101,7 @@ class HistoryViewModelTest {
                 HistoryViewModel(
                     workoutRepository = workouts,
                     settingsRepository = SettingsRepository(InMemoryPreferencesDataStore()),
-                    bodyWeightRepository = BodyWeightRepository(database, database.bodyWeightDao()),
+                    bodyWeightRepository = BodyWeightRepository(database),
                 )
             }
         }

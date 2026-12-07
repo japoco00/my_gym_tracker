@@ -46,7 +46,7 @@ class WorkoutDetailViewModelTest {
     @Before
     fun setUp() {
         database = createTestDatabase()
-        workouts = WorkoutRepository(database, database.workoutDao(), database.exerciseDao())
+        workouts = WorkoutRepository(database)
     }
 
     @After
@@ -157,7 +157,7 @@ class WorkoutDetailViewModelTest {
 
     /** A finished workout with two completed squat sets of 5 x 100 kg and a 90 s rest. */
     private suspend fun finishedWorkout(startedAt: Instant = Instant.now()): Int {
-        val routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
+        val routines = RoutineRepository(database)
         val routine = routineOf("Push", newExercise("Squat") to listOf(PlannedSet(5, 100.0), PlannedSet(5, 100.0)))
         val routineId = routines.saveRoutine(routine.copy(exercises = routine.exercises.map { it.copy(restSeconds = 90) }))
         val sessionId = workouts.startWorkout(routines.getRoutine(routineId)!!, startedAt)!!
