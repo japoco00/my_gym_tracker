@@ -80,7 +80,7 @@ class SettingsViewModel(
 
     fun setWeightUnit(unit: WeightUnit) = update { it.copy(weightUnit = unit) }
 
-    fun changeRestSeconds(deltaSeconds: Int) = update { it.copy(restSeconds = it.restSeconds + deltaSeconds) }
+    fun setRestSeconds(seconds: Int) = update { it.copy(restSeconds = seconds) }
 
     /** Adds or removes [plate] among the plates owned in the current unit. */
     fun togglePlate(plate: Double) = update { settings ->

@@ -19,7 +19,6 @@ import com.jacopo.mygymtracker.data.repository.RoutineRepository
 import com.jacopo.mygymtracker.data.repository.SettingsRepository
 import com.jacopo.mygymtracker.data.routineOf
 import com.jacopo.mygymtracker.domain.model.PlannedSet
-import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
@@ -75,16 +74,6 @@ class SettingsViewModelTest {
 
         assertEquals(R.string.backup_imported, viewModel.backupMessage.first { it != null })
         assertEquals(emptyList<String>(), routines.observeRoutines().first().map { it.name })
-    }
-
-    @Test
-    fun quickRestChanges_addUp_evenBeforeTheScreenReadsSettings() = runTest {
-        val viewModel = createViewModel(applicationScope = backgroundScope)
-
-        viewModel.changeRestSeconds(15)
-        viewModel.changeRestSeconds(15)
-
-        assertEquals(UserSettings.DEFAULT_REST_SECONDS + 30, settings.observeSettings().first().restSeconds)
     }
 
     @Test

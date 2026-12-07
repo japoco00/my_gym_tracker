@@ -54,7 +54,7 @@ fun NavGraphBuilder.settingsDestination(
             backupMessage = backupMessage,
             onBack = onNavigateBack,
             onWeightUnitChange = viewModel::setWeightUnit,
-            onRestSecondsChange = viewModel::changeRestSeconds,
+            onRestSecondsChange = viewModel::setRestSeconds,
             onPlateToggle = viewModel::togglePlate,
             onAutoStartRestChange = viewModel::setAutoStartRest,
             onKeepScreenOnChange = viewModel::setKeepScreenOn,

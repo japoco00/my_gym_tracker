@@ -5,10 +5,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -18,10 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -44,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -52,11 +46,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
@@ -68,9 +60,9 @@ import com.jacopo.mygymtracker.domain.model.formatWeight
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.ConnectedToggles
+import com.jacopo.mygymtracker.ui.components.DurationField
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.SegmentedColumn
-import com.jacopo.mygymtracker.ui.format.formatDuration
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
@@ -82,7 +74,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onNameChange: (String) -> Unit,
     onWeightUnitChange: (WeightUnit) -> Unit,
-    onRestSecondsChange: (deltaSeconds: Int) -> Unit,
+    onRestSecondsChange: (seconds: Int) -> Unit,
     onAutoStartRestChange: (Boolean) -> Unit,
     onKeepScreenOnChange: (Boolean) -> Unit,
     onOpenRestAlertSettings: () -> Unit,
@@ -215,9 +207,13 @@ fun SettingsScreen(
                     }
                 }
                 row { shapes ->
-                    SegmentedListItem(shapes = shapes) {
-                        RestStepper(restSeconds = settings.restSeconds, onChange = onRestSecondsChange)
-                    }
+                    DurationField(
+                        seconds = settings.restSeconds,
+                        onSecondsChange = onRestSecondsChange,
+                        label = stringResource(R.string.rest_editor_label),
+                        shape = shapes.shape,
+                        min = REST_STEP_SECONDS,
+                    )
                 }
                 row { shapes ->
                     SwitchItem(
@@ -514,46 +510,6 @@ private fun SwitchItem(
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
     ) {
         Text(text = title)
-    }
-}
-
-/** The rest duration between −/+ [REST_STEP_SECONDS] buttons; never below one step, as the repository enforces. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun RestStepper(restSeconds: Int, onChange: (deltaSeconds: Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
-        StepButton(
-            text = stringResource(R.string.rest_decrease, REST_STEP_SECONDS),
-            onClick = { onChange(-REST_STEP_SECONDS) },
-            enabled = restSeconds > REST_STEP_SECONDS,
-        )
-        Text(
-            text = formatDuration(restSeconds.toLong()),
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f),
-        )
-        StepButton(
-            text = stringResource(R.string.rest_increase, REST_STEP_SECONDS),
-            onClick = { onChange(REST_STEP_SECONDS) },
-        )
-    }
-}
-
-/** A medium tonal button that squares its corners while pressed. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun StepButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
-    val height = ButtonDefaults.MediumContainerHeight
-    FilledTonalButton(
-        onClick = onClick,
-        shapes = ButtonDefaults.shapesFor(height),
-        enabled = enabled,
-        contentPadding = ButtonDefaults.contentPaddingFor(height),
-        modifier = Modifier.height(height),
-    ) {
-        Text(text = text, style = ButtonDefaults.textStyleFor(height))
     }
 }
 
