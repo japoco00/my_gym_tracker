@@ -162,6 +162,18 @@ class ExerciseRepositoryTest {
     }
 
     @Test
+    fun linkLibrary_doesNotMergeAnExerciseOfAnotherTrackingType() = runTest {
+        exercises.saveExercise(newExercise("Pull-up"))
+        exercises.saveExercise(newExercise("Pullups").copy(trackingType = TrackingType.DURATION))
+
+        exercises.linkLibrary()
+
+        val catalog = exercises.observeCatalog().first()
+        assertEquals(listOf("Pull Up", "Pullups"), catalog.map { it.name })
+        assertEquals(listOf("0001", null), catalog.map { it.libraryId })
+    }
+
+    @Test
     fun linkLibrary_leavesExercisesNotInTheLibraryAlone() = runTest {
         exercises.saveExercise(newExercise("Pull down corda"))
 

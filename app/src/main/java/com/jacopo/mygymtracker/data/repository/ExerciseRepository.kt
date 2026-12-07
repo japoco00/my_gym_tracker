@@ -68,7 +68,7 @@ class ExerciseRepository(
      * Links every exercise whose name is a library entry's name or alias ([ExerciseLibrary.match]). A newly linked
      * exercise takes the entry's name and category; its tracking type, barbell flag and note stay the user's.
      * Several exercises matching one entry become one: the linked one, else the one with the most history, takes
-     * over the others' routines and workouts, and they are deleted.
+     * over the others' routines and workouts, and they are deleted. Only exercises of its tracking type merge.
      *
      * Writes only what changed, so it runs on every start and after imports. Skipped while a workout is in progress:
      * its screen holds exercise ids a merge could delete. Screens opened in the moment it runs could hold them too.
@@ -85,7 +85,7 @@ class ExerciseRepository(
 
     private suspend fun link(entry: LibraryExercise, rows: List<ExerciseEntity>) {
         val keeper = rows.find { it.libraryId == entry.id } ?: rows.maxBy { exerciseDao.historySize(it.exerciseId) }
-        val merged = rows - keeper
+        val merged = rows.filter { it != keeper && it.trackingType == keeper.trackingType }
         for (row in merged) {
             exerciseDao.moveRoutineReferences(from = row.exerciseId, to = keeper.exerciseId)
             exerciseDao.moveWorkoutReferences(from = row.exerciseId, to = keeper.exerciseId)
