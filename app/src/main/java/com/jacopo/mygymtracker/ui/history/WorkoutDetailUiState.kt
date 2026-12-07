@@ -34,8 +34,9 @@ data class WorkoutDetailUiState(
     private val shownExercises: List<WorkoutExercise> =
         editedExercises?.map { it.toWorkoutExercise() } ?: workout?.exercises.orEmpty()
 
-    /** Edits that differ from the stored workout; undoing a change by hand counts as no change. */
-    val hasUnsavedEdits: Boolean = isEditing && shownExercises != workout?.exercises
+    /** Edits that differ from the stored workout; undoing a change by hand counts as no change. Read only on back. */
+    val hasUnsavedEdits: Boolean
+        get() = isEditing && shownExercises != workout?.exercises
 
     val durationSeconds: Long = workout?.finishedAt?.let { Duration.between(workout.startedAt, it).seconds } ?: 0
     val setCount: Int = shownExercises.sumOf { it.sets.size }
