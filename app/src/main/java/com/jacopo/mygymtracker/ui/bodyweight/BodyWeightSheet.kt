@@ -50,12 +50,14 @@ import java.time.ZoneOffset
 /**
  * Logs a body weight, or edits [entry] when it isn't `null`.
  * A new entry starts on [today] with [initialWeightKg], e.g. the latest logged weight.
+ * The date can't move onto [takenDates], the days other entries already hold.
  */
 @Composable
 fun BodyWeightSheet(
     entry: BodyWeight?,
     initialWeightKg: Double,
     today: LocalDate,
+    takenDates: Set<LocalDate>,
     weightUnit: WeightUnit,
     onSave: (date: LocalDate, weightKg: Double) -> Unit,
     onDismiss: () -> Unit,
@@ -80,6 +82,7 @@ fun BodyWeightSheet(
             BodyWeightDatePicker(
                 date = date,
                 today = today,
+                takenDates = takenDates,
                 onConfirm = {
                     date = it
                     isPickingDate = false
@@ -140,19 +143,20 @@ private fun BodyWeightEditorContent(
     }
 }
 
-/** A date picker that starts on [date] and only allows days up to [today]. */
+/** A date picker that starts on [date] and only allows days up to [today] that aren't [takenDates]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BodyWeightDatePicker(
     date: LocalDate,
     today: LocalDate,
+    takenDates: Set<LocalDate>,
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
     // The picker works in UTC milliseconds at the start of the day.
     val state = rememberDatePickerState(
         initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        selectableDates = remember(today) { UpToToday(today) },
+        selectableDates = remember(today, takenDates) { FreeDaysUpTo(today, takenDates) },
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -173,9 +177,11 @@ private fun BodyWeightDatePicker(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-private class UpToToday(private val today: LocalDate) : SelectableDates {
-    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-        !Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isAfter(today)
+private class FreeDaysUpTo(private val today: LocalDate, private val takenDates: Set<LocalDate>) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+        val day = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
+        return !day.isAfter(today) && day !in takenDates
+    }
 
     override fun isSelectableYear(year: Int): Boolean = year <= today.year
 }

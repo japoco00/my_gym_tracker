@@ -35,6 +35,9 @@ data class BodyWeightUiState(
     val isLoading: Boolean = true,
 ) {
     val latest: BodyWeight? = entries.lastOrNull()
+
+    /** The days the editor can't move to: other entries'. Its starting day stays free, so saving there updates. */
+    val takenDates: Set<LocalDate> = entries.mapTo(HashSet()) { it.date } - (editor?.entry?.date ?: today)
 }
 
 class BodyWeightViewModel(

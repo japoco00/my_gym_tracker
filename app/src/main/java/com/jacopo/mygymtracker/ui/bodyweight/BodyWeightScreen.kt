@@ -69,6 +69,7 @@ fun BodyWeightScreen(
             entry = editor.entry,
             initialWeightKg = uiState.latest?.weightKg ?: 0.0,
             today = uiState.today,
+            takenDates = uiState.takenDates,
             weightUnit = uiState.weightUnit,
             onSave = onSave,
             onDismiss = onDismissEditor,

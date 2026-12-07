@@ -61,6 +61,18 @@ class BodyWeightViewModelTest {
         assertNull(state.editor)
     }
 
+    @Test
+    fun editingAnEntry_takesTheOtherEntriesDaysButNotItsOwn() = runTest {
+        val wednesday = tuesday.plusDays(1)
+        for (day in listOf(monday, tuesday, wednesday)) bodyWeights.save(BodyWeight(day, 80.0))
+        val viewModel = loadedViewModel()
+
+        viewModel.openEditor(BodyWeight(tuesday, 80.0))
+
+        val state = viewModel.uiState.first { it.editor != null && it.entries.size == 3 }
+        assertEquals(setOf(monday, wednesday), state.takenDates)
+    }
+
     private suspend fun loadedViewModel(): BodyWeightViewModel {
         val factory = viewModelFactory {
             initializer { BodyWeightViewModel(bodyWeights, SettingsRepository(InMemoryPreferencesDataStore())) }
