@@ -81,49 +81,31 @@ class SettingsViewModel(
         applicationScope.launch { _backupMessage.value = work() }
     }
 
-    fun setName(name: String) {
-        viewModelScope.launch { settingsRepository.setName(name) }
-    }
+    fun setName(name: String) = update { it.copy(name = name) }
 
-    fun setWeightUnit(unit: WeightUnit) {
-        viewModelScope.launch { settingsRepository.setWeightUnit(unit) }
-    }
+    fun setWeightUnit(unit: WeightUnit) = update { it.copy(weightUnit = unit) }
 
-    fun changeRestSeconds(deltaSeconds: Int) {
-        viewModelScope.launch {
-            settingsRepository.update { it.copy(restSeconds = it.restSeconds + deltaSeconds) }
-        }
-    }
+    fun changeRestSeconds(deltaSeconds: Int) = update { it.copy(restSeconds = it.restSeconds + deltaSeconds) }
 
     /** Adds or removes [plate] among the plates owned in the current unit. */
-    fun togglePlate(plate: Double) {
-        viewModelScope.launch {
-            settingsRepository.update { settings ->
-                val owned = settings.currentPlates
-                val toggled = if (plate in owned) owned - plate else owned + plate
-                settings.copy(plates = settings.plates + (settings.weightUnit to toggled))
-            }
-        }
+    fun togglePlate(plate: Double) = update { settings ->
+        val owned = settings.currentPlates
+        val toggled = if (plate in owned) owned - plate else owned + plate
+        settings.copy(plates = settings.plates + (settings.weightUnit to toggled))
     }
 
-    fun setAutoStartRest(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setAutoStartRest(enabled) }
-    }
+    fun setAutoStartRest(enabled: Boolean) = update { it.copy(autoStartRest = enabled) }
 
-    fun setKeepScreenOn(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setKeepScreenOn(enabled) }
-    }
+    fun setKeepScreenOn(enabled: Boolean) = update { it.copy(keepScreenOn = enabled) }
 
-    fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch { settingsRepository.setThemeMode(mode) }
-    }
+    fun setThemeMode(mode: ThemeMode) = update { it.copy(themeMode = mode) }
 
-    fun setDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
-    }
+    fun setDynamicColor(enabled: Boolean) = update { it.copy(dynamicColor = enabled) }
 
-    fun setSeedColor(argb: Int) {
-        viewModelScope.launch { settingsRepository.setSeedColor(argb) }
+    fun setSeedColor(argb: Int) = update { it.copy(seedColor = argb) }
+
+    private fun update(transform: (UserSettings) -> UserSettings) {
+        viewModelScope.launch { settingsRepository.update(transform) }
     }
 
     companion object {

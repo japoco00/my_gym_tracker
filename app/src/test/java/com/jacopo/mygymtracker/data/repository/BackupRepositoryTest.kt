@@ -158,15 +158,19 @@ class BackupRepositoryTest {
 
         /** Every field away from its default, so a field lost on the way shows up in the export. */
         suspend fun fill() {
-            settings.setWeightUnit(WeightUnit.LB)
-            settings.setRestSeconds(120)
-            settings.togglePlate(WeightUnit.KG, 25.0)
-            settings.setThemeMode(ThemeMode.DARK)
-            settings.setDynamicColor(false)
-            settings.setSeedColor(0xFF2E7D32.toInt())
-            settings.setAutoStartRest(false)
-            settings.setKeepScreenOn(false)
-            settings.setName("Jacopo")
+            settings.update { current ->
+                UserSettings(
+                    weightUnit = WeightUnit.LB,
+                    restSeconds = 120,
+                    plates = current.plates + (WeightUnit.KG to WeightUnit.KG.defaultPlates - 25.0),
+                    themeMode = ThemeMode.DARK,
+                    dynamicColor = false,
+                    seedColor = 0xFF2E7D32.toInt(),
+                    autoStartRest = false,
+                    keepScreenOn = false,
+                    name = "Jacopo",
+                )
+            }
             val squat = Exercise(name = "Squat", category = Category.LEGS, note = "High bar", isBarbell = true, libraryId = "0043")
             val plank = newExercise("Plank", Category.CORE).copy(trackingType = TrackingType.DURATION)
             val routine = routineOf(

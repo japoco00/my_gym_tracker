@@ -34,51 +34,6 @@ class SettingsRepository(
         dataStore.edit { preferences -> preferences.store(transform(preferences.toSettings())) }
     }
 
-    suspend fun setWeightUnit(unit: WeightUnit) {
-        dataStore.edit { it[WEIGHT_UNIT] = unit.name }
-    }
-
-    /** Stores the default rest duration, never shorter than one [UserSettings.REST_STEP_SECONDS] step. */
-    suspend fun setRestSeconds(seconds: Int) {
-        dataStore.edit { it[REST_SECONDS] = seconds.coerceAtLeast(UserSettings.REST_STEP_SECONDS) }
-    }
-
-    /** Adds [plate] to the plates owned in [unit], or removes it if already there. */
-    suspend fun togglePlate(unit: WeightUnit, plate: Double) {
-        dataStore.edit { preferences ->
-            val key = platesKey(unit)
-            val owned = preferences[key] ?: unit.defaultPlates.map { it.toString() }.toSet()
-            val value = plate.toString()
-            preferences[key] = if (value in owned) owned - value else owned + value
-        }
-    }
-
-    suspend fun setThemeMode(mode: ThemeMode) {
-        dataStore.edit { it[THEME_MODE] = mode.name }
-    }
-
-    suspend fun setDynamicColor(enabled: Boolean) {
-        dataStore.edit { it[DYNAMIC_COLOR] = enabled }
-    }
-
-    /** Stores [argb] as the palette's seed, always opaque. */
-    suspend fun setSeedColor(argb: Int) {
-        dataStore.edit { it[SEED_COLOR] = argb.opaque() }
-    }
-
-    suspend fun setAutoStartRest(enabled: Boolean) {
-        dataStore.edit { it[AUTO_START_REST] = enabled }
-    }
-
-    suspend fun setKeepScreenOn(enabled: Boolean) {
-        dataStore.edit { it[KEEP_SCREEN_ON] = enabled }
-    }
-
-    /** Stores [name] without surrounding blanks. */
-    suspend fun setName(name: String) {
-        dataStore.edit { it[NAME] = name.trim() }
-    }
-
     /** Replaces every setting at once, as when restoring a backup. */
     suspend fun replaceAll(settings: UserSettings) = update { settings }
 

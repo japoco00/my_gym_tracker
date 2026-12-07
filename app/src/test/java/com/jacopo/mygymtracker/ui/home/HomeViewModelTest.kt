@@ -68,7 +68,7 @@ class HomeViewModelTest {
 
     @Test
     fun newUser_isWelcomedByNameWithNothingToShow() = runTest {
-        settings.setName("Jacopo")
+        settings.update { it.copy(name = "Jacopo") }
 
         val state = loadedViewModel(seed = 0).uiState.first { !it.isLoading }
 

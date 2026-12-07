@@ -20,13 +20,17 @@ class SettingsRepositoryTest {
 
     @Test
     fun persistsUpdates() = runTest {
-        repository.setWeightUnit(WeightUnit.LB)
-        repository.setRestSeconds(120)
-        repository.setThemeMode(ThemeMode.DARK)
-        repository.setDynamicColor(false)
-        repository.setAutoStartRest(false)
-        repository.setKeepScreenOn(false)
-        repository.setName("  Jacopo ")
+        repository.update {
+            it.copy(
+                weightUnit = WeightUnit.LB,
+                restSeconds = 120,
+                themeMode = ThemeMode.DARK,
+                dynamicColor = false,
+                autoStartRest = false,
+                keepScreenOn = false,
+                name = "  Jacopo ",
+            )
+        }
 
         val expected = UserSettings(
             weightUnit = WeightUnit.LB,
@@ -41,32 +45,39 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun update_buildsOnTheStoredSettings() = runTest {
+        repository.update { it.copy(restSeconds = it.restSeconds + 15) }
+        repository.update { it.copy(restSeconds = it.restSeconds + 15) }
+
+        assertEquals(UserSettings.DEFAULT_REST_SECONDS + 30, repository.observeSettings().first().restSeconds)
+    }
+
+    @Test
     fun restSeconds_neverBelowOneStep() = runTest {
-        repository.setRestSeconds(0)
+        repository.update { it.copy(restSeconds = 0) }
 
         assertEquals(UserSettings.REST_STEP_SECONDS, repository.observeSettings().first().restSeconds)
     }
 
     @Test
     fun seedColor_isStoredOpaque() = runTest {
-        repository.setSeedColor(0x00336699)
+        repository.update { it.copy(seedColor = 0x00336699) }
 
         assertEquals(0xFF336699.toInt(), repository.observeSettings().first().seedColor)
     }
 
     @Test
-    fun togglePlate_changesOnlyThatUnitAndKeepsHeaviestFirst() = runTest {
-        repository.togglePlate(WeightUnit.KG, 25.0)
-        repository.togglePlate(WeightUnit.KG, 0.5)
+    fun plates_keepHeaviestFirstAndOnlyTheUnitsOptions() = runTest {
+        repository.update { it.copy(plates = it.plates + (WeightUnit.KG to listOf(0.5, 20.0, 3.0))) }
 
         val plates = repository.observeSettings().first().plates
-        assertEquals(listOf(20.0, 15.0, 10.0, 5.0, 2.5, 1.25, 0.5), plates[WeightUnit.KG])
+        assertEquals(listOf(20.0, 0.5), plates[WeightUnit.KG])
         assertEquals(WeightUnit.LB.defaultPlates, plates[WeightUnit.LB])
     }
 
     @Test
-    fun togglePlate_canRemoveEveryPlate() = runTest {
-        WeightUnit.LB.defaultPlates.forEach { repository.togglePlate(WeightUnit.LB, it) }
+    fun plates_canBeEmpty() = runTest {
+        repository.update { it.copy(plates = it.plates + (WeightUnit.LB to emptyList())) }
 
         val settings = repository.observeSettings().first().copy(weightUnit = WeightUnit.LB)
         assertEquals(emptyList<Double>(), settings.currentPlates)

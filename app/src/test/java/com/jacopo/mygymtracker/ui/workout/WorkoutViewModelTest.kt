@@ -331,7 +331,7 @@ class WorkoutViewModelTest {
 
     @Test
     fun autoStartOff_restStartsOnlyByHand() = runTest {
-        settings.setAutoStartRest(false)
+        settings.update { it.copy(autoStartRest = false) }
         val viewModel = loadedViewModel(startWorkout())
         viewModel.uiState.first { !it.autoStartRest }
         val squat = viewModel.uiState.value.exercises.single()

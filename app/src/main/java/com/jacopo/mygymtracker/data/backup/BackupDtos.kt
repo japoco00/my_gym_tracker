@@ -42,13 +42,15 @@ data class BackupSettings(
     val weightUnit: WeightUnit,
     val restSeconds: Int,
     val plates: Map<WeightUnit, List<Double>>,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
-    val seedColor: Int = UserSettings.DEFAULT_SEED_COLOR,
-    val autoStartRest: Boolean = true,
-    val keepScreenOn: Boolean = true,
-    val name: String = "",
+    val themeMode: ThemeMode = Defaults.themeMode,
+    val dynamicColor: Boolean = Defaults.dynamicColor,
+    val seedColor: Int = Defaults.seedColor,
+    val autoStartRest: Boolean = Defaults.autoStartRest,
+    val keepScreenOn: Boolean = Defaults.keepScreenOn,
+    val name: String = Defaults.name,
 )
+
+private val Defaults = UserSettings()
 
 @Serializable
 data class BackupExercise(
