@@ -90,14 +90,20 @@ class SettingsViewModel(
     }
 
     fun changeRestSeconds(deltaSeconds: Int) {
-        val current = settings.value ?: return
-        viewModelScope.launch { settingsRepository.setRestSeconds(current.restSeconds + deltaSeconds) }
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(restSeconds = it.restSeconds + deltaSeconds) }
+        }
     }
 
     /** Adds or removes [plate] among the plates owned in the current unit. */
     fun togglePlate(plate: Double) {
-        val current = settings.value ?: return
-        viewModelScope.launch { settingsRepository.togglePlate(current.weightUnit, plate) }
+        viewModelScope.launch {
+            settingsRepository.update { settings ->
+                val owned = settings.currentPlates
+                val toggled = if (plate in owned) owned - plate else owned + plate
+                settings.copy(plates = settings.plates + (settings.weightUnit to toggled))
+            }
+        }
     }
 
     fun setAutoStartRest(enabled: Boolean) {

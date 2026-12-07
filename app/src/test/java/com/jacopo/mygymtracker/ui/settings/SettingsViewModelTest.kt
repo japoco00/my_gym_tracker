@@ -19,7 +19,10 @@ import com.jacopo.mygymtracker.data.repository.RoutineRepository
 import com.jacopo.mygymtracker.data.repository.SettingsRepository
 import com.jacopo.mygymtracker.data.routineOf
 import com.jacopo.mygymtracker.domain.model.PlannedSet
+import com.jacopo.mygymtracker.domain.model.UserSettings
+import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -68,22 +71,48 @@ class SettingsViewModelTest {
         file.writeText(backups.exportJson())
         val routines = RoutineRepository(database, database.routineDao(), database.exerciseDao())
         routines.saveRoutine(routineOf("Push", newExercise("Squat") to listOf(PlannedSet(reps = 5))))
-        val factory = viewModelFactory {
-            initializer {
-                SettingsViewModel(
-                    settingsRepository = settings,
-                    backupRepository = backups,
-                    exerciseRepository = database.exerciseRepository(),
-                    applicationScope = backgroundScope,
-                )
-            }
-        }
-        val viewModel = ViewModelProvider.create(viewModels, factory)[SettingsViewModel::class]
+        val viewModel = createViewModel(applicationScope = backgroundScope)
 
         viewModel.importBackup(Uri.fromFile(file))
         viewModels.clear()
 
         assertEquals(R.string.backup_imported, viewModel.backupMessage.first { it != null })
         assertEquals(emptyList<String>(), routines.observeRoutines().first().map { it.name })
+    }
+
+    @Test
+    fun quickRestChanges_addUp_evenBeforeTheScreenReadsSettings() = runTest {
+        val viewModel = createViewModel(applicationScope = backgroundScope)
+
+        viewModel.changeRestSeconds(15)
+        viewModel.changeRestSeconds(15)
+
+        assertEquals(UserSettings.DEFAULT_REST_SECONDS + 30, settings.observeSettings().first().restSeconds)
+    }
+
+    @Test
+    fun togglePlate_usesTheStoredUnit() = runTest {
+        settings.update { it.copy(weightUnit = WeightUnit.LB) }
+        val viewModel = createViewModel(applicationScope = backgroundScope)
+
+        viewModel.togglePlate(45.0)
+
+        val plates = settings.observeSettings().first().plates
+        assertEquals(WeightUnit.LB.defaultPlates - 45.0, plates[WeightUnit.LB])
+        assertEquals(WeightUnit.KG.defaultPlates, plates[WeightUnit.KG])
+    }
+
+    private fun createViewModel(applicationScope: CoroutineScope): SettingsViewModel {
+        val factory = viewModelFactory {
+            initializer {
+                SettingsViewModel(
+                    settingsRepository = settings,
+                    backupRepository = backups,
+                    exerciseRepository = database.exerciseRepository(),
+                    applicationScope = applicationScope,
+                )
+            }
+        }
+        return ViewModelProvider.create(viewModels, factory)[SettingsViewModel::class]
     }
 }

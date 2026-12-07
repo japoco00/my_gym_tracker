@@ -1,6 +1,7 @@
 package com.jacopo.mygymtracker.data.repository
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -23,28 +24,15 @@ class SettingsRepository(
     /** Emits the current settings; unreadable storage falls back to defaults. */
     fun observeSettings(): Flow<UserSettings> = dataStore.data
         .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
-        .map { preferences ->
-            UserSettings(
-                weightUnit = preferences[WEIGHT_UNIT]
-                    ?.let { name -> WeightUnit.entries.find { it.name == name } }
-                    ?: WeightUnit.KG,
-                restSeconds = preferences[REST_SECONDS] ?: UserSettings.DEFAULT_REST_SECONDS,
-                plates = WeightUnit.entries.associateWith { unit ->
-                    preferences[platesKey(unit)]
-                        ?.mapNotNull { it.toDoubleOrNull() }
-                        ?.sortedDescending()
-                        ?: unit.defaultPlates
-                },
-                themeMode = preferences[THEME_MODE]
-                    ?.let { name -> ThemeMode.entries.find { it.name == name } }
-                    ?: ThemeMode.SYSTEM,
-                dynamicColor = preferences[DYNAMIC_COLOR] ?: true,
-                seedColor = preferences[SEED_COLOR] ?: UserSettings.DEFAULT_SEED_COLOR,
-                autoStartRest = preferences[AUTO_START_REST] ?: true,
-                keepScreenOn = preferences[KEEP_SCREEN_ON] ?: true,
-                name = preferences[NAME] ?: "",
-            )
-        }
+        .map { it.toSettings() }
+
+    /**
+     * Rewrites the settings as [transform] of the stored ones, in one DataStore transaction,
+     * so quick successive changes build on each other instead of overwriting each other.
+     */
+    suspend fun update(transform: (UserSettings) -> UserSettings) {
+        dataStore.edit { preferences -> preferences.store(transform(preferences.toSettings())) }
+    }
 
     suspend fun setWeightUnit(unit: WeightUnit) {
         dataStore.edit { it[WEIGHT_UNIT] = unit.name }
@@ -91,27 +79,53 @@ class SettingsRepository(
         dataStore.edit { it[NAME] = name.trim() }
     }
 
+    /** Replaces every setting at once, as when restoring a backup. */
+    suspend fun replaceAll(settings: UserSettings) = update { settings }
+
+    /** Missing or unknown values fall back to the [UserSettings] defaults. */
+    private fun Preferences.toSettings(): UserSettings {
+        val defaults = UserSettings()
+        return UserSettings(
+            weightUnit = this[WEIGHT_UNIT]
+                ?.let { name -> WeightUnit.entries.find { it.name == name } }
+                ?: defaults.weightUnit,
+            restSeconds = this[REST_SECONDS] ?: defaults.restSeconds,
+            plates = WeightUnit.entries.associateWith { unit ->
+                this[platesKey(unit)]
+                    ?.mapNotNull { it.toDoubleOrNull() }
+                    ?.sortedDescending()
+                    ?: defaults.plates.getValue(unit)
+            },
+            themeMode = this[THEME_MODE]
+                ?.let { name -> ThemeMode.entries.find { it.name == name } }
+                ?: defaults.themeMode,
+            dynamicColor = this[DYNAMIC_COLOR] ?: defaults.dynamicColor,
+            seedColor = this[SEED_COLOR] ?: defaults.seedColor,
+            autoStartRest = this[AUTO_START_REST] ?: defaults.autoStartRest,
+            keepScreenOn = this[KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
+            name = this[NAME] ?: defaults.name,
+        )
+    }
+
     /**
-     * Replaces every setting at once, as when restoring a backup.
-     * Plates outside a unit's [WeightUnit.plateOptions] are dropped; a unit without plates gets the defaults.
+     * Writes every setting, normalised: rest at least one [UserSettings.REST_STEP_SECONDS] step,
+     * plates limited to each unit's [WeightUnit.plateOptions], an opaque seed, a trimmed name.
      */
-    suspend fun replaceAll(settings: UserSettings) {
-        dataStore.edit { preferences ->
-            preferences[WEIGHT_UNIT] = settings.weightUnit.name
-            preferences[REST_SECONDS] = settings.restSeconds.coerceAtLeast(UserSettings.REST_STEP_SECONDS)
-            WeightUnit.entries.forEach { unit ->
-                preferences[platesKey(unit)] = (settings.plates[unit] ?: unit.defaultPlates)
-                    .filter { it in unit.plateOptions }
-                    .map { it.toString() }
-                    .toSet()
-            }
-            preferences[THEME_MODE] = settings.themeMode.name
-            preferences[DYNAMIC_COLOR] = settings.dynamicColor
-            preferences[SEED_COLOR] = settings.seedColor.opaque()
-            preferences[AUTO_START_REST] = settings.autoStartRest
-            preferences[KEEP_SCREEN_ON] = settings.keepScreenOn
-            preferences[NAME] = settings.name.trim()
+    private fun MutablePreferences.store(settings: UserSettings) {
+        this[WEIGHT_UNIT] = settings.weightUnit.name
+        this[REST_SECONDS] = settings.restSeconds.coerceAtLeast(UserSettings.REST_STEP_SECONDS)
+        WeightUnit.entries.forEach { unit ->
+            this[platesKey(unit)] = (settings.plates[unit] ?: unit.defaultPlates)
+                .filter { it in unit.plateOptions }
+                .map { it.toString() }
+                .toSet()
         }
+        this[THEME_MODE] = settings.themeMode.name
+        this[DYNAMIC_COLOR] = settings.dynamicColor
+        this[SEED_COLOR] = settings.seedColor.opaque()
+        this[AUTO_START_REST] = settings.autoStartRest
+        this[KEEP_SCREEN_ON] = settings.keepScreenOn
+        this[NAME] = settings.name.trim()
     }
 
     private companion object {
