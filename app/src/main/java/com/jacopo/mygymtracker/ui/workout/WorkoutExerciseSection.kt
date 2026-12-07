@@ -65,6 +65,7 @@ import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.WeightUnit
+import com.jacopo.mygymtracker.domain.model.matchLastTime
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
@@ -114,7 +115,9 @@ fun WorkoutExerciseSection(
     val exerciseKey = exercise.key
     val sets = exercise.sets
     val doneCount = sets.count { it.isCompleted }
-    val numbers = sets.map { it.type }.normalSetNumbers()
+    val types = sets.map { it.type }
+    val numbers = types.normalSetNumbers()
+    val lastTime = types.matchLastTime(previousSets)
     var howToId by rememberSaveable { mutableStateOf<String?>(null) }
     howToId?.let { ExerciseHowToSheet(libraryId = it, onDismiss = { howToId = null }) }
     Column(
@@ -144,7 +147,7 @@ fun WorkoutExerciseSection(
             key(set.key) {
                 SwipeToDeleteContainer(onDelete = { onEditSet(SetEdit.Delete(exerciseKey, set.key)) }) {
                     val trackingType = exercise.exercise.trackingType
-                    val previous = previousSets.getOrNull(index)
+                    val previous = lastTime[index]
                     val number = numbers[index]
                     SetRow(
                         value = formatSet(trackingType, weightUnit, set.reps, set.weightKg, set.durationSeconds, set.rpe),

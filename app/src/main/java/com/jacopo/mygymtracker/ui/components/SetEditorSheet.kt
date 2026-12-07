@@ -49,6 +49,7 @@ import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.formatWeight
+import com.jacopo.mygymtracker.domain.model.matchLastTime
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.domain.plates.platesPerSide
 import com.jacopo.mygymtracker.ui.format.formatSet
@@ -201,17 +202,18 @@ fun SetEditorSheet(
     val exerciseKey = exercise.key
     val setKey = editing.setKey
     val set = exercise.sets[index]
+    val types = exercise.sets.map { it.type }
     AppBottomSheet(onDismissRequest = onDismiss) { hideThen ->
         SetEditorContent(
             exerciseName = exercise.exercise.name,
-            number = exercise.sets.map { it.type }.normalSetNumbers()[index],
+            number = types.normalSetNumbers()[index],
             trackingType = exercise.exercise.trackingType,
             weightUnit = weightUnit,
             reps = set.reps,
             weightKg = set.weightKg,
             durationSeconds = set.durationSeconds,
             type = set.type,
-            previous = exercise.exercise.id?.let { previousSets[it]?.getOrNull(index) },
+            previous = types.matchLastTime(exercise.exercise.id?.let(previousSets::get).orEmpty())[index],
             isCompleted = set.isCompleted.takeIf { canComplete },
             plates = plates.takeIf { exercise.exercise.isBarbell },
             rpe = set.rpe,
