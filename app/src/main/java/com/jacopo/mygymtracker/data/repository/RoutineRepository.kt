@@ -44,6 +44,10 @@ class RoutineRepository(private val database: AppDatabase) {
     suspend fun deleteRoutine(routineId: Int) = routineDao.deleteById(routineId)
 }
 
+/** Inserts [routine] with its exercises and sets, returning the new id. Call inside a transaction. */
+internal suspend fun RoutineDao.insertWithExercises(routine: Routine, exerciseDao: ExerciseDao): Int =
+    insert(routine.toEntity()).toInt().also { writeExercises(it, routine.exercises, exerciseDao) }
+
 /**
  * Rebuilds the exercise links and planned sets of a routine; list order becomes `position`.
  * Call inside a transaction.

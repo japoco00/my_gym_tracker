@@ -109,15 +109,10 @@ class BackupRepository(
                 saved.name to exercise.copy(id = exerciseDao.insert(exercise.toEntity()).toInt())
             }
             val routineIds = backup.routines.associate { saved ->
-                val routine = saved.toDomain(exercises)
-                val routineId = routineDao.insert(routine.toEntity()).toInt()
-                routineDao.writeExercises(routineId, routine.exercises, exerciseDao)
-                saved.id to routineId
+                saved.id to routineDao.insertWithExercises(saved.toDomain(exercises), exerciseDao)
             }
             backup.workouts.forEach { saved ->
-                val workout = saved.toDomain(exercises, routineIds)
-                val sessionId = workoutDao.insertSession(workout.toEntity()).toInt()
-                workoutDao.writeExercises(sessionId, workout.exercises, exerciseDao)
+                workoutDao.insertWithExercises(saved.toDomain(exercises, routineIds), exerciseDao)
             }
             backup.bodyWeights.forEach { bodyWeightDao.upsert(it.toDomain().toEntity()) }
             true
@@ -140,10 +135,8 @@ class BackupRepository(
         val imported = database.withTransaction {
             if (workoutDao.hasActive()) return@withTransaction false
             val existing = workoutDao.getStartTimes().toSet()
-            workouts.filter { it.startedAt.toEpochMilli() !in existing }.forEach { workout ->
-                val sessionId = workoutDao.insertSession(workout.toEntity()).toInt()
-                workoutDao.writeExercises(sessionId, workout.exercises, exerciseDao)
-            }
+            workouts.filter { it.startedAt.toEpochMilli() !in existing }
+                .forEach { workoutDao.insertWithExercises(it, exerciseDao) }
             true
         }
         if (!imported) return ImportResult.WORKOUT_IN_PROGRESS

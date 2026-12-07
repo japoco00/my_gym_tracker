@@ -41,10 +41,7 @@ class WorkoutRepository(private val database: AppDatabase) {
     suspend fun startWorkout(routine: Routine, now: Instant = Instant.now()): Int? =
         database.withTransaction {
             if (workoutDao.hasActive()) return@withTransaction null
-            val workout = routine.toWorkoutSession(startedAt = now)
-            val sessionId = workoutDao.insertSession(workout.toEntity()).toInt()
-            workoutDao.writeExercises(sessionId, workout.exercises, exerciseDao)
-            sessionId
+            workoutDao.insertWithExercises(routine.toWorkoutSession(startedAt = now), exerciseDao)
         }
 
     /** Stores the in-progress state. Ignored if the workout was finished or discarded meanwhile. */
@@ -130,6 +127,10 @@ class WorkoutRepository(private val database: AppDatabase) {
             .mapValues { (_, sets) -> sets.map { it.toDomain() } }
     }
 }
+
+/** Inserts [workout] with its exercises and sets, returning the new session id. Call inside a transaction. */
+internal suspend fun WorkoutDao.insertWithExercises(workout: WorkoutSession, exerciseDao: ExerciseDao): Int =
+    insertSession(workout.toEntity()).toInt().also { writeExercises(it, workout.exercises, exerciseDao) }
 
 /**
  * Rebuilds the exercises and logged sets of a session; list order becomes `position`.
