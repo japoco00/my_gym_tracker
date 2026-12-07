@@ -132,10 +132,11 @@ class SettingsViewModel(
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
+                val container = appContainer()
                 SettingsViewModel(
-                    settingsRepository = appContainer().settingsRepository,
-                    backupRepository = appContainer().backupRepository,
-                    exerciseRepository = appContainer().exerciseRepository,
+                    settingsRepository = container.settingsRepository,
+                    backupRepository = container.backupRepository,
+                    exerciseRepository = container.exerciseRepository,
                 )
             }
         }

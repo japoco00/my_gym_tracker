@@ -29,7 +29,7 @@ import com.jacopo.mygymtracker.domain.warmup.warmUpSets
 import com.jacopo.mygymtracker.ui.components.AppBottomSheet
 import com.jacopo.mygymtracker.ui.components.SetMarker
 import com.jacopo.mygymtracker.ui.format.formatSet
-import com.jacopo.mygymtracker.ui.format.label
+import com.jacopo.mygymtracker.ui.format.formatWithUnit
 import com.jacopo.mygymtracker.ui.format.setMarker
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
@@ -79,10 +79,7 @@ private fun WarmUpContent(
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            text = stringResource(
-                R.string.warm_up_target,
-                stringResource(R.string.weight_with_unit, weightUnit.format(targetKg), weightUnit.label()),
-            ),
+            text = stringResource(R.string.warm_up_target, weightUnit.formatWithUnit(targetKg)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

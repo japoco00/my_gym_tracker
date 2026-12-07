@@ -45,8 +45,7 @@ fun formatWeekdayTime(instant: Instant): String {
 }
 
 /** Date in the device's locale and time zone, e.g. `Jul 14, 2025`. */
-fun formatDate(instant: Instant): String =
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(instant.atZone(ZoneId.systemDefault()))
+fun formatDate(instant: Instant): String = formatDate(instant.atZone(ZoneId.systemDefault()).toLocalDate())
 
 /** [date] in the device's locale, e.g. `Jul 14, 2025`. */
 fun formatDate(date: LocalDate): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(date)

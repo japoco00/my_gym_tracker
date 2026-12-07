@@ -201,7 +201,7 @@ fun RoutinesScreen(
                     modifier = Modifier
                         .animateItem()
                         .tabCascade()
-                        .sharedContainer(routineContainerKey(checkNotNull(routine.id)), shapes.shape)
+                        .sharedContainer(routineContainerKey(routine.id), shapes.shape)
                         .clip(shapes.shape),
                 ) {
                     RoutineListItem(

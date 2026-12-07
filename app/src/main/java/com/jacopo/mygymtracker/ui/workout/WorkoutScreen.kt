@@ -25,6 +25,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -135,7 +136,7 @@ fun WorkoutScreen(
                 )
             }
         },
-        floatingActionButtonPosition = androidx.compose.material3.FabPosition.Center,
+        floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
             if (!uiState.isLoading) {
                 FloatingControls(
@@ -143,7 +144,7 @@ fun WorkoutScreen(
                     onAdjustRest = onAdjustRest,
                     onSkipRest = onSkipRest,
                     onFinish = onFinish,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         },
@@ -257,7 +258,7 @@ private fun FloatingControls(
                 fadeIn(motionScheme.defaultEffectsSpec()),
             exit = shrinkHorizontally(motionScheme.fastSpatialSpec(), shrinkTowards = Alignment.End) +
                 fadeOut(motionScheme.fastEffectsSpec()),
-            modifier = Modifier.align(Alignment.Center)
+            modifier = Modifier.align(Alignment.Center),
         ) {
             lastTimer?.let {
                 RestToolbar(
@@ -274,7 +275,7 @@ private fun FloatingControls(
             icon = { Icon(imageVector = Icons.Default.Check, contentDescription = finish.takeIf { restTimer != null }) },
             onClick = onFinish,
             expanded = restTimer == null,
-            modifier = Modifier.align(Alignment.CenterEnd)
+            modifier = Modifier.align(Alignment.CenterEnd),
         )
     }
 }

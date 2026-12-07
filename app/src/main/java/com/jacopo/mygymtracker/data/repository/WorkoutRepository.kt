@@ -99,7 +99,7 @@ class WorkoutRepository(
     /** Deletes a workout, in progress (discard) or finished (history). */
     suspend fun deleteWorkout(sessionId: Int) = workoutDao.deleteSession(sessionId)
 
-    /** Deletes multiple workouts */
+    /** Like [deleteWorkout], for several workouts at once. */
     suspend fun deleteWorkouts(sessionIds: Set<Int>) = workoutDao.deleteSessions(sessionIds)
 
     /** Emits finished workouts, newest first. */
