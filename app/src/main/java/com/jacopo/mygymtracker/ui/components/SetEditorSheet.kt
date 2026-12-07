@@ -84,9 +84,6 @@ data class SetUiState(
     val rpe: Double? = null,
 )
 
-/** Which set is open in a [SetEditorSheet], by the UI keys of its exercise and of itself. */
-data class EditingSet(val exerciseKey: String, val setKey: String)
-
 /** An edit to an exercise's set list. */
 sealed interface SetEdit {
     val exerciseKey: String

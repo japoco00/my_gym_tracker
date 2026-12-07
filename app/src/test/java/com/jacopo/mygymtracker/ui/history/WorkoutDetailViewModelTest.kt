@@ -98,13 +98,13 @@ class WorkoutDetailViewModelTest {
 
         viewModel.editSet(SetEdit.Reps(squat.key, firstSet, 7))
         viewModel.requestCancelEditing()
-        assertTrue(viewModel.uiState.value.isDiscardDialogOpen)
+        assertEquals(WorkoutDetailOverlay.ConfirmDiscard, viewModel.uiState.value.overlay)
         assertTrue(viewModel.uiState.value.isEditing)
 
-        viewModel.dismissDiscardDialog()
+        viewModel.closeOverlay()
         viewModel.editSet(SetEdit.Reps(squat.key, firstSet, 5))
         viewModel.requestCancelEditing()
-        assertFalse(viewModel.uiState.value.isDiscardDialogOpen)
+        assertNull(viewModel.uiState.value.overlay)
         assertFalse(viewModel.uiState.value.isEditing)
     }
 
@@ -152,7 +152,7 @@ class WorkoutDetailViewModelTest {
         val edited = viewModel.uiState.first { it.editedExercises!!.size == 2 }.editedExercises!!
         assertEquals(listOf("Squat", "Bench"), edited.map { it.exercise.name })
         assertEquals(1, edited.last().sets.size)
-        assertNull(viewModel.uiState.value.editingSet)
+        assertNull(viewModel.uiState.value.overlay)
     }
 
     /** A finished workout with two completed squat sets of 5 x 100 kg and a 90 s rest. */

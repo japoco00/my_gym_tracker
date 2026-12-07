@@ -4,7 +4,6 @@ import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
 import com.jacopo.mygymtracker.domain.progress.volumeKg
-import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.toWorkoutExercise
 import java.time.Duration
@@ -13,7 +12,7 @@ import java.time.Duration
  * @property workout the finished workout as stored, or `null` while loading.
  * @property prSetIndexes per exercise of [workout], the set that was a personal record, if any.
  * @property editedExercises the unsaved changes while editing, `null` otherwise.
- * @property editingSet the edited set open in the editor sheet, or null.
+ * @property overlay the sheet or dialog covering the screen, or null.
  * @property plates the plates owned in [weightUnit], for the set editor of barbell exercises.
  * @property isClosed the workout was deleted or doesn't exist: leave the screen.
  */
@@ -21,12 +20,9 @@ data class WorkoutDetailUiState(
     val workout: WorkoutSession? = null,
     val prSetIndexes: List<Int?> = emptyList(),
     val editedExercises: List<ExerciseUiState>? = null,
-    val editingSet: EditingSet? = null,
-    val isAddExercisesSheetOpen: Boolean = false,
+    val overlay: WorkoutDetailOverlay? = null,
     val weightUnit: WeightUnit = WeightUnit.KG,
     val plates: List<Double> = WeightUnit.KG.defaultPlates,
-    val isDeleteDialogOpen: Boolean = false,
-    val isDiscardDialogOpen: Boolean = false,
     val isClosed: Boolean = false,
 ) {
     val isEditing: Boolean = editedExercises != null
@@ -44,4 +40,15 @@ data class WorkoutDetailUiState(
     val durationSeconds: Long = workout?.finishedAt?.let { Duration.between(workout.startedAt, it).seconds } ?: 0
     val setCount: Int = shownExercises.sumOf { it.sets.size }
     val volumeKg: Double = shownExercises.sumOf { it.sets.volumeKg() }
+}
+
+/** A sheet or dialog over the workout. Each is modal, so one at a time is all the screen needs. */
+sealed interface WorkoutDetailOverlay {
+    data object AddExercises : WorkoutDetailOverlay
+
+    data class EditSet(val exerciseKey: String, val setKey: String) : WorkoutDetailOverlay
+
+    data object ConfirmDelete : WorkoutDetailOverlay
+
+    data object ConfirmDiscard : WorkoutDetailOverlay
 }

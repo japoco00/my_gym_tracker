@@ -95,46 +95,55 @@ fun WorkoutDetailScreen(
     onEdit: () -> Unit,
     onCancelEdit: () -> Unit,
     onConfirmDiscardEdits: () -> Unit,
-    onDismissDiscardDialog: () -> Unit,
     onSaveEdits: () -> Unit,
     onDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
-    onDismissDeleteDialog: () -> Unit,
     onExerciseClick: (exerciseId: Int) -> Unit,
     onOpenAddExercises: () -> Unit,
-    onDismissAddExercises: () -> Unit,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
     onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
-    onCloseSetEditor: () -> Unit,
+    onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
     celebrate: Boolean = false,
 ) {
     BackHandler(enabled = uiState.isEditing, onBack = onCancelEdit)
 
-    if (uiState.isDiscardDialogOpen) {
-        AlertDialog(
-            onDismissRequest = onDismissDiscardDialog,
+    when (val overlay = uiState.overlay) {
+        null -> Unit
+        WorkoutDetailOverlay.AddExercises -> AddExercisesSheet(
+            onDismiss = onCloseOverlay,
+            onConfirm = onConfirmAddExercises,
+        )
+        is WorkoutDetailOverlay.EditSet -> SetEditorSheet(
+            exercises = uiState.editedExercises.orEmpty(),
+            exerciseKey = overlay.exerciseKey,
+            setKey = overlay.setKey,
+            weightUnit = uiState.weightUnit,
+            plates = uiState.plates,
+            hasRpe = true,
+            onEdit = onEditSet,
+            onDismiss = onCloseOverlay,
+        )
+        WorkoutDetailOverlay.ConfirmDiscard -> AlertDialog(
+            onDismissRequest = onCloseOverlay,
             title = { Text(stringResource(R.string.history_discard_edits_title)) },
             confirmButton = {
                 TextButton(onClick = onConfirmDiscardEdits) { Text(stringResource(R.string.action_discard)) }
             },
             dismissButton = {
-                TextButton(onClick = onDismissDiscardDialog) { Text(stringResource(R.string.history_keep_editing)) }
+                TextButton(onClick = onCloseOverlay) { Text(stringResource(R.string.history_keep_editing)) }
             },
         )
-    }
-
-    if (uiState.isDeleteDialogOpen) {
-        AlertDialog(
-            onDismissRequest = onDismissDeleteDialog,
+        WorkoutDetailOverlay.ConfirmDelete -> AlertDialog(
+            onDismissRequest = onCloseOverlay,
             title = { Text(stringResource(R.string.history_delete_title)) },
             text = { Text(stringResource(R.string.history_delete_message)) },
             confirmButton = {
                 TextButton(onClick = onConfirmDelete) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = onDismissDeleteDialog) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = onCloseOverlay) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -208,26 +217,6 @@ fun WorkoutDetailScreen(
                 }
             }
         }
-    }
-
-    uiState.editingSet?.let { editing ->
-        SetEditorSheet(
-            exercises = uiState.editedExercises.orEmpty(),
-            exerciseKey = editing.exerciseKey,
-            setKey = editing.setKey,
-            weightUnit = uiState.weightUnit,
-            plates = uiState.plates,
-            hasRpe = true,
-            onEdit = onEditSet,
-            onDismiss = onCloseSetEditor,
-        )
-    }
-
-    if (uiState.isAddExercisesSheetOpen) {
-        AddExercisesSheet(
-            onDismiss = onDismissAddExercises,
-            onConfirm = onConfirmAddExercises,
-        )
     }
 }
 
@@ -388,18 +377,15 @@ private fun WorkoutDetailScreenPreview() {
             onEdit = {},
             onCancelEdit = {},
             onConfirmDiscardEdits = {},
-            onDismissDiscardDialog = {},
             onSaveEdits = {},
             onDelete = {},
             onConfirmDelete = {},
-            onDismissDeleteDialog = {},
             onExerciseClick = {},
             onOpenAddExercises = {},
-            onDismissAddExercises = {},
             onConfirmAddExercises = {},
             onOpenSet = { _, _ -> },
             onEditSet = {},
-            onCloseSetEditor = {},
+            onCloseOverlay = {},
         )
     }
 }

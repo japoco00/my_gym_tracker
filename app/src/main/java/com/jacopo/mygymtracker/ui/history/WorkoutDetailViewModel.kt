@@ -13,7 +13,6 @@ import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
 import com.jacopo.mygymtracker.domain.progress.prSetIndex
-import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
 import com.jacopo.mygymtracker.ui.components.toUiState
@@ -53,16 +52,20 @@ class WorkoutDetailViewModel(
     }
 
     fun requestDelete() {
-        _uiState.update { it.copy(isDeleteDialogOpen = true) }
+        showOverlay(WorkoutDetailOverlay.ConfirmDelete)
     }
 
-    fun dismissDeleteDialog() {
-        _uiState.update { it.copy(isDeleteDialogOpen = false) }
+    fun closeOverlay() {
+        _uiState.update { it.copy(overlay = null) }
+    }
+
+    private fun showOverlay(overlay: WorkoutDetailOverlay) {
+        _uiState.update { it.copy(overlay = overlay) }
     }
 
     fun confirmDelete() {
         if (deleteJob != null) return
-        _uiState.update { it.copy(isDeleteDialogOpen = false) }
+        closeOverlay()
         deleteJob = viewModelScope.launch {
             withContext(NonCancellable) { workoutRepository.deleteWorkout(sessionId) }
             _uiState.update { it.copy(isClosed = true) }
@@ -77,34 +80,24 @@ class WorkoutDetailViewModel(
     /** Leaves edit mode, asking first if that would drop changes. */
     fun requestCancelEditing() {
         if (_uiState.value.hasUnsavedEdits) {
-            _uiState.update { it.copy(isDiscardDialogOpen = true) }
+            showOverlay(WorkoutDetailOverlay.ConfirmDiscard)
         } else {
             cancelEditing()
         }
     }
 
-    fun dismissDiscardDialog() {
-        _uiState.update { it.copy(isDiscardDialogOpen = false) }
-    }
-
     /** Leaves edit mode, dropping the unsaved changes. */
     fun cancelEditing() {
-        _uiState.update {
-            it.copy(editedExercises = null, editingSet = null, isAddExercisesSheetOpen = false, isDiscardDialogOpen = false)
-        }
+        _uiState.update { it.copy(editedExercises = null, overlay = null) }
     }
 
     fun openAddExercisesSheet() {
-        _uiState.update { it.copy(isAddExercisesSheetOpen = true) }
-    }
-
-    fun closeAddExercisesSheet() {
-        _uiState.update { it.copy(isAddExercisesSheetOpen = false) }
+        showOverlay(WorkoutDetailOverlay.AddExercises)
     }
 
     /** Adds the catalog exercises not in the workout yet, pre-filled with last time's sets. */
     fun addExercises(selected: List<Exercise>) {
-        closeAddExercisesSheet()
+        closeOverlay()
         val ids = selected.mapNotNull { it.id }.toSet() - editedExerciseIds(_uiState.value)
         if (ids.isEmpty()) return
         viewModelScope.launch {
@@ -127,11 +120,7 @@ class WorkoutDetailViewModel(
     }
 
     fun openSetEditor(exerciseKey: String, setKey: String) {
-        _uiState.update { it.copy(editingSet = EditingSet(exerciseKey, setKey)) }
-    }
-
-    fun closeSetEditor() {
-        _uiState.update { it.copy(editingSet = null) }
+        showOverlay(WorkoutDetailOverlay.EditSet(exerciseKey, setKey))
     }
 
     /** Stores the edits; exercises left without sets are dropped. */
@@ -149,7 +138,7 @@ class WorkoutDetailViewModel(
                     workout = saved,
                     prSetIndexes = prSetIndexes,
                     editedExercises = null,
-                    editingSet = null,
+                    overlay = null,
                     isClosed = saved == null,
                 )
             }
