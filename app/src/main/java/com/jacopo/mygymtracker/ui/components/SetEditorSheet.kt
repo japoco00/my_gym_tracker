@@ -127,6 +127,28 @@ inline fun List<ExerciseUiState>.updateExercise(
     if (exercise.key == exerciseKey) transform(exercise) else exercise
 }
 
+/** Catalog ids of the exercises in the list. */
+fun List<ExerciseUiState>.exerciseIds(): Set<Int> = mapNotNull { it.exercise.id }.toSet()
+
+/**
+ * Appends the [picked] catalog exercises not in the list yet. Each starts with the sets performed last time
+ * ([lastTime], by catalog id) left unticked, or with one empty set.
+ */
+fun List<ExerciseUiState>.plusExercises(
+    picked: List<Exercise>,
+    lastTime: Map<Int, List<LoggedSet>>,
+): List<ExerciseUiState> {
+    val present = exerciseIds()
+    return this + picked.filter { it.id != null && it.id !in present }.map { exercise ->
+        ExerciseUiState(
+            exercise = exercise,
+            sets = lastTime[exercise.id].orEmpty()
+                .map { it.copy(isCompleted = false).toUiState() }
+                .ifEmpty { listOf(SetUiState()) },
+        )
+    }
+}
+
 private inline fun List<ExerciseUiState>.updateSet(
     exerciseKey: String,
     setKey: String,

@@ -9,12 +9,12 @@ import com.jacopo.mygymtracker.data.repository.SettingsRepository
 import com.jacopo.mygymtracker.data.repository.WorkoutRepository
 import com.jacopo.mygymtracker.di.appContainer
 import com.jacopo.mygymtracker.domain.model.Exercise
-import com.jacopo.mygymtracker.domain.model.LoggedSet
-import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
 import com.jacopo.mygymtracker.domain.progress.prSetIndex
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
+import com.jacopo.mygymtracker.ui.components.exerciseIds
+import com.jacopo.mygymtracker.ui.components.plusExercises
 import com.jacopo.mygymtracker.ui.components.toUiState
 import com.jacopo.mygymtracker.ui.components.toWorkoutExercise
 import kotlinx.coroutines.Job
@@ -98,20 +98,11 @@ class WorkoutDetailViewModel(
     /** Adds the catalog exercises not in the workout yet, pre-filled with last time's sets. */
     fun addExercises(selected: List<Exercise>) {
         closeOverlay()
-        val ids = selected.mapNotNull { it.id }.toSet() - editedExerciseIds(_uiState.value)
+        val ids = selected.mapNotNull { it.id }.toSet() - _uiState.value.editedExercises.orEmpty().exerciseIds()
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val lastTime = workoutRepository.getLastPerformance(ids)
-            _uiState.update { state ->
-                val edited = state.editedExercises ?: return@update state
-                val added = selected
-                    .filter { it.id in ids && it.id !in editedExerciseIds(state) }
-                    .map { exercise ->
-                        val sets = lastTime[exercise.id].orEmpty().ifEmpty { listOf(LoggedSet()) }
-                        WorkoutExercise(exercise, sets).toUiState()
-                    }
-                state.copy(editedExercises = edited + added)
-            }
+            _uiState.update { it.copy(editedExercises = it.editedExercises?.plusExercises(selected, lastTime)) }
         }
     }
 
@@ -155,9 +146,6 @@ class WorkoutDetailViewModel(
             prSetIndex(exercise.sets, earlierSets[exercise.exercise.id].orEmpty(), exercise.exercise.trackingType)
         }
     }
-
-    private fun editedExerciseIds(state: WorkoutDetailUiState): Set<Int> =
-        state.editedExercises.orEmpty().mapNotNull { it.exercise.id }.toSet()
 
     companion object {
         fun factory(sessionId: Int): ViewModelProvider.Factory = viewModelFactory {

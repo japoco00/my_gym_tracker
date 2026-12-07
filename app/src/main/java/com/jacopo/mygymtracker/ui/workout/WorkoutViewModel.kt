@@ -16,8 +16,9 @@ import com.jacopo.mygymtracker.domain.warmup.warmUpSets
 import com.jacopo.mygymtracker.resttimer.RestTimerController
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
-import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.apply
+import com.jacopo.mygymtracker.ui.components.exerciseIds
+import com.jacopo.mygymtracker.ui.components.plusExercises
 import com.jacopo.mygymtracker.ui.components.toUiState
 import com.jacopo.mygymtracker.ui.components.updateExercise
 import kotlinx.coroutines.CoroutineScope
@@ -113,25 +114,14 @@ class WorkoutViewModel(
     /** Adds the catalog exercises not in the workout yet, pre-filled with last time's sets. */
     fun addExercises(selected: List<Exercise>) {
         closeOverlay()
-        val ids = selected.mapNotNull { it.id }.toSet() - presentExerciseIds(_uiState.value)
+        val ids = selected.mapNotNull { it.id }.toSet() - _uiState.value.exercises.exerciseIds()
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val previousSets = workoutRepository.getLastPerformance(ids)
             val earlierSets = workoutRepository.getEarlierSets(ids, before = _uiState.value.startedAt)
             editWorkout { state ->
-                val newExercises = selected
-                    .filter { it.id in ids && it.id !in presentExerciseIds(state) }
-                    .map { exercise ->
-                        val lastTime = previousSets[exercise.id].orEmpty()
-                        ExerciseUiState(
-                            exercise = exercise,
-                            sets = lastTime
-                                .map { it.copy(isCompleted = false).toUiState() }
-                                .ifEmpty { listOf(SetUiState()) },
-                        )
-                    }
                 state.copy(
-                    exercises = state.exercises + newExercises,
+                    exercises = state.exercises.plusExercises(selected, previousSets),
                     previousSets = state.previousSets + previousSets,
                     earlierSets = state.earlierSets + earlierSets,
                 )
@@ -301,9 +291,6 @@ class WorkoutViewModel(
     private suspend fun saveDraft() = saveLock.withLock {
         workoutRepository.saveDraft(_uiState.value.toDomain(sessionId))
     }
-
-    private fun presentExerciseIds(state: WorkoutUiState): Set<Int> =
-        state.exercises.mapNotNull { it.exercise.id }.toSet()
 
     /** Applies a change to the logged workout and schedules saving it. */
     private inline fun editWorkout(crossinline transform: (WorkoutUiState) -> WorkoutUiState) {
