@@ -79,7 +79,7 @@ class WorkoutDetailViewModel(
 
     /** Leaves edit mode, asking first if that would drop changes. */
     fun requestCancelEditing() {
-        if (_uiState.value.hasUnsavedEdits) {
+        if (_uiState.value.differsFromStored) {
             showOverlay(WorkoutDetailOverlay.ConfirmDiscard)
         } else {
             cancelEditing()

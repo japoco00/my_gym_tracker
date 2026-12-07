@@ -35,7 +35,7 @@ data class WorkoutDetailUiState(
         editedExercises?.map { it.toWorkoutExercise() } ?: workout?.exercises.orEmpty()
 
     /** Edits that differ from the stored workout; undoing a change by hand counts as no change. Read only on back. */
-    val hasUnsavedEdits: Boolean
+    val differsFromStored: Boolean
         get() = isEditing && shownExercises != workout?.exercises
 
     val durationSeconds: Long = workout?.finishedAt?.let { Duration.between(workout.startedAt, it).seconds } ?: 0
