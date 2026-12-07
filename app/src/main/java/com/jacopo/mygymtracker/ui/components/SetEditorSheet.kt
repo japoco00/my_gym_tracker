@@ -19,7 +19,6 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -115,7 +114,6 @@ fun SetEditorSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SetEditorContent(
     exerciseName: String,
@@ -238,7 +236,6 @@ private fun SetEditorContent(
 }
 
 /** The set types as a connected button group, with exactly one selected. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SetTypeToggles(selected: SetType, onSelect: (SetType) -> Unit, modifier: Modifier = Modifier) {
     val types = SetType.entries
@@ -313,7 +310,6 @@ private fun UseLastTimeChip(last: String, current: String, onClick: () -> Unit) 
 }
 
 /** "Complete set" / "Mark as not done" in a live workout, "Done" where sets can't be ticked. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PrimaryButton(isCompleted: Boolean?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val height = ButtonDefaults.MediumContainerHeight

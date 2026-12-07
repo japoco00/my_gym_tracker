@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -278,7 +277,6 @@ private fun NumberField(
 private fun String.toFieldValue() = TextFieldValue(text = this, selection = TextRange(length))
 
 /** A 56dp round tonal button that squares its corners while pressed. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StepButton(onClick: () -> Unit, enabled: Boolean = true, icon: @Composable () -> Unit) {
     FilledTonalIconButton(

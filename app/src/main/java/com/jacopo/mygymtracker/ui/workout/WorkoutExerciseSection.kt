@@ -201,7 +201,6 @@ fun WorkoutExerciseSection(
  * The PR tag of a set, popping in with a spinning star and a confirm haptic when ticking the set
  * makes it a record. Already shown when the screen opens, it stays still and silent.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LivePrTag(visible: Boolean) {
     val haptics = LocalHapticFeedback.current

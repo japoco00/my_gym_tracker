@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -66,7 +65,6 @@ import com.jacopo.mygymtracker.ui.exercises.AddExercisesSheet
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
 /** Creates or edits a routine. Edits save as you go, so there is no Save button. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoutineDetailScreen(
     uiState: RoutineDetailUiState,
@@ -197,7 +195,6 @@ fun RoutineDetailScreen(
  *
  * @param isNew a new routine opens with the keyboard up on its name, once only.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RoutineHeader(
     name: String,

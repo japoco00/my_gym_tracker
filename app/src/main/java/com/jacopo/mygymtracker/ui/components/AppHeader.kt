@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +36,6 @@ val Typography.headerTitle: TextStyle
  * shows [collapsedSubtitle] instead of the pills. [navigationIcon], [actions] and
  * [bottomContent] (a progress bar, search field, ...) stay visible.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppHeader(
     title: String,
@@ -75,7 +73,6 @@ fun AppHeader(
  *
  * @param expandedHeight the whole expanded bar, title and pills included.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppHeader(
     title: @Composable (expanded: Boolean) -> Unit,

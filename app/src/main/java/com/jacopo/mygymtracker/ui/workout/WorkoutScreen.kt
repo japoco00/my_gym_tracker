@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -79,7 +78,6 @@ private val FloatingControlsClearance = 96.dp
 /** The rest number pulses on each of these final seconds. */
 private const val FINAL_COUNTDOWN_SECONDS = 3L
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutScreen(
     uiState: WorkoutUiState,

@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,7 +86,6 @@ private const val PILL_RISE_MS = 300
 /** Material's emphasized decelerate curve: fast out of the gate, long settle. */
 private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutDetailScreen(
     uiState: WorkoutDetailUiState,
@@ -224,7 +222,7 @@ fun WorkoutDetailScreen(
  * The routine's name over date, duration and volume pills, with a sets badge. Viewing offers
  * Edit and Delete; editing swaps them for Close and Save. With [celebrate], plays [Celebration].
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WorkoutDetailHeader(
     workout: WorkoutSession,

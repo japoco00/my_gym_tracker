@@ -14,7 +14,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -144,7 +143,6 @@ private fun BodyWeightEditorContent(
 }
 
 /** A date picker that starts on [date] and only allows days up to [today] that aren't [takenDates]. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BodyWeightDatePicker(
     date: LocalDate,
@@ -176,7 +174,6 @@ private fun BodyWeightDatePicker(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 private class FreeDaysUpTo(private val today: LocalDate, private val takenDates: Set<LocalDate>) : SelectableDates {
     override fun isSelectableDate(utcTimeMillis: Long): Boolean {
         val day = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()

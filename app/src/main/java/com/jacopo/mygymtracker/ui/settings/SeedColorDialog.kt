@@ -15,7 +15,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -124,7 +123,6 @@ private fun PresetSwatches(selected: Int, isDark: Boolean, onSelect: (Int) -> Un
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HueSlider(hue: Float, onHueChange: (Float) -> Unit) {
     val description = stringResource(R.string.seed_color_hue)

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,7 +64,6 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
 import java.time.Duration
 import java.time.Instant
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseProgressScreen(
     uiState: ExerciseProgressUiState,
@@ -110,7 +108,7 @@ fun ExerciseProgressScreen(
  * The exercise's name over its category and workout count, with the metric's record in a sunny badge, after a
  * "How to" button when the exercise is from the library.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProgressHeader(
     uiState: ExerciseProgressUiState,
