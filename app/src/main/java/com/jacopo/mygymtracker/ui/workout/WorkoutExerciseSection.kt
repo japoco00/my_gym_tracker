@@ -3,14 +3,8 @@ package com.jacopo.mygymtracker.ui.workout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,6 +71,8 @@ import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetRow
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
+import com.jacopo.mygymtracker.ui.components.popIn
+import com.jacopo.mygymtracker.ui.components.popOut
 import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.exercises.HowToMenuItem
 import com.jacopo.mygymtracker.ui.format.formatSet
@@ -204,6 +200,7 @@ fun WorkoutExerciseSection(
  * The PR tag of a set, popping in with a spinning star and a confirm haptic when ticking the set
  * makes it a record. Already shown when the screen opens, it stays still and silent.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LivePrTag(visible: Boolean) {
     val haptics = LocalHapticFeedback.current
@@ -215,12 +212,9 @@ private fun LivePrTag(visible: Boolean) {
         }
         wasVisible = visible
     }
-    AnimatedVisibility(
-        visible = visible,
-        enter = scaleIn(spring(Spring.DampingRatioMediumBouncy)) + fadeIn(),
-        exit = scaleOut() + fadeOut(),
-    ) {
-        val spin by transition.animateFloat(transitionSpec = { spring(stiffness = Spring.StiffnessLow) }) { state ->
+    val spinSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    AnimatedVisibility(visible = visible, enter = popIn(), exit = popOut()) {
+        val spin by transition.animateFloat(transitionSpec = { spinSpec }) { state ->
             if (state == EnterExitState.Visible) 0f else -360f
         }
         PrTag(

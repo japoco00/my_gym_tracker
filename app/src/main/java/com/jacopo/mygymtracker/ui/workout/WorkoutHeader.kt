@@ -1,12 +1,6 @@
 package com.jacopo.mygymtracker.ui.workout
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +31,8 @@ import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.ShapeBadge
+import com.jacopo.mygymtracker.ui.components.popIn
+import com.jacopo.mygymtracker.ui.components.popOut
 import com.jacopo.mygymtracker.ui.components.popScale
 import com.jacopo.mygymtracker.ui.components.rememberElapsedTime
 import com.jacopo.mygymtracker.ui.format.formatVolume
@@ -77,11 +73,7 @@ fun WorkoutHeader(
         pills = {
             Pill(icon = painterResource(R.drawable.ic_timer), text = rememberElapsedTime(startedAt))
             Pill { Text(text = weightUnit.formatVolume(completedVolumeKg)) }
-            AnimatedVisibility(
-                visible = prCount > 0,
-                enter = scaleIn(spring(Spring.DampingRatioMediumBouncy)) + fadeIn(),
-                exit = scaleOut() + fadeOut(),
-            ) {
+            AnimatedVisibility(visible = prCount > 0, enter = popIn(), exit = popOut()) {
                 Pill {
                     Icon(
                         imageVector = Icons.Default.Star,
