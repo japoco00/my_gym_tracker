@@ -169,8 +169,8 @@ fun SetUiState.toLoggedSet(): LoggedSet = LoggedSet(
 )
 
 /**
- * Edits the set at [editingSet] with big stepper cards. Values are saved as they change; the buttons
- * slide the sheet away first and then act, so it never vanishes mid-animation.
+ * Edits the set [setKey] of the exercise [exerciseKey] with big stepper cards. Values are saved as they change;
+ * the buttons slide the sheet away first and then act, so it never vanishes mid-animation.
  *
  * @param previousSets sets performed last time, by catalog exercise id; a chip copies the matching set in.
  * @param canComplete whether a live workout's set can be ticked; false for a plan or a finished workout.
@@ -179,7 +179,8 @@ fun SetUiState.toLoggedSet(): LoggedSet = LoggedSet(
 @Composable
 fun SetEditorSheet(
     exercises: List<ExerciseUiState>,
-    editingSet: EditingSet?,
+    exerciseKey: String,
+    setKey: String,
     weightUnit: WeightUnit,
     plates: List<Double>,
     onEdit: (SetEdit) -> Unit,
@@ -188,11 +189,9 @@ fun SetEditorSheet(
     canComplete: Boolean = false,
     hasRpe: Boolean = false,
 ) {
-    val editing = editingSet ?: return
-    val exercise = exercises.find { it.key == editing.exerciseKey } ?: return
-    val index = exercise.sets.indexOfFirst { it.key == editing.setKey }.takeIf { it >= 0 } ?: return
-    val exerciseKey = exercise.key
-    val setKey = editing.setKey
+    // Gone right after a Delete, while the sheet waits for onDismiss.
+    val exercise = exercises.find { it.key == exerciseKey } ?: return
+    val index = exercise.sets.indexOfFirst { it.key == setKey }.takeIf { it >= 0 } ?: return
     val set = exercise.sets[index]
     val types = exercise.sets.map { it.type }
     AppBottomSheet(onDismissRequest = onDismiss) { hideThen ->

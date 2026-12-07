@@ -210,15 +210,18 @@ fun WorkoutDetailScreen(
         }
     }
 
-    SetEditorSheet(
-        exercises = uiState.editedExercises.orEmpty(),
-        editingSet = uiState.editingSet,
-        weightUnit = uiState.weightUnit,
-        plates = uiState.plates,
-        hasRpe = true,
-        onEdit = onEditSet,
-        onDismiss = onCloseSetEditor,
-    )
+    uiState.editingSet?.let { editing ->
+        SetEditorSheet(
+            exercises = uiState.editedExercises.orEmpty(),
+            exerciseKey = editing.exerciseKey,
+            setKey = editing.setKey,
+            weightUnit = uiState.weightUnit,
+            plates = uiState.plates,
+            hasRpe = true,
+            onEdit = onEditSet,
+            onDismiss = onCloseSetEditor,
+        )
+    }
 
     if (uiState.isAddExercisesSheetOpen) {
         AddExercisesSheet(

@@ -161,14 +161,17 @@ fun RoutineDetailScreen(
     }
 
     // No canComplete or hasRpe: a planned set has nothing to tick or rate, so the main button just closes.
-    SetEditorSheet(
-        exercises = uiState.exercises,
-        editingSet = uiState.editingSet,
-        weightUnit = uiState.weightUnit,
-        plates = uiState.plates,
-        onEdit = onEditSet,
-        onDismiss = onCloseSetEditor,
-    )
+    uiState.editingSet?.let { editing ->
+        SetEditorSheet(
+            exercises = uiState.exercises,
+            exerciseKey = editing.exerciseKey,
+            setKey = editing.setKey,
+            weightUnit = uiState.weightUnit,
+            plates = uiState.plates,
+            onEdit = onEditSet,
+            onDismiss = onCloseSetEditor,
+        )
+    }
 
     uiState.editingRestKey?.let { exerciseKey ->
         val exercise = uiState.exercises.find { it.key == exerciseKey } ?: return@let

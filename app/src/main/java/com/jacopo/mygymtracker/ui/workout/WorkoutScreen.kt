@@ -193,17 +193,20 @@ fun WorkoutScreen(
         }
     }
 
-    SetEditorSheet(
-        exercises = uiState.exercises,
-        editingSet = uiState.editingSet,
-        weightUnit = uiState.weightUnit,
-        plates = uiState.plates,
-        previousSets = uiState.previousSets,
-        canComplete = true,
-        hasRpe = true,
-        onEdit = onEditSet,
-        onDismiss = onCloseSetEditor,
-    )
+    uiState.editingSet?.let { editing ->
+        SetEditorSheet(
+            exercises = uiState.exercises,
+            exerciseKey = editing.exerciseKey,
+            setKey = editing.setKey,
+            weightUnit = uiState.weightUnit,
+            plates = uiState.plates,
+            previousSets = uiState.previousSets,
+            canComplete = true,
+            hasRpe = true,
+            onEdit = onEditSet,
+            onDismiss = onCloseSetEditor,
+        )
+    }
 
     uiState.editingRestKey?.let { exerciseKey ->
         val exercise = uiState.exercises.find { it.key == exerciseKey } ?: return@let
