@@ -6,6 +6,7 @@ import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.jacopo.mygymtracker.R
@@ -40,7 +41,7 @@ fun formatDuration(totalSeconds: Long): String {
 /** Weekday, date and time in the device's locale and time zone, e.g. `Mon, Jul 14 · 6:30 PM`. */
 @Composable
 fun formatWeekdayTime(instant: Instant): String {
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val dateTime = instant.atZone(ZoneId.systemDefault())
     val date = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
     val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
