@@ -46,12 +46,12 @@ class RoutinesViewModel(
     val uiState: StateFlow<RoutinesUiState> = combine(
         routineRepository.observeRoutines(),
         workoutRepository.observeActiveWorkout(),
-        workoutRepository.observeHistory(),
+        workoutRepository.observeLastWorkout(),
         pendingDelete,
-    ) { routines, activeWorkout, history, pending ->
+    ) { routines, activeWorkout, lastWorkout, pending ->
         RoutinesUiState(
             routines = routines.filterNot { it.id == pending?.id },
-            lastWorkout = history.firstOrNull(),
+            lastWorkout = lastWorkout,
             pendingDelete = pending,
             activeWorkout = activeWorkout,
             isLoading = false,

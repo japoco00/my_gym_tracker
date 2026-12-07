@@ -14,6 +14,19 @@ import com.jacopo.mygymtracker.data.local.entity.WorkoutSessionWithExercises
 import com.jacopo.mygymtracker.data.local.entity.WorkoutSummaryRow
 import kotlinx.coroutines.flow.Flow
 
+/** Finished workouts with their completed set count and volume, newest first. */
+private const val SUMMARIES = """
+    SELECT s.sessionId, s.routineId, s.routineName, s.startedAtEpochMs, s.finishedAtEpochMs,
+           COUNT(ls.loggedSetId) AS setCount,
+           COALESCE(SUM(CASE WHEN ls.type = 'WARM_UP' THEN 0 ELSE ls.reps * ls.weightKg END), 0) AS volumeKg
+    FROM workout_sessions s
+    LEFT JOIN workout_exercises we ON we.sessionId = s.sessionId
+    LEFT JOIN logged_sets ls ON ls.workoutExerciseId = we.workoutExerciseId AND ls.isCompleted = 1
+    WHERE s.finishedAtEpochMs IS NOT NULL
+    GROUP BY s.sessionId
+    ORDER BY s.startedAtEpochMs DESC
+"""
+
 @Dao
 interface WorkoutDao {
     @Insert
@@ -70,20 +83,11 @@ interface WorkoutDao {
     @Query("DELETE FROM workout_sessions")
     suspend fun deleteAll()
 
-    @Query(
-        """
-        SELECT s.sessionId, s.routineId, s.routineName, s.startedAtEpochMs, s.finishedAtEpochMs,
-               COUNT(ls.loggedSetId) AS setCount,
-               COALESCE(SUM(CASE WHEN ls.type = 'WARM_UP' THEN 0 ELSE ls.reps * ls.weightKg END), 0) AS volumeKg
-        FROM workout_sessions s
-        LEFT JOIN workout_exercises we ON we.sessionId = s.sessionId
-        LEFT JOIN logged_sets ls ON ls.workoutExerciseId = we.workoutExerciseId AND ls.isCompleted = 1
-        WHERE s.finishedAtEpochMs IS NOT NULL
-        GROUP BY s.sessionId
-        ORDER BY s.startedAtEpochMs DESC
-        """,
-    )
+    @Query(SUMMARIES)
     fun observeSummaries(): Flow<List<WorkoutSummaryRow>>
+
+    @Query("$SUMMARIES LIMIT 1")
+    fun observeLastSummary(): Flow<WorkoutSummaryRow?>
 
     /** The sets of [exerciseId] in its most recent finished session (first occurrence only). */
     @Query(

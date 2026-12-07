@@ -106,6 +106,10 @@ class WorkoutRepository(
     fun observeHistory(): Flow<List<WorkoutSummary>> =
         workoutDao.observeSummaries().map { rows -> rows.map { it.toDomain() } }
 
+    /** Emits the most recent finished workout, or `null` before the first one. */
+    fun observeLastWorkout(): Flow<WorkoutSummary?> =
+        workoutDao.observeLastSummary().map { it?.toDomain() }
+
     /** Emits finished workouts with all their sets, oldest first. */
     fun observeFinishedWorkouts(): Flow<List<WorkoutSession>> =
         workoutDao.observeFinishedWithExercises().map { rows -> rows.map { it.toDomain() } }

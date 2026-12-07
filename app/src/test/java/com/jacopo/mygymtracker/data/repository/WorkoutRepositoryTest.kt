@@ -158,6 +158,18 @@ class WorkoutRepositoryTest {
     }
 
     @Test
+    fun observeLastWorkout_isTheNewestFinishedOne() = runTest {
+        val routine = savedRoutine()
+        assertNull(workouts.observeLastWorkout().first())
+
+        val laterId = finishWorkout(routine, at = 10)
+        finishWorkout(routine, at = 1)
+        workouts.startWorkout(routine, now = time(20))
+
+        assertEquals(laterId, workouts.observeLastWorkout().first()?.id)
+    }
+
+    @Test
     fun observeFinishedWorkouts_skipsActiveOneOldestFirst() = runTest {
         val routine = savedRoutine()
         val laterId = finishWorkout(routine, at = 10)
