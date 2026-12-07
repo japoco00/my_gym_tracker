@@ -220,6 +220,7 @@ private fun ChartCard(uiState: ExerciseProgressUiState, modifier: Modifier = Mod
             ProgressChart(
                 sessions = uiState.chartSessions,
                 metric = uiState.metric,
+                record = uiState.record,
                 weightUnit = uiState.weightUnit,
                 modifier = Modifier
                     .fillMaxWidth()

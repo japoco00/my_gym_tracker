@@ -8,31 +8,31 @@ import com.jacopo.mygymtracker.domain.model.formatWeight
 import com.jacopo.mygymtracker.domain.progress.MetricQuantity
 import com.jacopo.mygymtracker.domain.progress.ProgressMetric
 import com.jacopo.mygymtracker.domain.progress.SessionProgress
-import com.jacopo.mygymtracker.domain.progress.recordFor
 import com.jacopo.mygymtracker.ui.components.DateLineChart
 import com.jacopo.mygymtracker.ui.format.formatDuration
 
 /**
- * Chart of [metric] over [sessions], one point per workout, the record one highlighted; see [DateLineChart].
+ * Chart of [metric] over [sessions], one point per workout, [record] highlighted; see [DateLineChart].
  *
  * @param sessions oldest first; each must have a positive value for [metric].
+ * @param record the session holding the record for [metric], if it is one of [sessions].
  */
 @Composable
 fun ProgressChart(
     sessions: List<SessionProgress>,
     metric: ProgressMetric,
+    record: SessionProgress?,
     weightUnit: WeightUnit,
     modifier: Modifier = Modifier,
 ) {
     val values = remember(sessions, metric, weightUnit) {
         sessions.map { metric.chartValue(checkNotNull(it.valueOf(metric)), weightUnit) }
     }
-    val recordIndex = remember(sessions, metric) { sessions.recordFor(metric)?.let(sessions::indexOf) }
     DateLineChart(
         values = values,
         dates = remember(sessions) { sessions.map(SessionProgress::performedAt) },
         formatY = metric.quantity::formatChartValue,
-        highlightIndex = recordIndex,
+        highlightIndex = record?.let(sessions::indexOf)?.takeIf { it >= 0 },
         modifier = modifier,
     )
 }
