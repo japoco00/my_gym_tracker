@@ -12,6 +12,7 @@ import com.jacopo.mygymtracker.data.repository.BodyWeightRepository
 import com.jacopo.mygymtracker.data.repository.SettingsRepository
 import com.jacopo.mygymtracker.domain.model.BodyWeight
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
+import com.jacopo.mygymtracker.ui.MutableClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -21,7 +22,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Clock
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class BodyWeightViewModelTest {
@@ -73,9 +76,21 @@ class BodyWeightViewModelTest {
         assertEquals(setOf(monday, wednesday), state.takenDates)
     }
 
-    private suspend fun loadedViewModel(): BodyWeightViewModel {
+    @Test
+    fun refreshToday_movesPastMidnight() = runTest {
+        val clock = MutableClock(monday.atTime(23, 59).toInstant(ZoneOffset.UTC))
+        val viewModel = loadedViewModel(clock)
+        assertEquals(monday, viewModel.uiState.value.today)
+
+        clock.instant = tuesday.atTime(0, 1).toInstant(ZoneOffset.UTC)
+        viewModel.refreshToday()
+
+        assertEquals(tuesday, viewModel.uiState.first { it.today != monday }.today)
+    }
+
+    private suspend fun loadedViewModel(clock: Clock = Clock.systemDefaultZone()): BodyWeightViewModel {
         val factory = viewModelFactory {
-            initializer { BodyWeightViewModel(bodyWeights, SettingsRepository(InMemoryPreferencesDataStore())) }
+            initializer { BodyWeightViewModel(bodyWeights, SettingsRepository(InMemoryPreferencesDataStore()), clock) }
         }
         val viewModel = ViewModelProvider.create(viewModels, factory)[BodyWeightViewModel::class]
         viewModel.uiState.first { !it.isLoading }

@@ -20,19 +20,21 @@ import com.jacopo.mygymtracker.domain.model.BodyWeight
 import com.jacopo.mygymtracker.domain.model.PlannedSet
 import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
+import com.jacopo.mygymtracker.ui.MutableClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
@@ -51,6 +53,7 @@ class HomeViewModelTest {
 
     // Wednesday 2025-10-15 at 19:00: an evening.
     private val now = LocalDateTime.of(2025, 10, 15, 19, 0).toInstant(ZoneOffset.UTC)
+    private val clock = MutableClock(now)
 
     @Before
     fun setUp() {
@@ -107,6 +110,19 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun refreshNow_movesPastMidnight() = runTest {
+        finishWorkout(savedRoutine("Push"), at = now - Duration.ofHours(1))
+        val viewModel = loadedViewModel()
+        viewModel.uiState.first { it.situation == HomeSituation.TrainedToday }
+
+        clock.instant = now + Duration.ofDays(1)
+        viewModel.refreshNow()
+
+        val state = viewModel.uiState.first { it.today == LocalDate.of(2025, 10, 16) }
+        assertNotEquals(HomeSituation.TrainedToday, state.situation)
+    }
+
+    @Test
     fun startWorkout_makesItTheActiveOne() = runTest {
         val push = savedRoutine("Push")
         val viewModel = loadedViewModel()
@@ -125,7 +141,7 @@ class HomeViewModelTest {
                     workoutRepository = workouts,
                     settingsRepository = settings,
                     bodyWeightRepository = bodyWeights,
-                    clock = Clock.fixed(now, ZoneOffset.UTC),
+                    clock = clock,
                     firstDayOfWeek = DayOfWeek.MONDAY,
                     seed = seed,
                 )

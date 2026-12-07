@@ -26,6 +26,7 @@ import com.jacopo.mygymtracker.domain.model.WorkoutSummary
 import com.jacopo.mygymtracker.domain.progress.PersonalRecord
 import com.jacopo.mygymtracker.domain.progress.latestRecords
 import com.jacopo.mygymtracker.ui.workout.WorkoutStarter
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -74,12 +75,14 @@ class HomeViewModel(
     workoutRepository: WorkoutRepository,
     settingsRepository: SettingsRepository,
     bodyWeightRepository: BodyWeightRepository,
-    clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = Clock.systemDefaultZone(),
     firstDayOfWeek: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
     seed: Int = Random.nextInt(),
 ) : ViewModel() {
 
     val workoutStarter = WorkoutStarter(workoutRepository, viewModelScope) { uiState.value.activeWorkout }
+
+    private val now = MutableStateFlow(LocalDateTime.now(clock))
 
     val uiState: StateFlow<HomeUiState> = combine(
         combine(
@@ -94,8 +97,8 @@ class HomeViewModel(
             settingsRepository.observeSettings(),
             ::Triple,
         ),
-    ) { (routines, activeWorkout, history), (records, bodyWeights, settings) ->
-        val now = LocalDateTime.now(clock)
+        now,
+    ) { (routines, activeWorkout, history), (records, bodyWeights, settings), now ->
         val today = now.toLocalDate()
         val stats = homeStats(history, today, clock.zone, firstDayOfWeek)
         val upNext = upNext(routines, history.firstNotNullOfOrNull { it.routineId })
@@ -127,6 +130,11 @@ class HomeViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HomeUiState(),
     )
+
+    /** Rereads the clock, so the day and the greeting's time of day catch up, e.g. when the screen comes back. */
+    fun refreshNow() {
+        now.value = LocalDateTime.now(clock)
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

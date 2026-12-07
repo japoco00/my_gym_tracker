@@ -1,6 +1,7 @@
 package com.jacopo.mygymtracker.ui.navigation
 
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -19,7 +20,10 @@ fun NavGraphBuilder.bodyWeightDestination(
     composable<BodyWeightRoute> {
         val viewModel: BodyWeightViewModel = viewModel(factory = BodyWeightViewModel.Factory)
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
+        LifecycleResumeEffect(viewModel) {
+            viewModel.refreshToday()
+            onPauseOrDispose {}
+        }
         BodyWeightScreen(
             uiState = uiState,
             onBack = onNavigateBack,

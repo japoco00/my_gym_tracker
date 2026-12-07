@@ -43,20 +43,22 @@ data class BodyWeightUiState(
 class BodyWeightViewModel(
     private val bodyWeightRepository: BodyWeightRepository,
     settingsRepository: SettingsRepository,
-    clock: Clock = Clock.systemDefaultZone(),
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val editor = MutableStateFlow<BodyWeightEditor?>(null)
+    private val today = MutableStateFlow(LocalDate.now(clock))
 
     val uiState: StateFlow<BodyWeightUiState> = combine(
         bodyWeightRepository.observeAll(),
         settingsRepository.observeSettings(),
         editor,
-    ) { entries, settings, editor ->
+        today,
+    ) { entries, settings, editor, today ->
         BodyWeightUiState(
             entries = entries,
             weightUnit = settings.weightUnit,
-            today = LocalDate.now(clock),
+            today = today,
             editor = editor,
             isLoading = false,
         )
@@ -65,6 +67,11 @@ class BodyWeightViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = BodyWeightUiState(),
     )
+
+    /** Rereads the clock, e.g. when the screen comes back after midnight. */
+    fun refreshToday() {
+        today.value = LocalDate.now(clock)
+    }
 
     /** Opens the log sheet for [entry], or for a new entry. */
     fun openEditor(entry: BodyWeight? = null) {

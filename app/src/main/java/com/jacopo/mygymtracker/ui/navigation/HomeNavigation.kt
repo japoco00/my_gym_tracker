@@ -2,6 +2,7 @@ package com.jacopo.mygymtracker.ui.navigation
 
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
@@ -28,6 +29,10 @@ fun NavGraphBuilder.homeDestination(
     composable<HomeRoute> {
         val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        LifecycleResumeEffect(viewModel) {
+            viewModel.refreshNow()
+            onPauseOrDispose {}
+        }
         val starter = viewModel.workoutStarter
         WorkoutStartHost(starter, uiState.activeWorkout, onOpenWorkout)
 
