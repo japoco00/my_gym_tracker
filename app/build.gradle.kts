@@ -51,8 +51,6 @@ android {
     sourceSets.getByName("debug").assets.directories.add("$projectDir/schemas")
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        // Robolectric needs this on SDK 36+: https://github.com/robolectric/robolectric/issues/11434
-        unitTests.all { it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED") }
     }
 }
 
