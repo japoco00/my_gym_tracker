@@ -130,6 +130,32 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun moveExercise_isSavedAsDraftAndOfferedToTheRoutine() = runTest {
+        val routineId = routines.saveRoutine(
+            routineOf(
+                "Push",
+                newExercise("Squat") to listOf(PlannedSet(5, 100.0)),
+                newExercise("Bench Press") to listOf(PlannedSet(5, 60.0)),
+            ),
+        )
+        val viewModel = loadedViewModel(workouts.startWorkout(routines.getRoutine(routineId)!!)!!)
+        val (squat, bench) = viewModel.uiState.value.exercises
+        val order = listOf("Bench Press", "Squat")
+
+        viewModel.moveExercise(bench.key, squat.key)
+
+        assertEquals(order, viewModel.uiState.value.exercises.map { it.exercise.name })
+        workouts.observeActiveWorkout().first { workout -> workout?.exercises?.map { it.exercise.name } == order }
+
+        viewModel.editSet(SetEdit.Completed(bench.key, bench.sets.first().key, completed = true))
+        viewModel.confirmFinish()
+        viewModel.uiState.first { it.overlay is WorkoutOverlay.UpdateRoutine }
+        viewModel.resolvePendingRoutine(save = true)
+
+        routines.observeRoutines().first { saved -> saved.single().exercises.map { it.exercise.name } == order }
+    }
+
+    @Test
     fun confirmFinish_onEmptyWorkout_savesItAsRoutineOnRequest() = runTest {
         val sessionId = workouts.startWorkout(Routine(name = "Workout"))!!
         val squat = WorkoutExercise(newExercise("Squat"), listOf(LoggedSet(reps = 5, weightKg = 100.0)))

@@ -144,6 +144,20 @@ class RoutineDetailViewModelTest {
     }
 
     @Test
+    fun moveExercise_savesTheNewOrder() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.addNewExercise("Squat", Category.LEGS, TrackingType.WEIGHT_REPS, isBarbell = true)
+        viewModel.addNewExercise("Bench Press", Category.CHEST, TrackingType.WEIGHT_REPS, isBarbell = true)
+        val (squat, bench) = viewModel.uiState.value.exercises
+
+        viewModel.moveExercise(bench.key, squat.key)
+
+        val order = listOf("Bench Press", "Squat")
+        assertEquals(order, viewModel.uiState.value.exercises.map { it.exercise.name })
+        awaitRoutines { routines -> routines.singleOrNull()?.exercises?.map { it.exercise.name } == order }
+    }
+
+    @Test
     fun isNameTaken_ignoresCaseAndSpacesAcrossTheCatalogAndNewExercises() {
         val state = RoutineDetailUiState(
             catalogExercises = listOf(Exercise(id = 1, name = "Bench Press", category = Category.CHEST)),
