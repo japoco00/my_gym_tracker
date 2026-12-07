@@ -41,4 +41,12 @@ class PlateCalculatorTest {
     fun noPlates_leavesEverythingAsRemainder() {
         assertEquals(PlateBreakdown(emptyList(), remainder = 30.0), platesPerSide(60.0, emptyList()))
     }
+
+    @Test
+    fun anAbsurdWeight_stopsAtTheMostPlatesASideHolds() {
+        val breakdown = platesPerSide(1e9, WeightUnit.KG.defaultPlates)
+
+        assertEquals(List(MAX_PLATES_PER_SIDE) { 25.0 }, breakdown.plates)
+        assertEquals(5e8 - 25.0 * MAX_PLATES_PER_SIDE, breakdown.remainder, 1e-6)
+    }
 }
