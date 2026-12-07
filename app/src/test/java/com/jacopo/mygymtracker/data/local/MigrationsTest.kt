@@ -1,6 +1,8 @@
 package com.jacopo.mygymtracker.data.local
 
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -13,7 +15,12 @@ import org.junit.runner.RunWith
 class MigrationsTest {
 
     @get:Rule
-    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        AppDatabase::class.java,
+        emptyList(),
+        AbsolutePathOpenHelperFactory,
+    )
 
     @Test
     fun migrate4To5_keepsDataAndAssignsTrackingTypes() {
@@ -135,5 +142,19 @@ class MigrationsTest {
 
     private companion object {
         const val DB_NAME = "migration-test"
+    }
+}
+
+// shortcut: room-testing 2.8 opens the database by absolute path, and SupportSQLiteDriver (androidx.sqlite
+// <= 2.8.0-alpha04) matches it against the helper's name with substringAfterLast('/'), which never matches a
+// Windows path. Reporting the absolute path as the name hits the exact-match branch instead. Drop once fixed upstream.
+private object AbsolutePathOpenHelperFactory : SupportSQLiteOpenHelper.Factory {
+    private val framework = FrameworkSQLiteOpenHelperFactory()
+
+    override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
+        val path = configuration.name?.let { configuration.context.getDatabasePath(it).absolutePath }
+        return object : SupportSQLiteOpenHelper by framework.create(configuration) {
+            override val databaseName = path
+        }
     }
 }
