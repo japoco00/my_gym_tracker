@@ -253,6 +253,29 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun addExercises_prefillsLastTimeAndSkipsPresentOnes() = runTest {
+        val pull = routines.getRoutine(
+            routines.saveRoutine(
+                routineOf("Pull", newExercise("Row") to listOf(PlannedSet(8, 60.0)), newExercise("Curl") to emptyList()),
+            ),
+        )!!
+        val earlierId = workouts.startWorkout(pull, now = Instant.EPOCH)!!
+        val earlier = workouts.getWorkout(earlierId)!!.withAllSetsCompleted()
+        workouts.finishWorkout(earlier.copy(exercises = earlier.exercises.take(1)), now = Instant.EPOCH.plusSeconds(3600))
+        val viewModel = loadedViewModel(startWorkout())
+        val squat = viewModel.uiState.value.exercises.single().exercise
+        val (row, curl) = pull.exercises.map { it.exercise }
+
+        viewModel.addExercises(listOf(squat, row, curl))
+
+        val added = viewModel.uiState.first { it.exercises.size == 3 }.exercises.drop(1)
+        assertEquals(listOf("Row", "Curl"), added.map { it.exercise.name })
+        assertEquals(listOf(8 to 60.0), added[0].sets.map { it.reps to it.weightKg })
+        assertEquals(listOf(false), added[0].sets.map { it.isCompleted })
+        assertEquals(listOf(0 to 0.0), added[1].sets.map { it.reps to it.weightKg })
+    }
+
+    @Test
     fun totals_countOnlyCompletedSets() = runTest {
         val viewModel = loadedViewModel(startWorkout())
 
