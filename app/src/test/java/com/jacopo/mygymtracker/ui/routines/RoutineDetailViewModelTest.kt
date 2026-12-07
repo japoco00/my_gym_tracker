@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -78,7 +79,7 @@ class RoutineDetailViewModelTest {
 
         // single(): the second save updates the routine inserted by the first.
         val saved = awaitRoutines { routines -> routines.any { it.exercises.isNotEmpty() } }.single()
-        assertFalse(viewModel.uiState.value.isNewExerciseSheetOpen)
+        assertNull(viewModel.uiState.value.overlay)
         val exercise = saved.exercises.single()
         assertEquals("Legs", saved.name)
         assertEquals("Pistol Squat", exercise.exercise.name)

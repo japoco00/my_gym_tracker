@@ -7,14 +7,12 @@ import com.jacopo.mygymtracker.domain.model.RoutineExercise
 import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.isSameExerciseName
-import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetUiState
 
 /**
  * @property id null until a new routine is first saved.
- * @property editingSet the set open in the editor sheet, or null.
- * @property editingRestKey the key of the exercise whose rest is being edited, or null.
+ * @property overlay the sheet covering the screen, or null.
  * @property plates the plates owned in [weightUnit], for the set editor of barbell exercises.
  */
 data class RoutineDetailUiState(
@@ -23,10 +21,7 @@ data class RoutineDetailUiState(
     val note: String? = null,
     val exercises: List<ExerciseUiState> = emptyList(),
     val catalogExercises: List<Exercise> = emptyList(),
-    val isAddExercisesSheetOpen: Boolean = false,
-    val isNewExerciseSheetOpen: Boolean = false,
-    val editingSet: EditingSet? = null,
-    val editingRestKey: String? = null,
+    val overlay: RoutineDetailOverlay? = null,
     val weightUnit: WeightUnit = WeightUnit.KG,
     val defaultRestSeconds: Int = UserSettings.DEFAULT_REST_SECONDS,
     val plates: List<Double> = WeightUnit.KG.defaultPlates,
@@ -44,6 +39,17 @@ data class RoutineDetailUiState(
     fun isNameTaken(name: String): Boolean =
         catalogExercises.any { isSameExerciseName(it.name, name) } ||
             exercises.any { it.exercise.id == null && isSameExerciseName(it.exercise.name, name) }
+}
+
+/** A sheet over the routine. Each is modal, so one at a time is all the screen needs. */
+sealed interface RoutineDetailOverlay {
+    data object AddExercises : RoutineDetailOverlay
+
+    data object NewExercise : RoutineDetailOverlay
+
+    data class EditSet(val exerciseKey: String, val setKey: String) : RoutineDetailOverlay
+
+    data class EditRest(val exerciseKey: String) : RoutineDetailOverlay
 }
 
 // region Mappers

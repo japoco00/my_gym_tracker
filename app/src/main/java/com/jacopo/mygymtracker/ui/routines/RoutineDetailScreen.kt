@@ -74,18 +74,15 @@ fun RoutineDetailScreen(
     onNameChange: (String) -> Unit,
     onNoteChange: (String) -> Unit,
     onOpenAddExercises: () -> Unit,
-    onDismissAddExercises: () -> Unit,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
     onOpenNewExercise: () -> Unit,
-    onDismissNewExercise: () -> Unit,
     onConfirmNewExercise: (name: String, Category, TrackingType, isBarbell: Boolean) -> Unit,
     onRemoveExercise: (exerciseKey: String) -> Unit,
     onOpenRestEditor: (exerciseKey: String) -> Unit,
-    onCloseRestEditor: () -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
     onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
-    onCloseSetEditor: () -> Unit,
+    onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -160,44 +157,38 @@ fun RoutineDetailScreen(
         }
     }
 
-    // No canComplete or hasRpe: a planned set has nothing to tick or rate, so the main button just closes.
-    uiState.editingSet?.let { editing ->
-        SetEditorSheet(
+    when (val overlay = uiState.overlay) {
+        null -> Unit
+        RoutineDetailOverlay.AddExercises -> AddExercisesSheet(
+            onDismiss = onCloseOverlay,
+            onConfirm = onConfirmAddExercises,
+        )
+        RoutineDetailOverlay.NewExercise -> ExerciseEditorSheet(
+            exercise = null,
+            onSave = onConfirmNewExercise,
+            onDismiss = onCloseOverlay,
+            isNameTaken = uiState::isNameTaken,
+        )
+        // No canComplete or hasRpe: a planned set has nothing to tick or rate, so the main button just closes.
+        is RoutineDetailOverlay.EditSet -> SetEditorSheet(
             exercises = uiState.exercises,
-            exerciseKey = editing.exerciseKey,
-            setKey = editing.setKey,
+            exerciseKey = overlay.exerciseKey,
+            setKey = overlay.setKey,
             weightUnit = uiState.weightUnit,
             plates = uiState.plates,
             onEdit = onEditSet,
-            onDismiss = onCloseSetEditor,
+            onDismiss = onCloseOverlay,
         )
-    }
-
-    uiState.editingRestKey?.let { exerciseKey ->
-        val exercise = uiState.exercises.find { it.key == exerciseKey } ?: return@let
-        RestEditorSheet(
-            exerciseName = exercise.exercise.name,
-            restSeconds = exercise.restSeconds,
-            defaultSeconds = uiState.defaultRestSeconds,
-            onRestChange = { onRestChange(exerciseKey, it) },
-            onDismiss = onCloseRestEditor,
-        )
-    }
-
-    if (uiState.isAddExercisesSheetOpen) {
-        AddExercisesSheet(
-            onDismiss = onDismissAddExercises,
-            onConfirm = onConfirmAddExercises,
-        )
-    }
-
-    if (uiState.isNewExerciseSheetOpen) {
-        ExerciseEditorSheet(
-            exercise = null,
-            onSave = onConfirmNewExercise,
-            onDismiss = onDismissNewExercise,
-            isNameTaken = uiState::isNameTaken,
-        )
+        is RoutineDetailOverlay.EditRest -> {
+            val exercise = uiState.exercises.find { it.key == overlay.exerciseKey } ?: return
+            RestEditorSheet(
+                exerciseName = exercise.exercise.name,
+                restSeconds = exercise.restSeconds,
+                defaultSeconds = uiState.defaultRestSeconds,
+                onRestChange = { onRestChange(overlay.exerciseKey, it) },
+                onDismiss = onCloseOverlay,
+            )
+        }
     }
 }
 
@@ -340,18 +331,15 @@ private fun RoutineDetailScreenPreview() {
             onNameChange = {},
             onNoteChange = {},
             onOpenAddExercises = {},
-            onDismissAddExercises = {},
             onConfirmAddExercises = {},
             onOpenNewExercise = {},
-            onDismissNewExercise = {},
             onConfirmNewExercise = { _, _, _, _ -> },
             onRemoveExercise = {},
             onOpenRestEditor = {},
-            onCloseRestEditor = {},
             onRestChange = { _, _ -> },
             onOpenSet = { _, _ -> },
             onEditSet = {},
-            onCloseSetEditor = {},
+            onCloseOverlay = {},
         )
     }
 }

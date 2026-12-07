@@ -13,7 +13,6 @@ import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
-import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
@@ -101,19 +100,19 @@ class RoutineDetailViewModel(
     }
 
     fun openAddExercisesSheet() {
-        _uiState.update { it.copy(isAddExercisesSheetOpen = true) }
-    }
-
-    fun closeAddExercisesSheet() {
-        _uiState.update { it.copy(isAddExercisesSheetOpen = false) }
+        showOverlay(RoutineDetailOverlay.AddExercises)
     }
 
     fun openNewExerciseSheet() {
-        _uiState.update { it.copy(isNewExerciseSheetOpen = true) }
+        showOverlay(RoutineDetailOverlay.NewExercise)
     }
 
-    fun closeNewExerciseSheet() {
-        _uiState.update { it.copy(isNewExerciseSheetOpen = false) }
+    fun closeOverlay() {
+        _uiState.update { it.copy(overlay = null) }
+    }
+
+    private fun showOverlay(overlay: RoutineDetailOverlay) {
+        _uiState.update { it.copy(overlay = overlay) }
     }
 
     /** Adds an exercise that isn't in the catalog yet; saving the routine adds it there. */
@@ -125,7 +124,7 @@ class RoutineDetailViewModel(
             isBarbell = isBarbell,
         )
         editRoutine { state ->
-            state.copy(exercises = state.exercises + exercise.toUiState(), isNewExerciseSheetOpen = false)
+            state.copy(exercises = state.exercises + exercise.toUiState(), overlay = null)
         }
     }
 
@@ -136,29 +135,16 @@ class RoutineDetailViewModel(
             val toAdd = selected
                 .filter { it.name.lowercase() !in existingNames }
                 .map { it.toUiState() }
-            state.copy(
-                exercises = state.exercises + toAdd,
-                isAddExercisesSheetOpen = false,
-            )
+            state.copy(exercises = state.exercises + toAdd, overlay = null)
         }
     }
 
     fun removeExercise(exerciseKey: String) {
-        editRoutine { state ->
-            state.copy(
-                exercises = state.exercises.filterNot { it.key == exerciseKey },
-                editingSet = state.editingSet?.takeIf { it.exerciseKey != exerciseKey },
-                editingRestKey = state.editingRestKey?.takeIf { it != exerciseKey },
-            )
-        }
+        editRoutine { state -> state.copy(exercises = state.exercises.filterNot { it.key == exerciseKey }) }
     }
 
     fun openRestEditor(exerciseKey: String) {
-        _uiState.update { it.copy(editingRestKey = exerciseKey) }
-    }
-
-    fun closeRestEditor() {
-        _uiState.update { it.copy(editingRestKey = null) }
+        showOverlay(RoutineDetailOverlay.EditRest(exerciseKey))
     }
 
     /** Sets the rest after each set of an exercise in this routine; null goes back to the default. */
@@ -171,11 +157,7 @@ class RoutineDetailViewModel(
     }
 
     fun openSetEditor(exerciseKey: String, setKey: String) {
-        _uiState.update { it.copy(editingSet = EditingSet(exerciseKey, setKey)) }
-    }
-
-    fun closeSetEditor() {
-        _uiState.update { it.copy(editingSet = null) }
+        showOverlay(RoutineDetailOverlay.EditSet(exerciseKey, setKey))
     }
 
     /** viewModelScope is already cancelled here, so pending edits are saved in the app scope. */
