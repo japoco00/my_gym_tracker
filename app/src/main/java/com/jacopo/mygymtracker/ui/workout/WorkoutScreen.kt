@@ -62,6 +62,7 @@ import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.resttimer.RestTimer
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.ReorderExercisesSheet
 import com.jacopo.mygymtracker.ui.components.RestEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetEditorSheet
@@ -87,6 +88,8 @@ fun WorkoutScreen(
     onOpenAddExercises: () -> Unit,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
     onRemoveExercise: (exerciseKey: String) -> Unit,
+    onOpenReorder: () -> Unit,
+    onMoveExercise: (fromKey: String, toKey: String) -> Unit,
     onOpenWarmUp: (exerciseKey: String) -> Unit,
     onAddWarmUpSets: (exerciseKey: String) -> Unit,
     onOpenRestEditor: (exerciseKey: String) -> Unit,
@@ -106,6 +109,7 @@ fun WorkoutScreen(
     WorkoutOverlayHost(
         uiState = uiState,
         onConfirmAddExercises = onConfirmAddExercises,
+        onMoveExercise = onMoveExercise,
         onAddWarmUpSets = onAddWarmUpSets,
         onRestChange = onRestChange,
         onEditSet = onEditSet,
@@ -157,6 +161,7 @@ fun WorkoutScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            val canReorder = uiState.exercises.size > 1
             items(items = uiState.exercises, key = { it.key }) { exercise ->
                 val exerciseKey = exercise.key
                 WorkoutExerciseSection(
@@ -167,6 +172,7 @@ fun WorkoutScreen(
                     weightUnit = uiState.weightUnit,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
+                    onReorder = if (canReorder) onOpenReorder else null,
                     onWarmUp = if (exercise.warmUpTargetKg == null) null else { { onOpenWarmUp(exerciseKey) } },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onStartRest = if (uiState.autoStartRest) null else { { onStartRest(exerciseKey) } },
@@ -321,6 +327,7 @@ private fun RestToolbar(
 private fun WorkoutOverlayHost(
     uiState: WorkoutUiState,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
+    onMoveExercise: (fromKey: String, toKey: String) -> Unit,
     onAddWarmUpSets: (exerciseKey: String) -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
     onEditSet: (SetEdit) -> Unit,
@@ -335,6 +342,11 @@ private fun WorkoutOverlayHost(
         WorkoutOverlay.AddExercises -> AddExercisesSheet(
             onDismiss = onDismiss,
             onConfirm = onConfirmAddExercises,
+        )
+        WorkoutOverlay.ReorderExercises -> ReorderExercisesSheet(
+            exercises = uiState.exercises,
+            onMove = onMoveExercise,
+            onDismiss = onDismiss,
         )
         is WorkoutOverlay.EditSet -> SetEditorSheet(
             exercises = uiState.exercises,
@@ -509,6 +521,8 @@ private fun WorkoutScreenSample(restTimer: RestTimer?) {
             onOpenAddExercises = {},
             onConfirmAddExercises = {},
             onRemoveExercise = {},
+            onOpenReorder = {},
+            onMoveExercise = { _, _ -> },
             onOpenWarmUp = {},
             onAddWarmUpSets = {},
             onOpenRestEditor = {},

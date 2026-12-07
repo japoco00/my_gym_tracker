@@ -55,6 +55,8 @@ fun NavGraphBuilder.workoutDestination(
             onOpenAddExercises = viewModel::openAddExercisesSheet,
             onConfirmAddExercises = viewModel::addExercises,
             onRemoveExercise = viewModel::requestRemoveExercise,
+            onOpenReorder = viewModel::openReorderSheet,
+            onMoveExercise = viewModel::moveExercise,
             onOpenWarmUp = viewModel::openWarmUpPreview,
             onAddWarmUpSets = viewModel::addWarmUpSets,
             onOpenRestEditor = viewModel::openRestEditor,

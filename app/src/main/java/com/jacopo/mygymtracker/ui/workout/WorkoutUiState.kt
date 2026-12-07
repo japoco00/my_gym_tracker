@@ -89,6 +89,8 @@ sealed interface WorkoutOverlay {
 
     data class WarmUp(val exerciseKey: String) : WorkoutOverlay
 
+    data object ReorderExercises : WorkoutOverlay
+
     /** Finishing drops the [uncheckedSets] that were never completed. */
     data class ConfirmFinish(val uncheckedSets: Int) : WorkoutOverlay
 

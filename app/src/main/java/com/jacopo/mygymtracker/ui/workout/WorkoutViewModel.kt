@@ -18,6 +18,7 @@ import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
 import com.jacopo.mygymtracker.ui.components.exerciseIds
+import com.jacopo.mygymtracker.ui.components.move
 import com.jacopo.mygymtracker.ui.components.plusExercises
 import com.jacopo.mygymtracker.ui.components.toUiState
 import com.jacopo.mygymtracker.ui.components.updateExercise
@@ -141,6 +142,18 @@ class WorkoutViewModel(
                 overlay = null,
             )
         }
+    }
+
+    fun openReorderSheet() {
+        showOverlay(WorkoutOverlay.ReorderExercises)
+    }
+
+    /**
+     * Moves an exercise to where another one is. The next set to do follows the new order,
+     * and finishing offers to keep the order in the routine, as with any other change to the plan.
+     */
+    fun moveExercise(fromKey: String, toKey: String) {
+        editWorkout { state -> state.copy(exercises = state.exercises.move(fromKey, toKey)) }
     }
 
     fun openWarmUpPreview(exerciseKey: String) {
