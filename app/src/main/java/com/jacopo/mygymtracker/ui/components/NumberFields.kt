@@ -94,7 +94,7 @@ fun WeightField(
     )
 }
 
-/** Shows and edits [seconds] as `m:ss`; a plain number is read as seconds. */
+/** Shows and edits [seconds] as `m:ss`; a plain number is read as seconds. Never goes below [min]. */
 @Composable
 fun DurationField(
     seconds: Int,
@@ -102,6 +102,7 @@ fun DurationField(
     label: String,
     shape: Shape,
     modifier: Modifier = Modifier,
+    min: Int = 0,
 ) {
     NumberField(
         value = seconds.toDouble(),
@@ -113,6 +114,7 @@ fun DurationField(
         label = label,
         shape = shape,
         modifier = modifier,
+        min = min.toDouble(),
     )
 }
 
@@ -176,8 +178,9 @@ private fun parseDuration(text: String): Double? {
  * A card with [label] and the ±[step] on top, then −, the number and +; outlined while typing.
  *
  * Keeps the typed text locally, so partial input like `22.` or an empty field is not
- * overwritten while typing. Only valid numbers are reported. The text is replaced when
- * [value] changes from outside (e.g. the ± buttons) and tidied up when focus leaves.
+ * overwritten while typing. Only valid numbers from [min] up are reported, so the `1` of a
+ * `1:30` being typed doesn't count when [min] is higher; − stops at [min]. The text is replaced
+ * when [value] changes from outside (e.g. the ± buttons) and tidied up when focus leaves.
  * Focusing selects the whole number, so typing replaces it; Done drops focus.
  */
 @Composable
@@ -191,6 +194,7 @@ private fun NumberField(
     label: String,
     shape: Shape,
     modifier: Modifier = Modifier,
+    min: Double = 0.0,
 ) {
     var text by remember { mutableStateOf(format(value).toFieldValue()) }
     var isFocused by remember { mutableStateOf(false) }
@@ -225,7 +229,7 @@ private fun NumberField(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                StepButton(onClick = { onValueChange((value - step).coerceAtLeast(0.0)) }) {
+                StepButton(onClick = { onValueChange((value - step).coerceAtLeast(min)) }, enabled = value > min) {
                     Icon(
                         painter = painterResource(R.drawable.ic_remove),
                         contentDescription = stringResource(R.string.set_decrease, label),
@@ -237,7 +241,7 @@ private fun NumberField(
                         // Also called for cursor moves: only new text is worth reporting.
                         val isNewText = raw.text != text.text
                         text = raw
-                        if (isNewText) parse(raw.text)?.let(onValueChange)
+                        if (isNewText) parse(raw.text)?.takeIf { it >= min }?.let(onValueChange)
                     },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.displaySmall.copy(
@@ -273,9 +277,10 @@ private fun String.toFieldValue() = TextFieldValue(text = this, selection = Text
 /** A 56dp round tonal button that squares its corners while pressed. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StepButton(onClick: () -> Unit, icon: @Composable () -> Unit) {
+private fun StepButton(onClick: () -> Unit, enabled: Boolean = true, icon: @Composable () -> Unit) {
     FilledTonalIconButton(
         onClick = onClick,
+        enabled = enabled,
         shapes = IconButtonDefaults.shapes(IconButtonDefaults.mediumRoundShape, IconButtonDefaults.mediumPressedShape),
         modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
         content = icon,
