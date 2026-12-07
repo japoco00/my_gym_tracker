@@ -69,6 +69,7 @@ import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.ConnectedToggles
 import com.jacopo.mygymtracker.ui.components.SectionLabel
+import com.jacopo.mygymtracker.ui.components.SegmentedColumn
 import com.jacopo.mygymtracker.ui.format.formatDuration
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
@@ -170,163 +171,211 @@ fun SettingsScreen(
                 .padding(16.dp),
         ) {
             SectionLabel(text = stringResource(R.string.settings_profile))
-            SegmentedListItem(
-                onClick = { editName = true },
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-                supportingContent = { Text(text = settings.name.ifBlank { stringResource(R.string.settings_name_unset) }) },
-                trailingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-            ) {
-                Text(text = stringResource(R.string.settings_name))
+            SegmentedColumn {
+                row { shapes ->
+                    SegmentedListItem(
+                        onClick = { editName = true },
+                        shapes = shapes,
+                        supportingContent = { Text(text = settings.name.ifBlank { stringResource(R.string.settings_name_unset) }) },
+                        trailingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_name))
+                    }
+                }
             }
 
             SectionLabel(text = stringResource(R.string.settings_units), modifier = Modifier.padding(top = 16.dp))
-            SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-                supportingContent = { Text(text = stringResource(R.string.settings_weight_unit_description)) },
-                trailingContent = {
-                    ConnectedToggles(
-                        options = WeightUnit.entries,
-                        selected = settings.weightUnit,
-                        onSelect = onWeightUnitChange,
-                        label = { it.label() },
-                    )
-                },
-            ) {
-                Text(text = stringResource(R.string.settings_weight_unit))
+            SegmentedColumn {
+                row { shapes ->
+                    SegmentedListItem(
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.settings_weight_unit_description)) },
+                        trailingContent = {
+                            ConnectedToggles(
+                                options = WeightUnit.entries,
+                                selected = settings.weightUnit,
+                                onSelect = onWeightUnitChange,
+                                label = { it.label() },
+                            )
+                        },
+                    ) {
+                        Text(text = stringResource(R.string.settings_weight_unit))
+                    }
+                }
             }
 
             SectionLabel(text = stringResource(R.string.settings_workout), modifier = Modifier.padding(top = 16.dp))
-            SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 5),
-                supportingContent = { Text(text = stringResource(R.string.settings_rest_time_description)) },
-            ) {
-                Text(text = stringResource(R.string.settings_rest_time))
-            }
-            SegmentedListItem(shapes = ListItemDefaults.segmentedShapes(index = 1, count = 5)) {
-                RestStepper(restSeconds = settings.restSeconds, onChange = onRestSecondsChange)
-            }
-            SwitchItem(
-                checked = settings.autoStartRest,
-                onCheckedChange = onAutoStartRestChange,
-                title = stringResource(R.string.settings_auto_start_rest),
-                description = stringResource(R.string.settings_auto_start_rest_description),
-                shapes = ListItemDefaults.segmentedShapes(index = 2, count = 5),
-            )
-            SwitchItem(
-                checked = settings.keepScreenOn,
-                onCheckedChange = onKeepScreenOnChange,
-                title = stringResource(R.string.settings_keep_screen_on),
-                description = stringResource(R.string.settings_keep_screen_on_description),
-                shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
-            )
-            SegmentedListItem(
-                onClick = onOpenRestAlertSettings,
-                shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
-                supportingContent = { Text(text = stringResource(R.string.settings_rest_alert_description)) },
-                trailingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-            ) {
-                Text(text = stringResource(R.string.settings_rest_alert))
+            SegmentedColumn {
+                row { shapes ->
+                    SegmentedListItem(
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.settings_rest_time_description)) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_rest_time))
+                    }
+                }
+                row { shapes ->
+                    SegmentedListItem(shapes = shapes) {
+                        RestStepper(restSeconds = settings.restSeconds, onChange = onRestSecondsChange)
+                    }
+                }
+                row { shapes ->
+                    SwitchItem(
+                        checked = settings.autoStartRest,
+                        onCheckedChange = onAutoStartRestChange,
+                        title = stringResource(R.string.settings_auto_start_rest),
+                        description = stringResource(R.string.settings_auto_start_rest_description),
+                        shapes = shapes,
+                    )
+                }
+                row { shapes ->
+                    SwitchItem(
+                        checked = settings.keepScreenOn,
+                        onCheckedChange = onKeepScreenOnChange,
+                        title = stringResource(R.string.settings_keep_screen_on),
+                        description = stringResource(R.string.settings_keep_screen_on_description),
+                        shapes = shapes,
+                    )
+                }
+                row { shapes ->
+                    SegmentedListItem(
+                        onClick = onOpenRestAlertSettings,
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.settings_rest_alert_description)) },
+                        trailingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_rest_alert))
+                    }
+                }
             }
 
             SectionLabel(text = stringResource(R.string.settings_plates), modifier = Modifier.padding(top = 16.dp))
-            SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-                supportingContent = { Text(text = stringResource(R.string.settings_plates_description)) },
-            ) {
-                Text(text = stringResource(R.string.settings_plates_owned, settings.weightUnit.label()))
-            }
-            SegmentedListItem(shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2)) {
-                PlateChips(
-                    options = settings.weightUnit.plateOptions,
-                    owned = settings.currentPlates,
-                    onToggle = onPlateToggle,
-                )
+            SegmentedColumn {
+                row { shapes ->
+                    SegmentedListItem(
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.settings_plates_description)) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_plates_owned, settings.weightUnit.label()))
+                    }
+                }
+                row { shapes ->
+                    SegmentedListItem(shapes = shapes) {
+                        PlateChips(
+                            options = settings.weightUnit.plateOptions,
+                            owned = settings.currentPlates,
+                            onToggle = onPlateToggle,
+                        )
+                    }
+                }
             }
 
             SectionLabel(text = stringResource(R.string.settings_appearance), modifier = Modifier.padding(top = 16.dp))
-            // Wallpaper colours arrived in Android 12; older devices get the seed colour row instead of the switch.
-            val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            val showSeedColor = !supportsDynamicColor || !settings.dynamicColor
-            val appearanceCount = 1 + (if (supportsDynamicColor) 1 else 0) + (if (showSeedColor) 1 else 0)
-            SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = appearanceCount),
-                supportingContent = {
-                    ConnectedToggles(
-                        options = ThemeMode.entries,
-                        selected = settings.themeMode,
-                        onSelect = onThemeModeChange,
-                        label = { it.label() },
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                },
-            ) {
-                Text(text = stringResource(R.string.settings_theme))
-            }
-            if (supportsDynamicColor) {
-                SwitchItem(
-                    checked = settings.dynamicColor,
-                    onCheckedChange = onDynamicColorChange,
-                    title = stringResource(R.string.settings_dynamic_color),
-                    description = stringResource(R.string.settings_dynamic_color_description),
-                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = appearanceCount),
-                )
-            }
-            if (showSeedColor) {
-                SegmentedListItem(
-                    onClick = { pickSeedColor = true },
-                    shapes = ListItemDefaults.segmentedShapes(index = appearanceCount - 1, count = appearanceCount),
-                    supportingContent = { Text(text = stringResource(R.string.settings_seed_color_description)) },
-                    // The palette in use is the seed's whenever this row shows.
-                    trailingContent = { ColorSwatch(scheme = MaterialTheme.colorScheme, modifier = Modifier.size(32.dp)) },
-                ) {
-                    Text(text = stringResource(R.string.settings_seed_color))
+            SegmentedColumn {
+                row { shapes ->
+                    SegmentedListItem(
+                        shapes = shapes,
+                        supportingContent = {
+                            ConnectedToggles(
+                                options = ThemeMode.entries,
+                                selected = settings.themeMode,
+                                onSelect = onThemeModeChange,
+                                label = { it.label() },
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        },
+                    ) {
+                        Text(text = stringResource(R.string.settings_theme))
+                    }
+                }
+                // Wallpaper colours arrived in Android 12; older devices get the seed colour row instead of the switch.
+                val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                if (supportsDynamicColor) {
+                    row { shapes ->
+                        SwitchItem(
+                            checked = settings.dynamicColor,
+                            onCheckedChange = onDynamicColorChange,
+                            title = stringResource(R.string.settings_dynamic_color),
+                            description = stringResource(R.string.settings_dynamic_color_description),
+                            shapes = shapes,
+                        )
+                    }
+                }
+                if (!supportsDynamicColor || !settings.dynamicColor) {
+                    row { shapes ->
+                        SegmentedListItem(
+                            onClick = { pickSeedColor = true },
+                            shapes = shapes,
+                            supportingContent = { Text(text = stringResource(R.string.settings_seed_color_description)) },
+                            // The palette in use is the seed's whenever this row shows.
+                            trailingContent = { ColorSwatch(scheme = MaterialTheme.colorScheme, modifier = Modifier.size(32.dp)) },
+                        ) {
+                            Text(text = stringResource(R.string.settings_seed_color))
+                        }
+                    }
                 }
             }
 
             SectionLabel(text = stringResource(R.string.settings_backup), modifier = Modifier.padding(top = 16.dp))
-            SegmentedListItem(
-                onClick = onExportBackup,
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
-                supportingContent = { Text(text = stringResource(R.string.settings_backup_export_description)) },
-            ) {
-                Text(text = stringResource(R.string.settings_backup_export))
-            }
-            SegmentedListItem(
-                onClick = { confirmImport = true },
-                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
-                supportingContent = { Text(text = stringResource(R.string.settings_backup_import_description)) },
-            ) {
-                Text(text = stringResource(R.string.settings_backup_import))
-            }
-            SegmentedListItem(
-                onClick = onExportCsv,
-                shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
-                supportingContent = { Text(text = stringResource(R.string.settings_csv_export_description)) },
-            ) {
-                Text(text = stringResource(R.string.settings_csv_export))
-            }
-            SegmentedListItem(
-                onClick = { strongUnit = settings.weightUnit },
-                shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
-                supportingContent = { Text(text = stringResource(R.string.settings_strong_import_description)) },
-            ) {
-                Text(text = stringResource(R.string.settings_strong_import))
+            SegmentedColumn {
+                row { shapes ->
+                    SegmentedListItem(
+                        onClick = onExportBackup,
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.settings_backup_export_description)) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_backup_export))
+                    }
+                }
+                row { shapes ->
+                    SegmentedListItem(
+                        onClick = { confirmImport = true },
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.settings_backup_import_description)) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_backup_import))
+                    }
+                }
+                row { shapes ->
+                    SegmentedListItem(
+                        onClick = onExportCsv,
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.settings_csv_export_description)) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_csv_export))
+                    }
+                }
+                row { shapes ->
+                    SegmentedListItem(
+                        onClick = { strongUnit = settings.weightUnit },
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.settings_strong_import_description)) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_strong_import))
+                    }
+                }
             }
 
             SectionLabel(text = stringResource(R.string.settings_about), modifier = Modifier.padding(top = 16.dp))
-            SegmentedListItem(
-                onClick = { uriHandler.openUri(LIBRARY_DATA_URL) },
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-                supportingContent = { Text(text = stringResource(R.string.settings_library_data_description)) },
-            ) {
-                Text(text = stringResource(R.string.settings_library_data))
-            }
-            SegmentedListItem(
-                onClick = { uriHandler.openUri(LIBRARY_MEDIA_URL) },
-                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-                supportingContent = { Text(text = stringResource(R.string.library_media_credit)) },
-            ) {
-                Text(text = stringResource(R.string.settings_library_media))
+            SegmentedColumn {
+                row { shapes ->
+                    SegmentedListItem(
+                        onClick = { uriHandler.openUri(LIBRARY_DATA_URL) },
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.settings_library_data_description)) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_library_data))
+                    }
+                }
+                row { shapes ->
+                    SegmentedListItem(
+                        onClick = { uriHandler.openUri(LIBRARY_MEDIA_URL) },
+                        shapes = shapes,
+                        supportingContent = { Text(text = stringResource(R.string.library_media_credit)) },
+                    ) {
+                        Text(text = stringResource(R.string.settings_library_media))
+                    }
+                }
             }
         }
     }

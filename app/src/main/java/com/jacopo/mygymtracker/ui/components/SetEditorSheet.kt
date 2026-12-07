@@ -24,7 +24,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -301,42 +300,46 @@ private fun SetEditorContent(
                 },
             )
         }
-        val fieldCount = (if (trackingType == TrackingType.DURATION) 1 else 2) + (if (onRpeChange != null) 1 else 0)
-        Column(
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            modifier = Modifier.padding(top = 16.dp),
-        ) {
+        SegmentedColumn(modifier = Modifier.padding(top = 16.dp)) {
             when (trackingType) {
-                TrackingType.DURATION -> DurationField(
-                    seconds = durationSeconds,
-                    onSecondsChange = onDurationChange,
-                    label = stringResource(R.string.set_time),
-                    shape = ListItemDefaults.segmentedShapes(index = 0, count = fieldCount).shape,
-                )
+                TrackingType.DURATION -> row { shapes ->
+                    DurationField(
+                        seconds = durationSeconds,
+                        onSecondsChange = onDurationChange,
+                        label = stringResource(R.string.set_time),
+                        shape = shapes.shape,
+                    )
+                }
                 TrackingType.WEIGHT_REPS, TrackingType.REPS -> {
                     val weightLabel = if (trackingType == TrackingType.REPS) R.string.set_added_weight else R.string.set_weight
-                    WeightField(
-                        weightKg = weightKg,
-                        unit = weightUnit,
-                        onWeightKgChange = onWeightChange,
-                        label = stringResource(weightLabel, weightUnit.label()),
-                        shape = ListItemDefaults.segmentedShapes(index = 0, count = fieldCount).shape,
-                    )
-                    RepsField(
-                        reps = reps,
-                        onRepsChange = onRepsChange,
-                        label = stringResource(R.string.set_reps),
-                        shape = ListItemDefaults.segmentedShapes(index = 1, count = fieldCount).shape,
-                    )
+                    row { shapes ->
+                        WeightField(
+                            weightKg = weightKg,
+                            unit = weightUnit,
+                            onWeightKgChange = onWeightChange,
+                            label = stringResource(weightLabel, weightUnit.label()),
+                            shape = shapes.shape,
+                        )
+                    }
+                    row { shapes ->
+                        RepsField(
+                            reps = reps,
+                            onRepsChange = onRepsChange,
+                            label = stringResource(R.string.set_reps),
+                            shape = shapes.shape,
+                        )
+                    }
                 }
             }
             if (onRpeChange != null) {
-                RpeField(
-                    rpe = rpe,
-                    onRpeChange = onRpeChange,
-                    label = stringResource(R.string.set_rpe),
-                    shape = ListItemDefaults.segmentedShapes(index = fieldCount - 1, count = fieldCount).shape,
-                )
+                row { shapes ->
+                    RpeField(
+                        rpe = rpe,
+                        onRpeChange = onRpeChange,
+                        label = stringResource(R.string.set_rpe),
+                        shape = shapes.shape,
+                    )
+                }
             }
         }
         if (plates != null && trackingType == TrackingType.WEIGHT_REPS && weightKg > 0) {
