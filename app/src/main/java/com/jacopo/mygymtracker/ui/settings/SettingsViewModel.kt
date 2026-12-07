@@ -64,8 +64,11 @@ class SettingsViewModel(
 
     /** Adds the workouts in the Strong export at [uri]; weights are in [unit] unless the file names its own. */
     fun importStrong(uri: Uri, unit: WeightUnit) = runBackup {
-        val imported = backupRepository.importStrongCsvFrom(uri, unit) == ImportResult.IMPORTED
-        if (imported) R.string.strong_imported else R.string.strong_invalid_file
+        when (backupRepository.importStrongCsvFrom(uri, unit)) {
+            ImportResult.IMPORTED -> R.string.strong_imported
+            ImportResult.INVALID_FILE -> R.string.strong_invalid_file
+            ImportResult.WORKOUT_IN_PROGRESS -> R.string.backup_workout_in_progress
+        }
     }
 
     /** Runs on the app scope: leaving Settings must not cancel a backup halfway through. */

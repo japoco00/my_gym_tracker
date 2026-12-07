@@ -131,18 +131,22 @@ class BackupRepository(
     /**
      * Adds the workouts in [text], a Strong CSV export (see [strongCsvToWorkouts]), to the history; nothing else
      * changes. Workouts whose start time is already there are skipped, so importing the same file twice adds nothing.
-     * Exercises are matched to the catalog by name, and missing ones are added to it.
+     * Exercises are matched to the catalog by name, and missing ones are added to it. Refused while a workout is in
+     * progress, like [importJson], because new exercises couldn't be linked to the library until the next start.
      */
     suspend fun importStrongCsv(text: String, unit: WeightUnit, zone: ZoneId): ImportResult {
         val workouts = strongCsvToWorkouts(text, unit, zone)?.takeIf { it.isNotEmpty() }
             ?: return ImportResult.INVALID_FILE
-        database.withTransaction {
+        val imported = database.withTransaction {
+            if (workoutDao.hasActive()) return@withTransaction false
             val existing = workoutDao.getStartTimes().toSet()
             workouts.filter { it.startedAt.toEpochMilli() !in existing }.forEach { workout ->
                 val sessionId = workoutDao.insertSession(workout.toEntity()).toInt()
                 workoutDao.writeExercises(sessionId, workout.exercises, exerciseDao)
             }
+            true
         }
+        if (!imported) return ImportResult.WORKOUT_IN_PROGRESS
         exerciseRepository.linkLibrary()
         return ImportResult.IMPORTED
     }

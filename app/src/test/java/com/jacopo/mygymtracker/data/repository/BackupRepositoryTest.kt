@@ -158,6 +158,19 @@ class BackupRepositoryTest {
     }
 
     @Test
+    fun strongImport_isRefusedWhileAWorkoutIsInProgress() = runTest {
+        app.fill()
+        app.workouts.startWorkout(app.routines.observeRoutines().first().single())
+        val csv = "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Seconds\n" +
+            "2024-05-01 18:30:00,Legs,1h,Lunge,1,20,10,0\n"
+
+        assertEquals(ImportResult.WORKOUT_IN_PROGRESS, app.backup.importStrongCsv(csv, WeightUnit.KG, ZoneOffset.UTC))
+
+        assertEquals(listOf("Push"), app.database.workoutDao().getFinishedWithExercises().map { it.toDomain().routineName })
+        assertEquals(listOf("Plank", "Squat"), app.database.exerciseDao().getAll().map { it.name })
+    }
+
+    @Test
     fun imports_linkTheirExercisesToTheLibrary() = runTest {
         val library = ExerciseLibrary(listOf(libraryExercise("0100", "Lunge", "Lunges")))
         val source = TestApp()
