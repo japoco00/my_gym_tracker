@@ -59,11 +59,11 @@ import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.format.formatDate
 import com.jacopo.mygymtracker.ui.format.formatDuration
 import com.jacopo.mygymtracker.ui.format.formatSet
+import com.jacopo.mygymtracker.ui.format.formatWhole
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 import java.time.Duration
 import java.time.Instant
-import kotlin.math.roundToLong
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -294,7 +294,7 @@ private fun ProgressMetric.format(value: Double?, weightUnit: WeightUnit): Strin
 private fun ProgressMetric.valueAndUnit(value: Double, weightUnit: WeightUnit): Pair<String, String> =
     when (quantity) {
         MetricQuantity.WEIGHT_KG -> weightUnit.format(value) to weightUnit.label()
-        MetricQuantity.VOLUME_KG -> weightUnit.fromKg(value).roundToLong().toString() to weightUnit.label()
+        MetricQuantity.VOLUME_KG -> weightUnit.formatWhole(value) to weightUnit.label()
         MetricQuantity.REPS -> value.toInt().let { reps ->
             reps.toString() to pluralStringResource(R.plurals.progress_unit_reps, reps)
         }

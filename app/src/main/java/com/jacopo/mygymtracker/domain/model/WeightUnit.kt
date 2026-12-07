@@ -1,6 +1,7 @@
 package com.jacopo.mygymtracker.domain.model
 
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * Unit used to display and enter weights. Weights are always stored in kilograms.
@@ -35,6 +36,16 @@ enum class WeightUnit(
 
     /** Formats a stored kilogram value in this unit, e.g. `80`, `82.5`, `61.23`. */
     fun format(kg: Double): String = formatWeight(fromKg(kg))
+
+    /** Formats a stored kilogram change with its sign, e.g. `+1.2` or `−0.5`; just `0` when it rounds away. */
+    fun formatChange(deltaKg: Double): String {
+        val magnitude = format(abs(deltaKg))
+        return when {
+            magnitude == "0" -> magnitude
+            deltaKg < 0 -> "−$magnitude"
+            else -> "+$magnitude"
+        }
+    }
 }
 
 /** At most two decimals, no trailing zeros, always `.` as decimal separator. */

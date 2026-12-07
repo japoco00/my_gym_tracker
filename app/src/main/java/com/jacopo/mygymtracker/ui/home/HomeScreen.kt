@@ -80,11 +80,11 @@ import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
 import com.jacopo.mygymtracker.ui.components.isEnteredFromTab
 import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.components.tabSpinIn
+import com.jacopo.mygymtracker.ui.format.formatMinutes
 import com.jacopo.mygymtracker.ui.format.formatRelativeDay
 import com.jacopo.mygymtracker.ui.format.formatVolume
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 import java.time.DayOfWeek
-import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -252,7 +252,7 @@ private fun subline(uiState: HomeUiState): String? {
         stringResource(
             R.string.home_trained_today,
             last.routineName,
-            stringResource(R.string.home_minutes, Duration.between(last.startedAt, last.finishedAt).toMinutes()),
+            formatMinutes(last.startedAt, last.finishedAt),
             uiState.weightUnit.formatVolume(last.volumeKg),
         )
     } else {

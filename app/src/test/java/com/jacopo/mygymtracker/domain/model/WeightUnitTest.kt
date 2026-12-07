@@ -38,4 +38,12 @@ class WeightUnitTest {
         assertEquals("135", WeightUnit.LB.format(storedKg))
         assertEquals("61.23", WeightUnit.KG.format(storedKg))
     }
+
+    @Test
+    fun formatChange_signsOnlyChangesThatShow() {
+        assertEquals("+1.2", WeightUnit.KG.formatChange(1.2))
+        assertEquals("−0.5", WeightUnit.KG.formatChange(-0.5))
+        assertEquals("0", WeightUnit.KG.formatChange(0.001))
+        assertEquals("0", WeightUnit.KG.formatChange(-0.001))
+    }
 }

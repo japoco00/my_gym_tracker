@@ -15,6 +15,7 @@ import com.jacopo.mygymtracker.domain.model.ThemeMode
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.formatWeight
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -37,12 +38,19 @@ fun formatDuration(totalSeconds: Long): String {
 }
 
 /** Weekday, date and time in the device's locale and time zone, e.g. `Mon, Jul 14 · 6:30 PM`. */
+@Composable
 fun formatWeekdayTime(instant: Instant): String {
     val locale = Locale.getDefault()
     val dateTime = instant.atZone(ZoneId.systemDefault())
     val date = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale)
-    return "${date.format(dateTime)} · ${DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(dateTime)}"
+    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+    return date.format(dateTime) + stringResource(R.string.list_separator) + time.format(dateTime)
 }
+
+/** The whole minutes from [start] to [end], e.g. `52 min`. */
+@Composable
+fun formatMinutes(start: Instant, end: Instant): String =
+    stringResource(R.string.home_minutes, Duration.between(start, end).toMinutes())
 
 /** Date in the device's locale and time zone, e.g. `Jul 14, 2025`. */
 fun formatDate(instant: Instant): String = formatDate(instant.atZone(ZoneId.systemDefault()).toLocalDate())
@@ -75,15 +83,26 @@ fun dayMonthFormatter(): DateTimeFormatter {
 fun formatCompact(value: Double): String =
     CompactDecimalFormat.getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT).format(value)
 
+/** [value] with one decimal in the device's locale, e.g. `0.3` or `0,3`. */
+fun formatOneDecimal(value: Double): String = String.format(Locale.getDefault(), "%.1f", value)
+
 /** A weight with its unit, e.g. `78.4 kg`. */
 @Composable
 fun WeightUnit.formatWithUnit(weightKg: Double): String =
     stringResource(R.string.weight_with_unit, format(weightKg), label())
 
+/** A signed weight change with its unit, e.g. `+1.2 kg` or `−0.5 kg`; no sign when it shows as `0 kg`. */
+@Composable
+fun WeightUnit.formatWeightChange(deltaKg: Double): String =
+    stringResource(R.string.weight_with_unit, formatChange(deltaKg), label())
+
+/** A weight in whole units without its unit, e.g. `4320`: volumes are too big for decimals to matter. */
+fun WeightUnit.formatWhole(weightKg: Double): String = fromKg(weightKg).roundToLong().toString()
+
 /** Total volume in whole units, e.g. `4320 kg`. */
 @Composable
 fun WeightUnit.formatVolume(volumeKg: Double): String =
-    stringResource(R.string.weight_with_unit, fromKg(volumeKg).roundToLong().toString(), label())
+    stringResource(R.string.weight_with_unit, formatWhole(volumeKg), label())
 
 /** A set with its unit, e.g. `80 kg × 8`, `+10 kg × 8`, `12 reps` or `1:30`, plus ` · RPE 8.5` if [rpe] is set. */
 @Composable

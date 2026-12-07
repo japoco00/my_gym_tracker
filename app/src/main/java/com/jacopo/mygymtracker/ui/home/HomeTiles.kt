@@ -79,16 +79,16 @@ import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.dayMonthFormatter
 import com.jacopo.mygymtracker.ui.format.formatCompact
 import com.jacopo.mygymtracker.ui.format.formatDate
+import com.jacopo.mygymtracker.ui.format.formatMinutes
+import com.jacopo.mygymtracker.ui.format.formatOneDecimal
 import com.jacopo.mygymtracker.ui.format.formatRelativeDay
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.formatVolume
-import com.jacopo.mygymtracker.ui.format.formatWithUnit
+import com.jacopo.mygymtracker.ui.format.formatWeightChange
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.format.shortDateFormatter
-import java.time.Duration
 import java.time.LocalDate
 import java.time.format.TextStyle
-import kotlin.math.abs
 
 /** Home's stats as a grid of tiles, or a single tile promising them until the first workout. */
 @Composable
@@ -334,12 +334,10 @@ private fun BodyWeightTile(
         }
         BigNumber(value = weightUnit.format(latest.weightKg), caption = weightUnit.label())
         if (trend.size < 2) return@Tile
-        val delta = latest.weightKg - trend.first().weightKg
-        val sign = if (delta < 0) "−" else "+"
         Caption(
             stringResource(
                 R.string.home_body_weight_since,
-                sign + weightUnit.formatWithUnit(abs(delta)),
+                weightUnit.formatWeightChange(latest.weightKg - trend.first().weightKg),
                 shortDateFormatter().format(trend.first().date),
             ),
         )
@@ -426,7 +424,6 @@ private fun RecordsTile(
 private fun FunFactsTile(stats: HomeStats, weightUnit: WeightUnit) {
     val locale = LocalConfiguration.current.locales[0]
     val longest = stats.longestWorkout
-    val minutes = Duration.between(longest.startedAt, longest.finishedAt).toMinutes()
     Tile {
         TileLabel(R.drawable.ic_bolt, stringResource(R.string.home_fun_facts))
         FlowRow(
@@ -444,14 +441,14 @@ private fun FunFactsTile(stats: HomeStats, weightUnit: WeightUnit) {
                 stringResource(
                     R.string.home_fact_longest,
                     longest.routineName.htmlEncode(),
-                    stringResource(R.string.home_minutes, minutes),
+                    formatMinutes(longest.startedAt, longest.finishedAt),
                 ),
             )
             FactChip(
                 stringResource(
                     R.string.home_fact_whales,
                     weightUnit.formatVolume(stats.totalVolumeKg).htmlEncode(),
-                    String.format(locale, "%.1f", stats.totalVolumeKg / BLUE_WHALE_KG),
+                    formatOneDecimal(stats.totalVolumeKg / BLUE_WHALE_KG),
                 ),
             )
             FactChip(
