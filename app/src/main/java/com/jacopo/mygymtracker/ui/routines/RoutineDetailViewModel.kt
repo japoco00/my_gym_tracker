@@ -17,6 +17,7 @@ import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
+import com.jacopo.mygymtracker.ui.components.move
 import com.jacopo.mygymtracker.ui.components.updateExercise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -141,6 +142,15 @@ class RoutineDetailViewModel(
 
     fun removeExercise(exerciseKey: String) {
         editRoutine { state -> state.copy(exercises = state.exercises.filterNot { it.key == exerciseKey }) }
+    }
+
+    fun openReorderSheet() {
+        showOverlay(RoutineDetailOverlay.ReorderExercises)
+    }
+
+    /** Moves an exercise to where another one is; the routine keeps its exercises in this order. */
+    fun moveExercise(fromKey: String, toKey: String) {
+        editRoutine { state -> state.copy(exercises = state.exercises.move(fromKey, toKey)) }
     }
 
     fun openRestEditor(exerciseKey: String) {

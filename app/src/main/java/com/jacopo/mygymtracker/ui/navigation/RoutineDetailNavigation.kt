@@ -57,6 +57,8 @@ fun NavGraphBuilder.routineDetailDestination(
                 onOpenNewExercise = viewModel::openNewExerciseSheet,
                 onConfirmNewExercise = viewModel::addNewExercise,
                 onRemoveExercise = viewModel::removeExercise,
+                onOpenReorder = viewModel::openReorderSheet,
+                onMoveExercise = viewModel::moveExercise,
                 onOpenRestEditor = viewModel::openRestEditor,
                 onRestChange = viewModel::setRest,
                 onOpenSet = viewModel::openSetEditor,

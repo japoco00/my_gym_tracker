@@ -57,6 +57,7 @@ import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.RestEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetEdit
+import com.jacopo.mygymtracker.ui.components.ReorderExercisesSheet
 import com.jacopo.mygymtracker.ui.components.SetEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.headerTitle
@@ -76,6 +77,8 @@ fun RoutineDetailScreen(
     onOpenNewExercise: () -> Unit,
     onConfirmNewExercise: (name: String, Category, TrackingType, isBarbell: Boolean) -> Unit,
     onRemoveExercise: (exerciseKey: String) -> Unit,
+    onOpenReorder: () -> Unit,
+    onMoveExercise: (fromKey: String, toKey: String) -> Unit,
     onOpenRestEditor: (exerciseKey: String) -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
     onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
@@ -112,6 +115,7 @@ fun RoutineDetailScreen(
                 // Scrolling collapses the header, hiding the name field without unfocusing it.
                 .nestedScroll(rememberClearFocusOnDrag()),
         ) {
+            val canReorder = uiState.exercises.size > 1
             items(items = uiState.exercises, key = { it.key }) { exercise ->
                 val exerciseKey = exercise.key
                 RoutineExerciseSection(
@@ -119,6 +123,7 @@ fun RoutineDetailScreen(
                     weightUnit = uiState.weightUnit,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
+                    onReorder = if (canReorder) onOpenReorder else null,
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onOpenSet = { setKey -> onOpenSet(exerciseKey, setKey) },
                     onEditSet = onEditSet,
@@ -187,6 +192,11 @@ fun RoutineDetailScreen(
                 onDismiss = onCloseOverlay,
             )
         }
+        RoutineDetailOverlay.ReorderExercises -> ReorderExercisesSheet(
+            exercises = uiState.exercises,
+            onMove = onMoveExercise,
+            onDismiss = onCloseOverlay,
+        )
     }
 }
 
@@ -335,6 +345,8 @@ private fun RoutineDetailScreenPreview() {
             onOpenNewExercise = {},
             onConfirmNewExercise = { _, _, _, _ -> },
             onRemoveExercise = {},
+            onOpenReorder = {},
+            onMoveExercise = { _, _ -> },
             onOpenRestEditor = {},
             onRestChange = { _, _ -> },
             onOpenSet = { _, _ -> },

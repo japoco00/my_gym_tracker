@@ -53,6 +53,8 @@ sealed interface RoutineDetailOverlay {
     data class EditSet(val exerciseKey: String, val setKey: String) : RoutineDetailOverlay
 
     data class EditRest(val exerciseKey: String) : RoutineDetailOverlay
+
+    data object ReorderExercises : RoutineDetailOverlay
 }
 
 // region Mappers
