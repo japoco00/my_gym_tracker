@@ -113,6 +113,7 @@ fun ExercisesScreen(
     var howToId by rememberSaveable { mutableStateOf<String?>(null) }
     howToId?.let { ExerciseHowToSheet(libraryId = it, onDismiss = { howToId = null }) }
 
+    val list = uiState.list
     // One per list, so each keeps its place while the other is shown.
     val mineListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
@@ -125,7 +126,7 @@ fun ExercisesScreen(
                 actions = {
                     ConnectedToggles(
                         options = listOf(false, true),
-                        selected = uiState.isLibraryShown,
+                        selected = list.isLibraryShown,
                         onSelect = onLibraryShownChange,
                         label = { isLibrary ->
                             stringResource(
@@ -136,23 +137,23 @@ fun ExercisesScreen(
                     )
                 },
                 pills = {
-                    val library = uiState.library
+                    val library = list.library
                     when {
                         uiState.isLoading -> Unit
-                        !uiState.isLibraryShown -> CountPill(R.plurals.exercises_catalog_count, uiState.catalog.size)
+                        !list.isLibraryShown -> CountPill(R.plurals.exercises_catalog_count, list.catalog.size)
                         library != null -> CountPill(R.plurals.exercises_library_count, library.entries.size)
                     }
                 },
                 modifier = Modifier.tabCascade(),
             ) {
                 SearchField(
-                    query = uiState.query,
+                    query = list.query,
                     onQueryChange = onQueryChange,
-                    onSearch = { uiState.createNameWithoutMatches?.let(onCreateExercise) },
+                    onSearch = { (list.header as? ExercisesHeader.CreateCard)?.let { onCreateExercise(it.name) } },
                 )
                 CategoryFilterRow(
-                    categories = uiState.categories,
-                    selected = uiState.categoryFilter,
+                    categories = list.categories,
+                    selected = list.categoryFilter,
                     onSelect = onCategoryFilterChange,
                 )
             }
@@ -162,7 +163,7 @@ fun ExercisesScreen(
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
         LazyColumn(
-            state = if (uiState.isLibraryShown) libraryListState else mineListState,
+            state = if (list.isLibraryShown) libraryListState else mineListState,
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FloatingDockClearance),
             modifier = Modifier
@@ -170,15 +171,15 @@ fun ExercisesScreen(
                 .padding(innerPadding)
                 .nestedScroll(rememberClearFocusOnDrag()),
         ) {
-            if (uiState.isLibraryShown) {
+            if (list.isLibraryShown) {
                 libraryItems(
-                    groups = uiState.libraryGroups,
-                    isLoaded = uiState.library != null,
+                    groups = list.libraryGroups,
+                    isLoaded = list.library != null,
                     onEntryClick = { howToId = it.id },
                 )
             } else {
                 mineItems(
-                    uiState = uiState,
+                    list = list,
                     onCreateExercise = onCreateExercise,
                     onShowLibrary = { onLibraryShownChange(true) },
                     onExerciseClick = onExerciseClick,
@@ -196,7 +197,7 @@ fun ExercisesScreen(
  * yours, leads to them.
  */
 private fun LazyListScope.mineItems(
-    uiState: ExercisesUiState,
+    list: ExerciseList,
     onCreateExercise: (name: String) -> Unit,
     onShowLibrary: () -> Unit,
     onExerciseClick: (Exercise) -> Unit,
@@ -204,51 +205,50 @@ private fun LazyListScope.mineItems(
     onDeleteExercise: (Exercise) -> Unit,
     onShowHowTo: (LibraryExercise) -> Unit,
 ) {
-    val createName = uiState.createName
-    val createNameWithoutMatches = uiState.createNameWithoutMatches
-    if (createNameWithoutMatches != null) {
-        item(key = "create-card") {
+    when (val header = list.header) {
+        is ExercisesHeader.CreateCard -> item(key = "create-card") {
             CreateExerciseCard(
-                name = createNameWithoutMatches,
-                onClick = { onCreateExercise(createNameWithoutMatches) },
+                name = header.name,
+                onClick = { onCreateExercise(header.name) },
                 modifier = Modifier
                     .animateItem()
                     .tabCascade(),
             )
         }
-    } else {
-        // At the top, not the end, so creating never needs a search or a scroll. Hidden by an exact match.
-        val showsCreate = uiState.query.isBlank() || createName != null
-        val libraryMatches = uiState.libraryOnlyMatchCount
-        val count = listOf(showsCreate, libraryMatches > 0).count { it }
-        if (showsCreate) {
-            item(key = "create") {
-                CreateExerciseItem(
-                    name = createName,
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
-                    onClick = { onCreateExercise(createName.orEmpty()) },
-                    modifier = Modifier
-                        .animateItem()
-                        .tabCascade()
-                        .padding(bottom = if (count == 1) 16.dp else 0.dp),
-                )
+        // At the top, not the end, so creating never needs a search or a scroll.
+        is ExercisesHeader.Rows -> {
+            val createName = header.createName
+            val libraryMatches = header.libraryMatches
+            val count = listOf(createName != null, libraryMatches > 0).count { it }
+            if (createName != null) {
+                item(key = "create") {
+                    CreateExerciseItem(
+                        name = createName,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+                        onClick = { onCreateExercise(createName) },
+                        modifier = Modifier
+                            .animateItem()
+                            .tabCascade()
+                            .padding(bottom = if (count == 1) 16.dp else 0.dp),
+                    )
+                }
             }
-        }
-        if (libraryMatches > 0) {
-            item(key = "library-matches") {
-                LibraryMatchesItem(
-                    count = libraryMatches,
-                    shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
-                    onClick = onShowLibrary,
-                    modifier = Modifier
-                        .animateItem()
-                        .tabCascade()
-                        .padding(bottom = 16.dp),
-                )
+            if (libraryMatches > 0) {
+                item(key = "library-matches") {
+                    LibraryMatchesItem(
+                        count = libraryMatches,
+                        shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
+                        onClick = onShowLibrary,
+                        modifier = Modifier
+                            .animateItem()
+                            .tabCascade()
+                            .padding(bottom = 16.dp),
+                    )
+                }
             }
         }
     }
-    if (uiState.visibleGroups.isEmpty() && createName == null) {
+    if (list.visibleGroups.isEmpty() && list.createName == null) {
         item(key = "empty") {
             EmptyStateText(
                 text = stringResource(R.string.exercises_empty),
@@ -258,7 +258,7 @@ private fun LazyListScope.mineItems(
             )
         }
     }
-    uiState.visibleGroups.entries.forEachIndexed { groupIndex, (category, exercises) ->
+    list.visibleGroups.entries.forEachIndexed { groupIndex, (category, exercises) ->
         item(key = "category-${category.name}") {
             SectionLabel(
                 text = category.label(),
@@ -269,7 +269,7 @@ private fun LazyListScope.mineItems(
             )
         }
         itemsIndexed(items = exercises, key = { _, exercise -> checkNotNull(exercise.id) }) { index, exercise ->
-            val entry = uiState.library?.entryOf(exercise)
+            val entry = list.library?.entryOf(exercise)
             ExerciseListItem(
                 exercise = exercise,
                 entry = entry,
@@ -349,10 +349,10 @@ private fun actionItemColors() = ListItemDefaults.segmentedColors(
     trailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
 )
 
-/** A tonal row that creates [name], or a blank exercise without one. */
+/** A tonal row that creates [name], or a blank exercise when it's empty. */
 @Composable
 private fun CreateExerciseItem(
-    name: String?,
+    name: String,
     shapes: ListItemShapes,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -365,7 +365,7 @@ private fun CreateExerciseItem(
         leadingContent = { Icon(imageVector = Icons.Default.Add, contentDescription = null) },
     ) {
         Text(
-            text = if (name == null) {
+            text = if (name.isEmpty()) {
                 stringResource(R.string.exercises_create)
             } else {
                 stringResource(R.string.exercises_create_named, name)
@@ -597,7 +597,7 @@ private fun ExerciseDialogHost(
                 onSave = onSaveExercise,
                 onDismiss = onDismiss,
                 initialName = dialog.name,
-                defaultCategory = uiState.categoryFilter ?: Category.OTHER,
+                defaultCategory = uiState.list.categoryFilter ?: Category.OTHER,
                 isNameTaken = uiState::isNameTaken,
             )
         }
@@ -631,13 +631,14 @@ private fun ExercisesScreenPreview() {
     AppTheme {
         ExercisesScreen(
             uiState = ExercisesUiState(
-                catalog = listOf(
-                    Exercise(id = 1, name = "Bench Press", category = Category.CHEST),
-                    Exercise(id = 2, name = "Incline Dumbbell Press", category = Category.CHEST),
-                    Exercise(id = 3, name = "Squat", category = Category.LEGS),
-                    Exercise(id = 4, name = "Plank", category = Category.CORE, trackingType = TrackingType.DURATION),
+                list = ExerciseList(
+                    catalog = listOf(
+                        Exercise(id = 1, name = "Bench Press", category = Category.CHEST),
+                        Exercise(id = 2, name = "Incline Dumbbell Press", category = Category.CHEST),
+                        Exercise(id = 3, name = "Squat", category = Category.LEGS),
+                        Exercise(id = 4, name = "Plank", category = Category.CORE, trackingType = TrackingType.DURATION),
+                    ),
                 ),
-                categoryFilter = null,
                 isLoading = false,
             ),
             onQueryChange = {},

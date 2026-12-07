@@ -38,17 +38,41 @@ sealed interface ExerciseDialog {
     data class InUse(val exercise: Exercise) : ExerciseDialog
 }
 
-/**
- * @property isLibraryShown whether the list shows the library instead of your exercises.
- */
+/** What tops your exercises, offering to create the query as an exercise. */
+sealed interface ExercisesHeader {
+    /** The search matches nothing, not even in the library: one card creates [name], as does Enter. */
+    data class CreateCard(val name: String) : ExercisesHeader
+
+    /**
+     * Up to two connected rows: one opening the editor at [createName] (blank for a blank query, no row when null),
+     * and one leading to the [libraryMatches] library entries that the search finds and that aren't yours.
+     */
+    data class Rows(val createName: String?, val libraryMatches: Int) : ExercisesHeader
+}
+
 data class ExercisesUiState(
+    val list: ExerciseList = ExerciseList(),
+    val dialog: ExerciseDialog? = null,
+    val isLoading: Boolean = true,
+) {
+    /** Whether [name] belongs to another catalog exercise, or is the name the repository just refused. */
+    fun isNameTaken(name: String): Boolean {
+        val edit = dialog as? ExerciseDialog.Edit ?: return false
+        return edit.rejectedName?.let { isSameExerciseName(it, name) } == true ||
+            list.catalog.any { it.id != edit.exercise?.id && isSameExerciseName(it.name, name) }
+    }
+}
+
+/**
+ * What the list shows: [query] and [categoryFilter] over your exercises or, when [isLibraryShown], the library. Apart
+ * from [ExercisesUiState] so the search runs only when one of these changes, not when a dialog opens.
+ */
+data class ExerciseList(
     val catalog: List<Exercise> = emptyList(),
     val library: ExerciseLibrary? = null,
     val query: String = "",
     val categoryFilter: Category? = null,
     val isLibraryShown: Boolean = false,
-    val dialog: ExerciseDialog? = null,
-    val isLoading: Boolean = true,
 ) {
     private val search = ExerciseSearch(query, catalog, library)
 
@@ -59,7 +83,7 @@ data class ExercisesUiState(
     val visibleGroups: Map<Category, List<Exercise>> = visibleExercises.sortedBy { it.category }.groupBy { it.category }
 
     /** How many library entries in the filtered category match the query and are not yours yet. */
-    val libraryOnlyMatchCount: Int = search.libraryOnly.count { isInFilter(it.category) }
+    private val libraryOnlyMatchCount: Int = search.libraryOnly.count { isInFilter(it.category) }
 
     /**
      * The library list, in the filtered category: without a query all of it, by category then name; with one the
@@ -87,27 +111,21 @@ data class ExercisesUiState(
         .joinToString(" ") { word -> word.replaceFirstChar { it.titlecase() } }
         .takeIf { name -> name.isNotEmpty() && catalog.none { isSameExerciseName(it.name, name) } }
 
-    /**
-     * [createName] when the search matches nothing, not even in the library: the list becomes one big card that
-     * creates it, as does Enter.
-     */
-    val createNameWithoutMatches: String? =
-        createName?.takeIf { !isLibraryShown && visibleExercises.isEmpty() && libraryOnlyMatchCount == 0 }
-
-    /** Whether [name] belongs to another catalog exercise, or is the name the repository just refused. */
-    fun isNameTaken(name: String): Boolean {
-        val edit = dialog as? ExerciseDialog.Edit ?: return false
-        return edit.rejectedName?.let { isSameExerciseName(it, name) } == true ||
-            catalog.any { it.id != edit.exercise?.id && isSameExerciseName(it.name, name) }
-    }
+    /** Over your exercises; the card when the search matches nothing at all, the rows otherwise. */
+    val header: ExercisesHeader =
+        if (createName != null && !isLibraryShown && visibleExercises.isEmpty() && libraryOnlyMatchCount == 0) {
+            ExercisesHeader.CreateCard(createName)
+        } else {
+            ExercisesHeader.Rows(
+                createName = createName ?: if (query.isBlank()) "" else null,
+                libraryMatches = libraryOnlyMatchCount,
+            )
+        }
 
     private fun isInFilter(category: Category): Boolean = categoryFilter == null || category == categoryFilter
 }
 
-class ExercisesViewModel(
-    private val exerciseRepository: ExerciseRepository,
-    library: suspend () -> ExerciseLibrary,
-) : ViewModel() {
+class ExercisesViewModel(private val exerciseRepository: ExerciseRepository) : ViewModel() {
 
     // Updated synchronously so the search field never lags behind typing.
     private val _uiState = MutableStateFlow(ExercisesUiState())
@@ -115,22 +133,18 @@ class ExercisesViewModel(
 
     init {
         viewModelScope.launch {
-            exerciseRepository.observeCatalog().collect { catalog ->
-                _uiState.update { it.copy(catalog = catalog, isLoading = false) }
+            exerciseRepository.observeCatalogWithLibrary().collect { (catalog, library) ->
+                _uiState.update { it.copy(list = it.list.copy(catalog = catalog, library = library), isLoading = false) }
             }
-        }
-        viewModelScope.launch {
-            val loaded = library()
-            _uiState.update { it.copy(library = loaded) }
         }
     }
 
-    fun onQueryChange(query: String) = _uiState.update { it.copy(query = query) }
+    fun onQueryChange(query: String) = updateList { copy(query = query) }
 
-    fun onCategoryFilterChange(category: Category?) = _uiState.update { it.copy(categoryFilter = category) }
+    fun onCategoryFilterChange(category: Category?) = updateList { copy(categoryFilter = category) }
 
     /** Shows the library instead of your exercises, or back; the query and the filter stay. */
-    fun onLibraryShownChange(isShown: Boolean) = _uiState.update { it.copy(isLibraryShown = isShown) }
+    fun onLibraryShownChange(isShown: Boolean) = updateList { copy(isLibraryShown = isShown) }
 
     /** Opens the editor for a new exercise, its name field prefilled with [name]. */
     fun openNewExercise(name: String = "") = showDialog(ExerciseDialog.Edit(exercise = null, name = name))
@@ -177,12 +191,11 @@ class ExercisesViewModel(
 
     private fun showDialog(dialog: ExerciseDialog?) = _uiState.update { it.copy(dialog = dialog) }
 
+    private fun updateList(transform: ExerciseList.() -> ExerciseList) = _uiState.update { it.copy(list = it.list.transform()) }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val container = appContainer()
-                ExercisesViewModel(exerciseRepository = container.exerciseRepository, library = container::exerciseLibrary)
-            }
+            initializer { ExercisesViewModel(appContainer().exerciseRepository) }
         }
     }
 }

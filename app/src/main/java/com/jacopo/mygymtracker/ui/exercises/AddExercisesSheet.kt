@@ -134,7 +134,7 @@ private fun AddExercisesSheetContent(
                     val focusRequester = remember { FocusRequester() }
                     val focusManager = LocalFocusManager.current
                     TextField(
-                        value = uiState.query,
+                        value = uiState.list.query,
                         onValueChange = onQueryChange,
                         placeholder = { Text(text = stringResource(R.string.exercises_search_hint)) },
                         singleLine = true,
@@ -157,9 +157,10 @@ private fun AddExercisesSheetContent(
                 }
             }
 
+            val list = uiState.list
             when {
                 uiState.isLoading -> Unit
-                uiState.mine.isEmpty() && uiState.libraryHits.isEmpty() -> Box(
+                list.mine.isEmpty() && list.libraryHits.isEmpty() -> Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxSize()
@@ -167,7 +168,7 @@ private fun AddExercisesSheetContent(
                 ) {
                     EmptyStateText(
                         text = stringResource(
-                            if (uiState.query.isBlank()) R.string.add_exercises_empty else R.string.exercises_empty,
+                            if (list.query.isBlank()) R.string.add_exercises_empty else R.string.exercises_empty,
                         ),
                         textAlign = TextAlign.Center,
                     )
@@ -179,17 +180,17 @@ private fun AddExercisesSheetContent(
                         .fillMaxSize()
                         .nestedScroll(rememberClearFocusOnDrag()),
                 ) {
-                    items(items = uiState.mine, key = { it.key }) { item ->
+                    items(items = list.mine, key = { it.key }) { item ->
                         PickerRow(item, uiState.isSelected(item), onToggle, onShowHowTo)
                     }
-                    if (uiState.libraryHits.isNotEmpty()) {
+                    if (list.libraryHits.isNotEmpty()) {
                         item(key = "library") {
                             SectionLabel(
                                 text = stringResource(R.string.add_exercises_from_library),
                                 modifier = Modifier.padding(start = 4.dp, top = 16.dp),
                             )
                         }
-                        items(items = uiState.libraryHits, key = { it.key }) { item ->
+                        items(items = list.libraryHits, key = { it.key }) { item ->
                             PickerRow(item, uiState.isSelected(item), onToggle, onShowHowTo)
                         }
                         item(key = "credit") { GymVisualCredit(modifier = Modifier.padding(16.dp)) }
@@ -262,7 +263,7 @@ private fun AddExercisesSheetContentPreview() {
     AppTheme {
         AddExercisesSheetContent(
             uiState = ExercisePickerUiState(
-                catalog = listOf(bench, squat),
+                list = PickerList(catalog = listOf(bench, squat)),
                 selected = listOf(PickerItem.Mine(bench, entry = null)),
                 isLoading = false,
             ),

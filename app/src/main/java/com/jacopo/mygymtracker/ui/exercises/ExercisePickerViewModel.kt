@@ -41,11 +41,18 @@ sealed interface PickerItem {
 
 /** @property selected the picked rows, in picking order. */
 data class ExercisePickerUiState(
+    val list: PickerList = PickerList(),
+    val selected: List<PickerItem> = emptyList(),
+    val isLoading: Boolean = true,
+) {
+    fun isSelected(item: PickerItem): Boolean = selected.any { it.key == item.key }
+}
+
+/** The rows [query] finds. Apart from [ExercisePickerUiState] so picking a row doesn't search again. */
+data class PickerList(
     val catalog: List<Exercise> = emptyList(),
     val library: ExerciseLibrary? = null,
     val query: String = "",
-    val selected: List<PickerItem> = emptyList(),
-    val isLoading: Boolean = true,
 ) {
     private val search = ExerciseSearch(query, catalog, library)
 
@@ -54,15 +61,10 @@ data class ExercisePickerUiState(
 
     /** Library entries matching the query, minus those already in [mine]. Empty without a query. */
     val libraryHits: List<PickerItem.Library> = search.libraryOnly.map { PickerItem.Library(it) }
-
-    fun isSelected(item: PickerItem): Boolean = selected.any { it.key == item.key }
 }
 
 /** Picks exercises of yours and, by searching, from the library; a library pick joins yours on confirm. */
-class ExercisePickerViewModel(
-    private val exerciseRepository: ExerciseRepository,
-    library: suspend () -> ExerciseLibrary,
-) : ViewModel() {
+class ExercisePickerViewModel(private val exerciseRepository: ExerciseRepository) : ViewModel() {
 
     // Updated synchronously so the search field never lags behind typing.
     private val _uiState = MutableStateFlow(ExercisePickerUiState())
@@ -73,17 +75,13 @@ class ExercisePickerViewModel(
 
     init {
         viewModelScope.launch {
-            exerciseRepository.observeCatalog().collect { catalog ->
-                _uiState.update { it.copy(catalog = catalog, isLoading = false) }
+            exerciseRepository.observeCatalogWithLibrary().collect { (catalog, library) ->
+                _uiState.update { it.copy(list = it.list.copy(catalog = catalog, library = library), isLoading = false) }
             }
-        }
-        viewModelScope.launch {
-            val loaded = library()
-            _uiState.update { it.copy(library = loaded) }
         }
     }
 
-    fun onQueryChange(query: String) = _uiState.update { it.copy(query = query) }
+    fun onQueryChange(query: String) = _uiState.update { it.copy(list = it.list.copy(query = query)) }
 
     fun toggle(item: PickerItem) = _uiState.update { state ->
         val selected = state.selected.filterNot { it.key == item.key }
@@ -109,18 +107,12 @@ class ExercisePickerViewModel(
     /** Forgets the query and the picks: the sheet starts afresh every time it opens. */
     fun reset() {
         isConfirming = false
-        _uiState.update { it.copy(query = "", selected = emptyList()) }
+        _uiState.update { it.copy(list = it.list.copy(query = ""), selected = emptyList()) }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val container = appContainer()
-                ExercisePickerViewModel(
-                    exerciseRepository = container.exerciseRepository,
-                    library = container::exerciseLibrary,
-                )
-            }
+            initializer { ExercisePickerViewModel(appContainer().exerciseRepository) }
         }
     }
 }

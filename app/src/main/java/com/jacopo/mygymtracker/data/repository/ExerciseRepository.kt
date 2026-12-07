@@ -12,6 +12,8 @@ import com.jacopo.mygymtracker.domain.model.LibraryExercise
 import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
 import com.jacopo.mygymtracker.domain.model.toExercise
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 /** Access to the reusable exercise catalog and its links to the exercise [library]. */
@@ -24,6 +26,10 @@ class ExerciseRepository(
     /** Emits the whole catalog, sorted by name. */
     fun observeCatalog(): Flow<List<Exercise>> =
         exerciseDao.observeAll().map { exercises -> exercises.map { it.toDomain() } }
+
+    /** Emits the catalog as it changes, with the [library] once it has loaded (`null` until then). */
+    fun observeCatalogWithLibrary(): Flow<Pair<List<Exercise>, ExerciseLibrary?>> =
+        combine(observeCatalog(), flow { emit(null); emit(library()) }) { catalog, library -> catalog to library }
 
     /** Emits one catalog entry, or `null` if it doesn't exist. */
     fun observeExercise(exerciseId: Int): Flow<Exercise?> =

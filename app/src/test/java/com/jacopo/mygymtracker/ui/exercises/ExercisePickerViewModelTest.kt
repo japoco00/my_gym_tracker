@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -53,7 +54,7 @@ class ExercisePickerViewModelTest {
     fun search_matchesYoursLikeTheLibraryAndHidesEntriesYouAlreadyHave() {
         val myPullUp = Exercise(id = 1, name = "Pull Up", category = Category.BACK, libraryId = pullUp.id)
         val bench = Exercise(id = 2, name = "Bench Press", category = Category.CHEST)
-        fun search(query: String) = ExercisePickerUiState(catalog = listOf(myPullUp, bench), library = library, query = query)
+        fun search(query: String) = PickerList(catalog = listOf(myPullUp, bench), library = library, query = query)
 
         // Punctuation and spaces don't matter, and your pull-up hides the library's.
         assertEquals(listOf(myPullUp), search("pull-up").mine.map { it.exercise })
@@ -72,9 +73,9 @@ class ExercisePickerViewModelTest {
         exercises.saveExercise(newExercise("Bench Press", Category.CHEST))
         val viewModel = loadedViewModel()
         viewModel.onQueryChange("pull up")
-        viewModel.toggle(viewModel.uiState.value.libraryHits.single())
+        viewModel.toggle(viewModel.uiState.value.list.libraryHits.single())
         viewModel.onQueryChange("")
-        viewModel.toggle(viewModel.uiState.value.mine.single())
+        viewModel.toggle(viewModel.uiState.value.list.mine.single())
 
         val picked = CompletableDeferred<List<Exercise>>()
         var calls = 0
@@ -89,12 +90,23 @@ class ExercisePickerViewModelTest {
         assertEquals(2, catalog.size)
     }
 
+    @Test
+    fun toggle_keepsTheSearchResults() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onQueryChange("pull up")
+        val list = viewModel.uiState.value.list
+
+        viewModel.toggle(list.libraryHits.single())
+
+        assertSame(list, viewModel.uiState.value.list)
+    }
+
     private suspend fun loadedViewModel(): ExercisePickerViewModel {
         val factory = viewModelFactory {
-            initializer { ExercisePickerViewModel(database.exerciseRepository(library), library = { library }) }
+            initializer { ExercisePickerViewModel(database.exerciseRepository(library)) }
         }
         val viewModel = ViewModelProvider.create(viewModels, factory)[ExercisePickerViewModel::class]
-        viewModel.uiState.first { !it.isLoading && it.library != null }
+        viewModel.uiState.first { !it.isLoading && it.list.library != null }
         return viewModel
     }
 }

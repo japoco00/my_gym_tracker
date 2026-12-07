@@ -23,6 +23,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -71,7 +72,7 @@ class ExercisesViewModelTest {
 
         viewModel.saveExercise("Rdl", Category.LEGS, TrackingType.WEIGHT_REPS, isBarbell = true)
 
-        val state = viewModel.uiState.first { it.query.isEmpty() }
+        val state = viewModel.uiState.first { it.list.query.isEmpty() }
         assertEquals(listOf("Rdl"), exercises.observeCatalog().first().map { it.name })
         assertNull(state.dialog)
     }
@@ -80,7 +81,7 @@ class ExercisesViewModelTest {
     fun isNameTaken_ignoresCaseSpacesAndTheEditedExercise() {
         val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
         val squat = Exercise(id = 2, name = "Front Squat", category = Category.LEGS)
-        val state = ExercisesUiState(catalog = listOf(bench, squat), dialog = ExerciseDialog.Edit(bench))
+        val state = ExercisesUiState(list = ExerciseList(catalog = listOf(bench, squat)), dialog = ExerciseDialog.Edit(bench))
 
         assertFalse(state.isNameTaken("bench press"))
         assertTrue(state.isNameTaken(" front  squat "))
@@ -91,12 +92,12 @@ class ExercisesViewModelTest {
     fun visibleExercises_matchesAQueryWithExtraSpaces() {
         val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
 
-        assertEquals(listOf(bench), ExercisesUiState(catalog = listOf(bench), query = " bench   press").visibleExercises)
+        assertEquals(listOf(bench), ExerciseList(catalog = listOf(bench), query = " bench   press").visibleExercises)
     }
 
     @Test
     fun createName_capitalisesEachWordAndKeepsTheRest() {
-        fun createName(query: String) = ExercisesUiState(query = query).createName
+        fun createName(query: String) = ExerciseList(query = query).createName
 
         assertEquals("Rdl", createName("rdl"))
         assertEquals("RDL", createName("RDL"))
@@ -107,20 +108,22 @@ class ExercisesViewModelTest {
     fun createName_isNullWhenBlankOrAlreadyInTheCatalog() {
         val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
 
-        assertNull(ExercisesUiState(catalog = listOf(bench), query = "  ").createName)
+        assertNull(ExerciseList(catalog = listOf(bench), query = "  ").createName)
         // The filter hides Bench Press, but creating it again would still be a duplicate.
-        assertNull(ExercisesUiState(catalog = listOf(bench), query = "BENCH press", categoryFilter = Category.LEGS).createName)
+        assertNull(ExerciseList(catalog = listOf(bench), query = "BENCH press", categoryFilter = Category.LEGS).createName)
     }
 
     @Test
-    fun createNameWithoutMatches_isSetOnlyWhenTheSearchMatchesNothing() {
+    fun header_isTheCreateCardOnlyWhenTheSearchMatchesNothing() {
         val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
-        fun createNameWithoutMatches(query: String) = ExercisesUiState(catalog = listOf(bench), query = query).createNameWithoutMatches
+        fun header(query: String) = ExerciseList(catalog = listOf(bench), query = query).header
 
-        assertEquals("Rdl", createNameWithoutMatches("rdl"))
+        assertEquals(ExercisesHeader.CreateCard("Rdl"), header("rdl"))
         // "Bench" is not in the catalog, but it matches Bench Press, so the list is not empty.
-        assertNull(createNameWithoutMatches("bench"))
-        assertNull(createNameWithoutMatches(""))
+        assertEquals(ExercisesHeader.Rows(createName = "Bench", libraryMatches = 0), header("bench"))
+        // A blank search offers a blank editor, an exact match nothing.
+        assertEquals(ExercisesHeader.Rows(createName = "", libraryMatches = 0), header(""))
+        assertEquals(ExercisesHeader.Rows(createName = null, libraryMatches = 0), header("bench press"))
     }
 
     @Test
@@ -129,24 +132,33 @@ class ExercisesViewModelTest {
         val panca = Exercise(id = 2, name = "Panca Piana", category = Category.CHEST, libraryId = "bench")
         val library = ExerciseLibrary(listOf(libraryExercise("bench", "Barbell Bench Press", "Bench Press")))
         fun visible(query: String) =
-            ExercisesUiState(catalog = listOf(pullUp, panca), library = library, query = query).visibleExercises
+            ExerciseList(catalog = listOf(pullUp, panca), library = library, query = query).visibleExercises
 
         assertEquals(listOf(pullUp), visible("pullup"))
         assertEquals(listOf(panca), visible("bench press"))
     }
 
     @Test
-    fun createNameWithoutMatches_isNullWhenOnlyTheLibraryMatches() {
+    fun header_leadsToTheLibraryEntriesThatAreNotYours() {
         val library = ExerciseLibrary(listOf(libraryExercise("rdl", "Romanian Deadlift", "RDL")))
 
-        val state = ExercisesUiState(library = library, query = "rdl")
+        val state = ExerciseList(library = library, query = "rdl")
 
-        assertEquals(1, state.libraryOnlyMatchCount)
-        assertEquals("Rdl", state.createName)
-        assertNull(state.createNameWithoutMatches)
+        assertEquals(ExercisesHeader.Rows(createName = "Rdl", libraryMatches = 1), state.header)
         // Once yours, the entry is no longer a library-only match.
         val mine = Exercise(id = 1, name = "Stacco Rumeno", category = Category.LEGS, libraryId = "rdl")
-        assertEquals(0, state.copy(catalog = listOf(mine)).libraryOnlyMatchCount)
+        assertEquals(ExercisesHeader.Rows(createName = "Rdl", libraryMatches = 0), state.copy(catalog = listOf(mine)).header)
+    }
+
+    @Test
+    fun openingADialog_keepsTheSearchResults() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.onQueryChange("bench")
+        val list = viewModel.uiState.value.list
+
+        viewModel.openNewExercise()
+
+        assertSame(list, viewModel.uiState.value.list)
     }
 
     @Test
@@ -156,7 +168,7 @@ class ExercisesViewModelTest {
         val bench = libraryExercise("bench", "Bench Press", category = Category.CHEST)
         val legPress = libraryExercise("leg-press", "Leg Press", category = Category.LEGS)
         val library = ExerciseLibrary(listOf(squat, lunge, bench, legPress))
-        val state = ExercisesUiState(library = library, isLibraryShown = true)
+        val state = ExerciseList(library = library, isLibraryShown = true)
 
         // By category then name; with a query, the group of the best (shortest) match first.
         assertEquals(
@@ -178,7 +190,7 @@ class ExercisesViewModelTest {
     fun categories_areThoseOfTheShownList() {
         val bench = Exercise(id = 1, name = "Bench Press", category = Category.CHEST)
         val library = ExerciseLibrary(listOf(libraryExercise("wrist-curl", "Wrist Curl", category = Category.FOREARMS)))
-        val state = ExercisesUiState(catalog = listOf(bench), library = library)
+        val state = ExerciseList(catalog = listOf(bench), library = library)
 
         assertEquals(listOf(Category.CHEST), state.categories)
         assertEquals(listOf(Category.FOREARMS), state.copy(isLibraryShown = true).categories)
@@ -186,10 +198,10 @@ class ExercisesViewModelTest {
 
     private suspend fun loadedViewModel(): ExercisesViewModel {
         val factory = viewModelFactory {
-            initializer { ExercisesViewModel(exercises) { ExerciseLibrary(emptyList()) } }
+            initializer { ExercisesViewModel(exercises) }
         }
         val viewModel = ViewModelProvider.create(viewModels, factory)[ExercisesViewModel::class]
-        viewModel.uiState.first { !it.isLoading }
+        viewModel.uiState.first { !it.isLoading && it.list.library != null }
         return viewModel
     }
 }
