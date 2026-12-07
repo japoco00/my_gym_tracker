@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.BodyWeight
 import com.jacopo.mygymtracker.domain.model.WeightUnit
+import com.jacopo.mygymtracker.domain.model.formatWeight
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.DateLineChart
@@ -196,8 +197,7 @@ private fun BodyWeightChart(entries: List<BodyWeight>, weightUnit: WeightUnit, m
     DateLineChart(
         values = remember(entries, weightUnit) { entries.map { weightUnit.fromKg(it.weightKg) } },
         dates = remember(entries) { entries.map(BodyWeight::date) },
-        highlightIndex = -1,
-        formatsDuration = false,
+        formatY = ::formatWeight,
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.extraLarge)

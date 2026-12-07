@@ -31,7 +31,6 @@ import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
 import com.patrykandpatrick.vico.core.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.core.common.data.ExtraStore
 import com.patrykandpatrick.vico.core.common.shape.CorneredShape
-import java.text.DecimalFormat
 import java.time.temporal.TemporalAccessor
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -47,16 +46,16 @@ private val HighlightIndexKey = ExtraStore.Key<Int>()
  *
  * @param values oldest first, all positive.
  * @param dates instants or local dates, one per value.
- * @param highlightIndex the point drawn bigger with a halo, e.g. a record; -1 for none.
- * @param formatsDuration labels the y-axis as durations, the values being seconds.
+ * @param formatY labels the y-axis, e.g. [formatDuration] for seconds.
+ * @param highlightIndex the point drawn bigger with a halo, e.g. a record.
  */
 @Composable
 fun DateLineChart(
     values: List<Double>,
     dates: List<TemporalAccessor>,
-    highlightIndex: Int,
-    formatsDuration: Boolean,
+    formatY: (Double) -> String,
     modifier: Modifier = Modifier,
+    highlightIndex: Int? = null,
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
     LaunchedEffect(values, dates, highlightIndex) {
@@ -64,7 +63,7 @@ fun DateLineChart(
             lineSeries { series(values) }
             extras {
                 it[DatesKey] = dates
-                it[HighlightIndexKey] = highlightIndex
+                if (highlightIndex != null) it[HighlightIndexKey] = highlightIndex
             }
         }
     }
@@ -96,13 +95,7 @@ fun DateLineChart(
                     rangeProvider = FitDataRangeProvider,
                 ),
                 startAxis = VerticalAxis.rememberStart(
-                    valueFormatter = remember(formatsDuration) {
-                        if (formatsDuration) {
-                            CartesianValueFormatter { _, value, _ -> formatDuration(value.toLong()) }
-                        } else {
-                            CartesianValueFormatter.decimal(DecimalFormat("#.#"))
-                        }
-                    },
+                    valueFormatter = remember(formatY) { CartesianValueFormatter { _, value, _ -> formatY(value) } },
                 ),
                 bottomAxis = HorizontalAxis.rememberBottom(
                     valueFormatter = remember(dateFormatter) {
