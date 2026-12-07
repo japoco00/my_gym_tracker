@@ -59,8 +59,9 @@ class ExerciseRepository(
     }
 
     /**
-     * The catalog exercise for a library [entry], with an id: the one linked to it, else the one with its name
-     * (linking it now if it isn't linked to another entry), else a new one.
+     * The catalog exercise for a library [entry], with an id: the one linked to it, else the one with its name,
+     * else a new one. A same-name exercise is linked now if it isn't linked yet; one linked to another entry is
+     * returned as it is, since names are unique and the user's exercise wins.
      */
     suspend fun materialise(entry: LibraryExercise): Exercise = database.withTransaction {
         val row = exerciseDao.findByLibraryId(entry.id)

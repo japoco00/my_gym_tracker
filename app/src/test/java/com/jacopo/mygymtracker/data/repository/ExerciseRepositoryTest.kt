@@ -218,6 +218,16 @@ class ExerciseRepositoryTest {
         assertEquals(listOf(added), exercises.observeCatalog().first())
     }
 
+    @Test
+    fun materialise_returnsTheSameNameExerciseLinkedToAnotherEntryAsIs() = runTest {
+        val linked = exercises.materialise(pullUp)
+        exercises.saveExercise(linked.copy(name = "Chin Up"))
+        val chinUp = libraryExercise("0002", "Chin Up", category = Category.BACK)
+
+        assertEquals(linked.copy(name = "Chin Up"), exercises.materialise(chinUp))
+        assertEquals(listOf(linked.copy(name = "Chin Up")), exercises.observeCatalog().first())
+    }
+
     private suspend fun catalogEntry(name: String): Exercise =
         exercises.observeCatalog().first().single { it.name == name }
 
