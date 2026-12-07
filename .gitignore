@@ -36,3 +36,6 @@ google-services.json
 
 # Exercise library: upstream download cache, including the stills the build bundles (media (c) Gym visual, not redistributed)
 tools/exdb/.cache/
+
+# Personal workout exports from Strong, used to test the import
+strong_workouts_*.csv
