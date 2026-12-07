@@ -109,6 +109,7 @@ fun WorkoutExerciseSection(
     onWarmUp: (() -> Unit)?,
     onEditRest: () -> Unit,
     onStartRest: (() -> Unit)?,
+    onOpenSet: (setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -162,7 +163,7 @@ fun WorkoutExerciseSection(
                                 },
                             )
                         },
-                        onClick = { onEditSet(SetEdit.Open(exerciseKey, set.key)) },
+                        onClick = { onOpenSet(set.key) },
                         isHighlighted = set.key == nextSetKey,
                         isDimmed = set.isCompleted,
                     ) {
@@ -327,6 +328,7 @@ private fun WorkoutExerciseSectionPreview() {
             onWarmUp = {},
             onEditRest = {},
             onStartRest = null,
+            onOpenSet = {},
             onEditSet = {},
         )
     }

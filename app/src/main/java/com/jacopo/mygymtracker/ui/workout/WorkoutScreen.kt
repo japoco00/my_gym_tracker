@@ -97,6 +97,7 @@ fun WorkoutScreen(
     onStartRest: (exerciseKey: String) -> Unit,
     onCloseRestEditor: () -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
+    onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     onCloseSetEditor: () -> Unit,
     onAdjustRest: (deltaSeconds: Int) -> Unit,
@@ -172,6 +173,7 @@ fun WorkoutScreen(
                     onWarmUp = if (exercise.warmUpTargetKg == null) null else { { onOpenWarmUp(exerciseKey) } },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onStartRest = if (uiState.autoStartRest) null else { { onStartRest(exerciseKey) } },
+                    onOpenSet = { setKey -> onOpenSet(exerciseKey, setKey) },
                     onEditSet = onEditSet,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -520,6 +522,7 @@ private fun WorkoutScreenSample(restTimer: RestTimer?) {
             onStartRest = {},
             onCloseRestEditor = {},
             onRestChange = { _, _ -> },
+            onOpenSet = { _, _ -> },
             onEditSet = {},
             onCloseSetEditor = {},
             onAdjustRest = {},

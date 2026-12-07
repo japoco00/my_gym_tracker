@@ -63,6 +63,7 @@ fun NavGraphBuilder.workoutDestination(
             onStartRest = viewModel::startRest,
             onCloseRestEditor = viewModel::closeRestEditor,
             onRestChange = viewModel::setRest,
+            onOpenSet = viewModel::openSetEditor,
             onEditSet = viewModel::editSet,
             onCloseSetEditor = viewModel::closeSetEditor,
             onAdjustRest = viewModel::adjustRest,

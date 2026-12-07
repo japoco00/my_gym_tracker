@@ -13,6 +13,7 @@ import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
 import com.jacopo.mygymtracker.domain.progress.prSetIndex
+import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
 import com.jacopo.mygymtracker.ui.components.toUiState
@@ -122,12 +123,11 @@ class WorkoutDetailViewModel(
     }
 
     fun editSet(edit: SetEdit) {
-        _uiState.update { state ->
-            state.copy(
-                editedExercises = state.editedExercises?.apply(edit),
-                editingSet = state.editingSet.apply(edit),
-            )
-        }
+        _uiState.update { it.copy(editedExercises = it.editedExercises?.apply(edit)) }
+    }
+
+    fun openSetEditor(exerciseKey: String, setKey: String) {
+        _uiState.update { it.copy(editingSet = EditingSet(exerciseKey, setKey)) }
     }
 
     fun closeSetEditor() {

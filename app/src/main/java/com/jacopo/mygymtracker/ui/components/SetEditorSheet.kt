@@ -87,14 +87,13 @@ data class SetUiState(
 /** Which set is open in a [SetEditorSheet], by the UI keys of its exercise and of itself. */
 data class EditingSet(val exerciseKey: String, val setKey: String)
 
-/** An edit to an exercise's set list or to the [EditingSet] open in [SetEditorSheet]. */
+/** An edit to an exercise's set list. */
 sealed interface SetEdit {
     val exerciseKey: String
 
     /** Adds a set that copies the last one, so the next set is usually one tap away. */
     data class Add(override val exerciseKey: String) : SetEdit
     data class Delete(override val exerciseKey: String, val setKey: String) : SetEdit
-    data class Open(override val exerciseKey: String, val setKey: String) : SetEdit
     data class Reps(override val exerciseKey: String, val setKey: String, val reps: Int) : SetEdit
     data class Weight(override val exerciseKey: String, val setKey: String, val weightKg: Double) : SetEdit
     data class Duration(override val exerciseKey: String, val setKey: String, val seconds: Int) : SetEdit
@@ -104,7 +103,6 @@ sealed interface SetEdit {
 }
 
 fun List<ExerciseUiState>.apply(edit: SetEdit): List<ExerciseUiState> = when (edit) {
-    is SetEdit.Open -> this
     is SetEdit.Add -> updateExercise(edit.exerciseKey) { exercise ->
         val lastSet = exercise.sets.lastOrNull()
         val nextSet = SetUiState(
@@ -123,12 +121,6 @@ fun List<ExerciseUiState>.apply(edit: SetEdit): List<ExerciseUiState> = when (ed
     is SetEdit.Type -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(type = edit.type) }
     is SetEdit.Rpe -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(rpe = edit.rpe) }
     is SetEdit.Completed -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(isCompleted = edit.completed) }
-}
-
-fun EditingSet?.apply(edit: SetEdit): EditingSet? = when (edit) {
-    is SetEdit.Open -> EditingSet(edit.exerciseKey, edit.setKey)
-    is SetEdit.Delete -> this?.takeIf { it.setKey != edit.setKey }
-    else -> this
 }
 
 inline fun List<ExerciseUiState>.updateExercise(
@@ -228,7 +220,12 @@ fun SetEditorSheet(
                     onDismiss()
                 }
             },
-            onDelete = { hideThen { onEdit(SetEdit.Delete(exerciseKey, setKey)) } },
+            onDelete = {
+                hideThen {
+                    onEdit(SetEdit.Delete(exerciseKey, setKey))
+                    onDismiss()
+                }
+            },
         )
     }
 }

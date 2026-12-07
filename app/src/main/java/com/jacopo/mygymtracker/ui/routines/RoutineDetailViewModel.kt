@@ -13,6 +13,7 @@ import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
+import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
@@ -166,16 +167,11 @@ class RoutineDetailViewModel(
     }
 
     fun editSet(edit: SetEdit) {
-        if (edit is SetEdit.Open) {
-            _uiState.update { it.copy(editingSet = it.editingSet.apply(edit)) }
-            return
-        }
-        editRoutine { state ->
-            state.copy(
-                exercises = state.exercises.apply(edit),
-                editingSet = state.editingSet.apply(edit),
-            )
-        }
+        editRoutine { state -> state.copy(exercises = state.exercises.apply(edit)) }
+    }
+
+    fun openSetEditor(exerciseKey: String, setKey: String) {
+        _uiState.update { it.copy(editingSet = EditingSet(exerciseKey, setKey)) }
     }
 
     fun closeSetEditor() {

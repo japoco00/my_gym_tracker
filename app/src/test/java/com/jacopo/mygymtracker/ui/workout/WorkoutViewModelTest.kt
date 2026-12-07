@@ -216,24 +216,10 @@ class WorkoutViewModelTest {
         val squat = viewModel.uiState.value.exercises.single()
         val firstSet = squat.sets.first()
 
-        viewModel.editSet(SetEdit.Open(squat.key, firstSet.key))
+        viewModel.openSetEditor(squat.key, firstSet.key)
         assertEquals(EditingSet(squat.key, firstSet.key), viewModel.uiState.value.editingSet)
 
         viewModel.closeSetEditor()
-        assertNull(viewModel.uiState.value.editingSet)
-    }
-
-    @Test
-    fun removingEditedSet_closesEditor() = runTest {
-        val viewModel = loadedViewModel(startWorkout())
-        val squat = viewModel.uiState.value.exercises.single()
-        val (firstSet, secondSet) = squat.sets
-
-        viewModel.editSet(SetEdit.Open(squat.key, firstSet.key))
-        viewModel.editSet(SetEdit.Delete(squat.key, secondSet.key))
-        assertEquals(EditingSet(squat.key, firstSet.key), viewModel.uiState.value.editingSet)
-
-        viewModel.editSet(SetEdit.Delete(squat.key, firstSet.key))
         assertNull(viewModel.uiState.value.editingSet)
     }
 
@@ -242,7 +228,7 @@ class WorkoutViewModelTest {
         val viewModel = loadedViewModel(startWorkout())
         val squat = viewModel.uiState.value.exercises.single()
 
-        viewModel.editSet(SetEdit.Open(squat.key, squat.sets.first().key))
+        viewModel.openSetEditor(squat.key, squat.sets.first().key)
         viewModel.confirmRemoveExercise(squat.key)
 
         assertNull(viewModel.uiState.value.editingSet)

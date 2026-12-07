@@ -14,6 +14,7 @@ import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.domain.model.toRoutineExercises
 import com.jacopo.mygymtracker.domain.warmup.warmUpSets
 import com.jacopo.mygymtracker.resttimer.RestTimerController
+import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetUiState
@@ -194,20 +195,19 @@ class WorkoutViewModel(
      * unless auto-start is off in the settings.
      */
     fun editSet(edit: SetEdit) {
-        if (edit is SetEdit.Open) {
-            _uiState.update { it.copy(editingSet = it.editingSet.apply(edit)) }
-            return
-        }
         editWorkout { state ->
             state.copy(
                 exercises = state.exercises.apply(edit),
-                editingSet = state.editingSet.apply(edit),
                 lastToggledSetKey = if (edit is SetEdit.Completed) edit.setKey else state.lastToggledSetKey,
             )
         }
         if (edit is SetEdit.Completed && edit.completed && _uiState.value.autoStartRest) {
             startRest(edit.exerciseKey)
         }
+    }
+
+    fun openSetEditor(exerciseKey: String, setKey: String) {
+        _uiState.update { it.copy(editingSet = EditingSet(exerciseKey, setKey)) }
     }
 
     fun closeSetEditor() {

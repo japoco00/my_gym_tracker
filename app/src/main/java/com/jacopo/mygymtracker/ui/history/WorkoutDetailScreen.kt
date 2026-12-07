@@ -104,6 +104,7 @@ fun WorkoutDetailScreen(
     onOpenAddExercises: () -> Unit,
     onDismissAddExercises: () -> Unit,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
+    onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     onCloseSetEditor: () -> Unit,
     modifier: Modifier = Modifier,
@@ -188,6 +189,7 @@ fun WorkoutDetailScreen(
                     EditableExerciseSection(
                         exercise = exercise,
                         weightUnit = uiState.weightUnit,
+                        onOpenSet = { setKey -> onOpenSet(exercise.key, setKey) },
                         onEditSet = onEditSet,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -392,6 +394,7 @@ private fun WorkoutDetailScreenPreview() {
             onOpenAddExercises = {},
             onDismissAddExercises = {},
             onConfirmAddExercises = {},
+            onOpenSet = { _, _ -> },
             onEditSet = {},
             onCloseSetEditor = {},
         )

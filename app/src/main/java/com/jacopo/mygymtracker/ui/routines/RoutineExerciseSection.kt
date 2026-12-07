@@ -50,6 +50,7 @@ fun RoutineExerciseSection(
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
     onEditRest: () -> Unit,
+    onOpenSet: (setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -89,7 +90,7 @@ fun RoutineExerciseSection(
                             set.durationSeconds,
                         ),
                         leading = { SetMarker(label = setMarker(numbers[index], set.type)) },
-                        onClick = { onEditSet(SetEdit.Open(exerciseKey, set.key)) },
+                        onClick = { onOpenSet(set.key) },
                     )
                 }
             }
@@ -120,6 +121,7 @@ private fun RoutineExerciseSectionPreview() {
             defaultRestSeconds = 90,
             onRemove = {},
             onEditRest = {},
+            onOpenSet = {},
             onEditSet = {},
         )
     }

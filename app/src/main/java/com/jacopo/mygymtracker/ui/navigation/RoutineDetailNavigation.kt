@@ -62,6 +62,7 @@ fun NavGraphBuilder.routineDetailDestination(
                 onOpenRestEditor = viewModel::openRestEditor,
                 onCloseRestEditor = viewModel::closeRestEditor,
                 onRestChange = viewModel::setRest,
+                onOpenSet = viewModel::openSetEditor,
                 onEditSet = viewModel::editSet,
                 onCloseSetEditor = viewModel::closeSetEditor,
                 modifier = Modifier.sharedContainer(routineContainerKey(route.routineId)),

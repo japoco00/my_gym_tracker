@@ -83,6 +83,7 @@ fun RoutineDetailScreen(
     onOpenRestEditor: (exerciseKey: String) -> Unit,
     onCloseRestEditor: () -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
+    onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     onCloseSetEditor: () -> Unit,
     modifier: Modifier = Modifier,
@@ -124,6 +125,7 @@ fun RoutineDetailScreen(
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
+                    onOpenSet = { setKey -> onOpenSet(exerciseKey, setKey) },
                     onEditSet = onEditSet,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -344,6 +346,7 @@ private fun RoutineDetailScreenPreview() {
             onOpenRestEditor = {},
             onCloseRestEditor = {},
             onRestChange = { _, _ -> },
+            onOpenSet = { _, _ -> },
             onEditSet = {},
             onCloseSetEditor = {},
         )

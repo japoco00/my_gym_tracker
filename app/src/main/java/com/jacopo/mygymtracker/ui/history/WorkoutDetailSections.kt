@@ -66,6 +66,7 @@ fun LoggedExerciseSection(
 fun EditableExerciseSection(
     exercise: ExerciseUiState,
     weightUnit: WeightUnit,
+    onOpenSet: (setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -83,7 +84,7 @@ fun EditableExerciseSection(
                     SetRow(
                         value = formatSet(exercise.exercise.trackingType, weightUnit, set.reps, set.weightKg, set.durationSeconds, set.rpe),
                         leading = { SetMarker(label = setMarker(numbers[index], set.type)) },
-                        onClick = { onEditSet(SetEdit.Open(exerciseKey, set.key)) },
+                        onClick = { onOpenSet(set.key) },
                     )
                 }
             }
