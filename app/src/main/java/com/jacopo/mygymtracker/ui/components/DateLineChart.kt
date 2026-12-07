@@ -1,5 +1,6 @@
 package com.jacopo.mygymtracker.ui.components
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -9,28 +10,24 @@ import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.ui.format.formatDuration
 import com.jacopo.mygymtracker.ui.format.shortDateFormatter
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
-import com.patrykandpatrick.vico.compose.cartesian.layer.point
+import com.patrykandpatrick.vico.compose.cartesian.Scroll
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
+import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
+import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
-import com.patrykandpatrick.vico.compose.common.fill
+import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
-import com.patrykandpatrick.vico.core.cartesian.Scroll
-import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianLayerRangeProvider
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.core.cartesian.data.LineCartesianLayerModel
-import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
-import com.patrykandpatrick.vico.core.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.core.common.data.ExtraStore
-import com.patrykandpatrick.vico.core.common.shape.CorneredShape
 import java.time.temporal.TemporalAccessor
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -60,7 +57,7 @@ fun DateLineChart(
     val modelProducer = remember { CartesianChartModelProducer() }
     LaunchedEffect(values, dates, highlightIndex) {
         modelProducer.runTransaction {
-            lineSeries { series(values) }
+            lineModel { series(values) }
             extras {
                 it[DatesKey] = dates
                 if (highlightIndex != null) it[HighlightIndexKey] = highlightIndex
@@ -70,12 +67,12 @@ fun DateLineChart(
 
     val dateFormatter = remember { shortDateFormatter() }
     val colors = MaterialTheme.colorScheme
-    val regularPoint = LineCartesianLayer.point(rememberShapeComponent(fill(colors.primary), CorneredShape.Pill))
-    val highlightPoint = LineCartesianLayer.point(
+    val regularPoint = LineCartesianLayer.Point(rememberShapeComponent(Fill(colors.primary), CircleShape))
+    val highlightPoint = LineCartesianLayer.Point(
         component = rememberShapeComponent(
-            fill = fill(colors.primary),
-            shape = CorneredShape.Pill,
-            strokeFill = fill(colors.primaryContainer),
+            fill = Fill(colors.primary),
+            shape = CircleShape,
+            strokeFill = Fill(colors.primaryContainer),
             strokeThickness = 4.dp,
         ),
         size = 16.dp,
@@ -119,7 +116,6 @@ private data class HighlightPointProvider(
 ) : LineCartesianLayer.PointProvider {
     override fun getPoint(
         entry: LineCartesianLayerModel.Entry,
-        seriesIndex: Int,
         extraStore: ExtraStore,
     ): LineCartesianLayer.Point = if (entry.x.toInt() == extraStore.getOrNull(HighlightIndexKey)) highlight else regular
 
