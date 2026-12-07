@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
@@ -101,12 +102,13 @@ fun NavController.navigateToWorkout(sessionId: Int) {
 
 /**
  * Replaces the workout screen with its summary, celebrating the finish, so Back returns to where
- * the workout was started.
+ * the workout was started. Not single-top: the screen below may be another workout's summary
+ * (a workout opened from the widget), and single-top would reuse it instead of this one.
  */
 fun NavController.openFinishedWorkout(sessionId: Int) {
+    if (currentDestination?.hasRoute<WorkoutRoute>() != true) return
     navigate(route = WorkoutDetailRoute(sessionId = sessionId, celebrate = true)) {
         popUpTo<WorkoutRoute> { inclusive = true }
-        launchSingleTop = true
     }
 }
 
