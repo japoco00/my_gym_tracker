@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +14,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -27,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -40,11 +37,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
@@ -57,6 +50,7 @@ import com.jacopo.mygymtracker.domain.progress.ProgressMetric
 import com.jacopo.mygymtracker.domain.progress.SessionProgress
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
+import com.jacopo.mygymtracker.ui.components.ConnectedToggles
 import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
@@ -177,7 +171,13 @@ private fun ProgressContent(
         modifier = modifier.fillMaxSize(),
     ) {
         item(key = "metrics") {
-            MetricToggles(metrics = uiState.metrics, selected = uiState.metric, onSelect = onMetricSelect)
+            ConnectedToggles(
+                options = uiState.metrics,
+                selected = uiState.metric,
+                onSelect = onMetricSelect,
+                label = { it.label() },
+                fillWidth = true,
+            )
         }
         item(key = "chart") {
             ChartCard(uiState = uiState, modifier = Modifier.padding(top = 14.dp, bottom = 22.dp))
@@ -191,38 +191,6 @@ private fun ProgressContent(
                 uiState = uiState,
                 shapes = ListItemDefaults.segmentedShapes(index = index, count = sessions.size),
             )
-        }
-    }
-}
-
-/** The metrics as a connected button group, with exactly one selected. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun MetricToggles(
-    metrics: List<ProgressMetric>,
-    selected: ProgressMetric,
-    onSelect: (ProgressMetric) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        metrics.forEachIndexed { index, metric ->
-            ToggleButton(
-                checked = metric == selected,
-                onCheckedChange = { onSelect(metric) },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    metrics.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { role = Role.RadioButton },
-            ) {
-                Text(text = metric.label(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
         }
     }
 }
