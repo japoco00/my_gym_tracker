@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
@@ -72,6 +71,7 @@ import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
+import com.jacopo.mygymtracker.ui.components.segmentedItems
 import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
 import com.jacopo.mygymtracker.ui.components.sharedContainer
 import com.jacopo.mygymtracker.ui.components.tabCascade
@@ -173,12 +173,8 @@ fun RoutinesScreen(
                     )
                 }
             }
-            itemsIndexed(
-                items = uiState.routines,
-                key = { _, routine -> checkNotNull(routine.id) },
-            ) { index, routine ->
+            segmentedItems(items = uiState.routines, key = { checkNotNull(it.id) }) { routine, shapes ->
                 val isWorkoutActive = activeWorkout != null && activeWorkout.routineId == routine.id
-                val shapes = ListItemDefaults.segmentedShapes(index = index, count = uiState.routines.size)
                 SwipeToDeleteContainer(
                     onDelete = { onDeleteRoutine(routine) },
                     // Clipped so the red swipe background follows the row's rounded corners.

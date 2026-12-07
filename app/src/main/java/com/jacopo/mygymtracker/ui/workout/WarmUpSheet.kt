@@ -1,6 +1,5 @@
 package com.jacopo.mygymtracker.ui.workout
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -27,6 +25,7 @@ import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.warmup.warmUpSets
 import com.jacopo.mygymtracker.ui.components.AppBottomSheet
+import com.jacopo.mygymtracker.ui.components.SegmentedColumn
 import com.jacopo.mygymtracker.ui.components.SetMarker
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.formatWithUnit
@@ -83,16 +82,17 @@ private fun WarmUpContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            modifier = Modifier.padding(vertical = 16.dp),
-        ) {
-            sets.forEachIndexed { index, set ->
-                SegmentedListItem(
-                    shapes = ListItemDefaults.segmentedShapes(index = index, count = sets.size),
-                    leadingContent = { SetMarker(label = setMarker(number = null, type = set.type)) },
-                ) {
-                    Text(text = formatSet(TrackingType.WEIGHT_REPS, weightUnit, set.reps, set.weightKg, set.durationSeconds))
+        SegmentedColumn(modifier = Modifier.padding(vertical = 16.dp)) {
+            sets.forEach { set ->
+                row { shapes ->
+                    SegmentedListItem(
+                        shapes = shapes,
+                        leadingContent = { SetMarker(label = setMarker(number = null, type = set.type)) },
+                    ) {
+                        Text(
+                            text = formatSet(TrackingType.WEIGHT_REPS, weightUnit, set.reps, set.weightKg, set.durationSeconds),
+                        )
+                    }
                 }
             }
         }

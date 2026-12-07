@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -63,6 +62,7 @@ import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
+import com.jacopo.mygymtracker.ui.components.segmentedItems
 import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
 import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.formatDate
@@ -201,7 +201,7 @@ fun HistoryScreen(
                             .padding(top = if (weekIndex == 0) 0.dp else 16.dp),
                     )
                 }
-                itemsIndexed(items = week.workouts, key = { _, workout -> workout.id }) { index, workout ->
+                segmentedItems(items = week.workouts, key = { it.id }) { workout, shapes ->
                     val isSelected = workout.id in uiState.selectedEntries
                     fun toggleWithHaptics() {
                         val feedback = if (isSelected) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
@@ -212,7 +212,7 @@ fun HistoryScreen(
                         workout = workout,
                         weightUnit = uiState.weightUnit,
                         selected = isSelected,
-                        shapes = ListItemDefaults.segmentedShapes(index = index, count = week.workouts.size),
+                        shapes = shapes,
                         onClick = {
                             if (uiState.isSelecting) {
                                 toggleWithHaptics()

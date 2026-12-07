@@ -2,6 +2,9 @@ package com.jacopo.mygymtracker.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.runtime.Composable
@@ -25,5 +28,16 @@ fun SegmentedColumn(modifier: Modifier = Modifier, content: SegmentedColumnScope
     val rows = SegmentedColumnScope().apply(content).rows
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap), modifier = modifier) {
         rows.forEachIndexed { index, row -> row(ListItemDefaults.segmentedShapes(index = index, count = rows.size)) }
+    }
+}
+
+/** [items] as the rows of one segmented card in a lazy list, each handed the shapes of its position. */
+fun <T> LazyListScope.segmentedItems(
+    items: List<T>,
+    key: (T) -> Any,
+    itemContent: @Composable LazyItemScope.(item: T, shapes: ListItemShapes) -> Unit,
+) {
+    itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
+        itemContent(item, ListItemDefaults.segmentedShapes(index = index, count = items.size))
     }
 }

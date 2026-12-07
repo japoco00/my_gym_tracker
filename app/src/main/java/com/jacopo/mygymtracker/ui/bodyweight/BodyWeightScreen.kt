@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,6 +46,7 @@ import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.ShapeBadge
 import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
+import com.jacopo.mygymtracker.ui.components.segmentedItems
 import com.jacopo.mygymtracker.ui.format.formatDate
 import com.jacopo.mygymtracker.ui.format.formatWithUnit
 import com.jacopo.mygymtracker.ui.format.label
@@ -170,8 +170,7 @@ private fun BodyWeightContent(
         item(key = "entries") {
             SectionLabel(text = stringResource(R.string.body_weight_entries))
         }
-        itemsIndexed(items = entries, key = { _, entry -> entry.date.toEpochDay() }) { index, entry ->
-            val shapes = ListItemDefaults.segmentedShapes(index = index, count = entries.size)
+        segmentedItems(items = entries, key = { it.date.toEpochDay() }) { entry, shapes ->
             SwipeToDeleteContainer(
                 onDelete = { onDeleteEntry(entry.date) },
                 // Clipped so the red swipe background follows the row's rounded corners.

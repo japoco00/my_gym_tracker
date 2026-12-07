@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -84,6 +83,7 @@ import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
 import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
+import com.jacopo.mygymtracker.ui.components.segmentedItems
 import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
@@ -222,32 +222,27 @@ private fun LazyListScope.mineItems(
         }
         // At the top, not the end, so creating never needs a search or a scroll.
         is ExercisesHeader.Rows -> {
-            val createName = header.createName
-            val libraryMatches = header.libraryMatches
-            val count = listOf(createName != null, libraryMatches > 0).count { it }
-            if (createName != null) {
-                item(key = "create") {
-                    CreateExerciseItem(
-                        name = createName,
-                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
-                        onClick = { onCreateExercise(createName) },
-                        modifier = Modifier
-                            .animateItem()
-                            .tabCascade()
-                            .padding(bottom = if (count == 1) 16.dp else 0.dp),
+            val rows = listOfNotNull(
+                header.createName?.let(HeaderRow::Create),
+                HeaderRow.LibraryMatches(header.libraryMatches).takeIf { header.libraryMatches > 0 },
+            )
+            segmentedItems(items = rows, key = HeaderRow::key) { row, shapes ->
+                val modifier = Modifier
+                    .animateItem()
+                    .tabCascade()
+                    .padding(bottom = if (row == rows.last()) 16.dp else 0.dp)
+                when (row) {
+                    is HeaderRow.Create -> CreateExerciseItem(
+                        name = row.name,
+                        shapes = shapes,
+                        onClick = { onCreateExercise(row.name) },
+                        modifier = modifier,
                     )
-                }
-            }
-            if (libraryMatches > 0) {
-                item(key = "library-matches") {
-                    LibraryMatchesItem(
-                        count = libraryMatches,
-                        shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
+                    is HeaderRow.LibraryMatches -> LibraryMatchesItem(
+                        count = row.count,
+                        shapes = shapes,
                         onClick = onShowLibrary,
-                        modifier = Modifier
-                            .animateItem()
-                            .tabCascade()
-                            .padding(bottom = 16.dp),
+                        modifier = modifier,
                     )
                 }
             }
@@ -273,12 +268,12 @@ private fun LazyListScope.mineItems(
                     .padding(top = if (groupIndex == 0) 0.dp else 16.dp),
             )
         }
-        itemsIndexed(items = exercises, key = { _, exercise -> checkNotNull(exercise.id) }) { index, exercise ->
+        segmentedItems(items = exercises, key = { checkNotNull(it.id) }) { exercise, shapes ->
             val entry = list.library?.entryOf(exercise)
             ExerciseListItem(
                 exercise = exercise,
                 entry = entry,
-                shapes = ListItemDefaults.segmentedShapes(index = index, count = exercises.size),
+                shapes = shapes,
                 onClick = { onExerciseClick(exercise) },
                 onEdit = { onEditExercise(exercise) },
                 onDelete = { onDeleteExercise(exercise) },
@@ -337,10 +332,10 @@ private fun LazyListScope.libraryItems(
                     .padding(top = if (groupIndex == 0) 0.dp else 16.dp),
             )
         }
-        itemsIndexed(items = entries, key = { _, entry -> entry.id }) { index, entry ->
+        segmentedItems(items = entries, key = LibraryExercise::id) { entry, shapes ->
             LibraryListItem(
                 entry = entry,
-                shapes = ListItemDefaults.segmentedShapes(index = index, count = entries.size),
+                shapes = shapes,
                 onClick = { onEntryClick(entry) },
                 modifier = Modifier
                     .animateItem()
@@ -363,6 +358,12 @@ private fun actionItemColors() = ListItemDefaults.segmentedColors(
     leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     trailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
 )
+
+/** One of the tonal rows above your exercises. */
+private sealed class HeaderRow(val key: String) {
+    data class Create(val name: String) : HeaderRow("create")
+    data class LibraryMatches(val count: Int) : HeaderRow("library-matches")
+}
 
 /** A tonal row that creates [name], or a blank exercise when it's empty. */
 @Composable

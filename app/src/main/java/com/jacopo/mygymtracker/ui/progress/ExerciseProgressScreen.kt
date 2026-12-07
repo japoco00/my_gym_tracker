@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Info
@@ -55,6 +54,7 @@ import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.ShapeBadge
+import com.jacopo.mygymtracker.ui.components.segmentedItems
 import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.format.formatDate
 import com.jacopo.mygymtracker.ui.format.formatDuration
@@ -185,11 +185,11 @@ private fun ProgressContent(
         item(key = "sessions") {
             SectionLabel(text = stringResource(R.string.progress_sessions))
         }
-        itemsIndexed(items = sessions, key = { _, session -> session.sessionId }) { index, session ->
+        segmentedItems(items = sessions, key = { it.sessionId }) { session, shapes ->
             SessionListItem(
                 session = session,
                 uiState = uiState,
-                shapes = ListItemDefaults.segmentedShapes(index = index, count = sessions.size),
+                shapes = shapes,
             )
         }
     }
