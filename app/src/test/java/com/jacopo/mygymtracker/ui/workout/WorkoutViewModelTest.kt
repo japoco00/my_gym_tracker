@@ -25,7 +25,6 @@ import com.jacopo.mygymtracker.resttimer.RestTimerController
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -398,7 +397,6 @@ class WorkoutViewModelTest {
         return routines.getRoutine(routineId)!!
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class) // testScheduler.currentTime
     private fun TestScope.workoutViewModel(sessionId: Int): WorkoutViewModel {
         val factory = viewModelFactory {
             initializer {
