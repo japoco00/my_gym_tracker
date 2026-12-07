@@ -72,8 +72,10 @@ class ExercisesViewModelTest {
 
         viewModel.saveExercise("Rdl", Category.LEGS, TrackingType.WEIGHT_REPS, isBarbell = true)
 
-        val state = viewModel.uiState.first { it.list.query.isEmpty() }
-        assertEquals(listOf("Rdl"), exercises.observeCatalog().first().map { it.name })
+        // Only a cleared query lists Rdl without it.
+        val state = viewModel.uiState.first { it.list.catalog.isNotEmpty() && it.list.query.isEmpty() }
+        assertEquals(listOf("Rdl"), state.list.catalog.map { it.name })
+        assertEquals("", viewModel.query.value)
         assertNull(state.dialog)
     }
 
@@ -154,11 +156,11 @@ class ExercisesViewModelTest {
     fun openingADialog_keepsTheSearchResults() = runTest {
         val viewModel = loadedViewModel()
         viewModel.onQueryChange("bench")
-        val list = viewModel.uiState.value.list
+        val list = viewModel.uiState.first { it.list.query == "bench" }.list
 
         viewModel.openNewExercise()
 
-        assertSame(list, viewModel.uiState.value.list)
+        assertSame(list, viewModel.uiState.first { it.dialog != null }.list)
     }
 
     @Test

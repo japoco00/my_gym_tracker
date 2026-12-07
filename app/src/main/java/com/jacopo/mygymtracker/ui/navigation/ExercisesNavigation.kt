@@ -18,10 +18,12 @@ fun NavGraphBuilder.exercisesDestination(
     composable<ExercisesRoute> {
         val viewModel: ExercisesViewModel = viewModel(factory = ExercisesViewModel.Factory)
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        val query by viewModel.query.collectAsStateWithLifecycle()
 
         TabRoot(TopLevelDestination.EXERCISES) {
             ExercisesScreen(
                 uiState = uiState,
+                query = query,
                 onQueryChange = viewModel::onQueryChange,
                 onCategoryFilterChange = viewModel::onCategoryFilterChange,
                 onLibraryShownChange = viewModel::onLibraryShownChange,

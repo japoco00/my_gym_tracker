@@ -14,10 +14,15 @@ import com.jacopo.mygymtracker.domain.model.LibraryExercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.isSameExerciseName
 import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Dialog shown on top of the exercise list. */
@@ -64,8 +69,8 @@ data class ExercisesUiState(
 }
 
 /**
- * What the list shows: [query] and [categoryFilter] over your exercises or, when [isLibraryShown], the library. Apart
- * from [ExercisesUiState] so the search runs only when one of these changes, not when a dialog opens.
+ * What the list shows: [query] and [categoryFilter] over your exercises or, when [isLibraryShown], the library. Built
+ * off the main thread, and only when one of these changes: opening a dialog reuses it.
  */
 data class ExerciseList(
     val catalog: List<Exercise> = emptyList(),
@@ -130,47 +135,73 @@ data class ExerciseList(
 
 class ExercisesViewModel(private val exerciseRepository: ExerciseRepository) : ViewModel() {
 
-    // Updated synchronously so the search field never lags behind typing.
-    private val _uiState = MutableStateFlow(ExercisesUiState())
-    val uiState: StateFlow<ExercisesUiState> = _uiState.asStateFlow()
+    private val _query = MutableStateFlow("")
 
-    init {
-        viewModelScope.launch {
-            exerciseRepository.observeCatalogWithLibrary().collect { (catalog, library) ->
-                _uiState.update { it.copy(list = it.list.copy(catalog = catalog, library = library), isLoading = false) }
-            }
-        }
+    /** The search field's text, apart from [uiState] so it never lags behind typing while the search runs. */
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    private val categoryFilter = MutableStateFlow<Category?>(null)
+    private val isLibraryShown = MutableStateFlow(false)
+    private val dialog = MutableStateFlow<ExerciseDialog?>(null)
+
+    private val list: Flow<ExerciseList> = combine(
+        exerciseRepository.observeCatalogWithLibrary(),
+        _query,
+        categoryFilter,
+        isLibraryShown,
+    ) { (catalog, library), query, categoryFilter, isLibraryShown ->
+        ExerciseList(catalog, library, query, categoryFilter, isLibraryShown)
+    }.flowOn(Dispatchers.Default)
+
+    val uiState: StateFlow<ExercisesUiState> = combine(list, dialog) { list, dialog ->
+        ExercisesUiState(list = list, dialog = dialog, isLoading = false)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = ExercisesUiState(),
+    )
+
+    fun onQueryChange(query: String) {
+        _query.value = query
     }
 
-    fun onQueryChange(query: String) = updateList { copy(query = query) }
-
-    fun onCategoryFilterChange(category: Category?) = updateList { copy(categoryFilter = category) }
+    fun onCategoryFilterChange(category: Category?) {
+        categoryFilter.value = category
+    }
 
     /** Shows the library instead of your exercises, or back; the query and the filter stay. */
-    fun onLibraryShownChange(isShown: Boolean) = updateList { copy(isLibraryShown = isShown) }
+    fun onLibraryShownChange(isShown: Boolean) {
+        isLibraryShown.value = isShown
+    }
 
     /** Opens the editor for a new exercise, its name field prefilled with [name]. */
-    fun openNewExercise(name: String = "") = showDialog(ExerciseDialog.Edit(exercise = null, name = name))
+    fun openNewExercise(name: String = "") {
+        dialog.value = ExerciseDialog.Edit(exercise = null, name = name)
+    }
 
-    fun openEditExercise(exercise: Exercise) = showDialog(ExerciseDialog.Edit(exercise))
+    fun openEditExercise(exercise: Exercise) {
+        dialog.value = ExerciseDialog.Edit(exercise)
+    }
 
-    fun dismissDialog() = showDialog(null)
+    fun dismissDialog() {
+        dialog.value = null
+    }
 
     /**
      * Closes the editor at once, and re-opens it with [name] flagged if the repository refuses a duplicate. A new
      * exercise clears the search, so the list shows it.
      */
     fun saveExercise(name: String, category: Category, trackingType: TrackingType, isBarbell: Boolean) {
-        val edit = _uiState.value.dialog as? ExerciseDialog.Edit ?: return
+        val edit = dialog.value as? ExerciseDialog.Edit ?: return
         val exercise = edit.exercise?.copy(name = name, category = category, trackingType = trackingType, isBarbell = isBarbell)
             ?: Exercise(name = name, category = category, trackingType = trackingType, isBarbell = isBarbell)
-        showDialog(null)
+        dialog.value = null
         viewModelScope.launch {
             if (exerciseRepository.saveExercise(exercise)) {
-                if (edit.exercise == null) onQueryChange("")
+                if (edit.exercise == null) _query.value = ""
             } else {
                 val refused = normalizeExerciseName(name)
-                showDialog(edit.copy(name = refused, rejectedName = refused))
+                dialog.value = edit.copy(name = refused, rejectedName = refused)
             }
         }
     }
@@ -180,7 +211,7 @@ class ExercisesViewModel(private val exerciseRepository: ExerciseRepository) : V
         val id = exercise.id ?: return
         viewModelScope.launch {
             val inUse = exerciseRepository.isInUse(id)
-            showDialog(if (inUse) ExerciseDialog.InUse(exercise) else ExerciseDialog.ConfirmDelete(exercise))
+            dialog.value = if (inUse) ExerciseDialog.InUse(exercise) else ExerciseDialog.ConfirmDelete(exercise)
         }
     }
 
@@ -188,13 +219,9 @@ class ExercisesViewModel(private val exerciseRepository: ExerciseRepository) : V
         val id = exercise.id ?: return
         viewModelScope.launch {
             val deleted = exerciseRepository.deleteExercise(id)
-            showDialog(if (deleted) null else ExerciseDialog.InUse(exercise))
+            dialog.value = if (deleted) null else ExerciseDialog.InUse(exercise)
         }
     }
-
-    private fun showDialog(dialog: ExerciseDialog?) = _uiState.update { it.copy(dialog = dialog) }
-
-    private fun updateList(transform: ExerciseList.() -> ExerciseList) = _uiState.update { it.copy(list = it.list.transform()) }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

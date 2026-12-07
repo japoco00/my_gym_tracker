@@ -92,6 +92,7 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
 @Composable
 fun ExercisesScreen(
     uiState: ExercisesUiState,
+    query: String,
     onQueryChange: (String) -> Unit,
     onCategoryFilterChange: (Category?) -> Unit,
     onLibraryShownChange: (Boolean) -> Unit,
@@ -147,9 +148,13 @@ fun ExercisesScreen(
                 modifier = Modifier.tabCascade(),
             ) {
                 SearchField(
-                    query = list.query,
+                    query = query,
                     onQueryChange = onQueryChange,
-                    onSearch = { (list.header as? ExercisesHeader.CreateCard)?.let { onCreateExercise(it.name) } },
+                    // Skipped while the results still lag behind the query: the card holds the old name.
+                    onSearch = {
+                        val card = list.header as? ExercisesHeader.CreateCard
+                        if (card != null && list.query == query) onCreateExercise(card.name)
+                    },
                 )
                 CategoryFilterRow(
                     categories = list.categories,
@@ -651,6 +656,7 @@ private fun ExercisesScreenPreview() {
                 ),
                 isLoading = false,
             ),
+            query = "",
             onQueryChange = {},
             onCategoryFilterChange = {},
             onLibraryShownChange = {},

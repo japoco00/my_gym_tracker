@@ -75,6 +75,7 @@ fun AddExercisesSheet(
 ) {
     val viewModel: ExercisePickerViewModel = viewModel(factory = ExercisePickerViewModel.Factory)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
     var isSearching by remember { mutableStateOf(false) }
     var howToId by remember { mutableStateOf<String?>(null) }
     // The view model outlives the sheet, which starts afresh every time it opens.
@@ -83,6 +84,7 @@ fun AddExercisesSheet(
     AppBottomSheet(onDismissRequest = onDismiss) { hideThen ->
         AddExercisesSheetContent(
             uiState = uiState,
+            query = query,
             isSearching = isSearching,
             onStartSearch = { isSearching = true },
             onClearSearch = {
@@ -101,6 +103,7 @@ fun AddExercisesSheet(
 @Composable
 private fun AddExercisesSheetContent(
     uiState: ExercisePickerUiState,
+    query: String,
     isSearching: Boolean,
     onStartSearch: () -> Unit,
     onClearSearch: () -> Unit,
@@ -134,7 +137,7 @@ private fun AddExercisesSheetContent(
                     val focusRequester = remember { FocusRequester() }
                     val focusManager = LocalFocusManager.current
                     TextField(
-                        value = uiState.list.query,
+                        value = query,
                         onValueChange = onQueryChange,
                         placeholder = { Text(text = stringResource(R.string.exercises_search_hint)) },
                         singleLine = true,
@@ -269,6 +272,7 @@ private fun AddExercisesSheetContentPreview() {
                 selected = listOf(PickerItem.Mine(bench, entry = null)),
                 isLoading = false,
             ),
+            query = "",
             isSearching = false,
             onStartSearch = {},
             onClearSearch = {},

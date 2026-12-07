@@ -84,9 +84,9 @@ class ExercisePickerViewModelTest {
         exercises.saveExercise(newExercise("Bench Press", Category.CHEST))
         val viewModel = loadedViewModel()
         viewModel.onQueryChange("pull up")
-        viewModel.toggle(viewModel.uiState.value.list.libraryHits.single())
+        viewModel.toggle(viewModel.uiState.first { it.list.query == "pull up" }.list.libraryHits.single())
         viewModel.onQueryChange("")
-        viewModel.toggle(viewModel.uiState.value.list.mine.single())
+        viewModel.toggle(viewModel.uiState.first { it.list.query.isEmpty() }.list.mine.single())
 
         val picked = CompletableDeferred<List<Exercise>>()
         var calls = 0
@@ -105,11 +105,11 @@ class ExercisePickerViewModelTest {
     fun toggle_keepsTheSearchResults() = runTest {
         val viewModel = loadedViewModel()
         viewModel.onQueryChange("pull up")
-        val list = viewModel.uiState.value.list
+        val list = viewModel.uiState.first { it.list.query == "pull up" }.list
 
         viewModel.toggle(list.libraryHits.single())
 
-        assertSame(list, viewModel.uiState.value.list)
+        assertSame(list, viewModel.uiState.first { it.selected.isNotEmpty() }.list)
     }
 
     private suspend fun loadedViewModel(): ExercisePickerViewModel {
