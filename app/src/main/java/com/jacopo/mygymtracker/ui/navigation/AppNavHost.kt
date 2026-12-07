@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.jacopo.mygymtracker.ui.components.LocalSharedTransitionScope
@@ -82,11 +83,11 @@ fun AppNavHost(
                 )
 
                 routineDetailDestination(
-                    onNavigateBack = { navController.closeRoutineDetail() },
+                    onNavigateBack = { navController.close<RoutineDetailRoute>() },
                 )
 
                 workoutDestination(
-                    onNavigateBack = { navController.closeWorkout() },
+                    onNavigateBack = { navController.close<WorkoutRoute>() },
                     onFinished = { sessionId -> navController.openFinishedWorkout(sessionId) },
                 )
 
@@ -96,11 +97,11 @@ fun AppNavHost(
                 )
 
                 bodyWeightDestination(
-                    onNavigateBack = { navController.closeBodyWeight() },
+                    onNavigateBack = { navController.close<BodyWeightRoute>() },
                 )
 
                 workoutDetailDestination(
-                    onNavigateBack = { navController.closeWorkoutDetail() },
+                    onNavigateBack = { navController.close<WorkoutDetailRoute>() },
                     onOpenExerciseProgress = { exerciseId -> navController.navigateToExerciseProgress(exerciseId) },
                 )
 
@@ -109,15 +110,23 @@ fun AppNavHost(
                 )
 
                 exerciseProgressDestination(
-                    onNavigateBack = { navController.closeExerciseProgress() },
+                    onNavigateBack = { navController.close<ExerciseProgressRoute>() },
                 )
 
                 settingsDestination(
-                    onNavigateBack = { navController.closeSettings() },
+                    onNavigateBack = { navController.close<SettingsRoute>() },
                 )
             }
         }
     }
+}
+
+/**
+ * Pops the topmost [T] screen and everything above it, so a double Back or a close racing with Back
+ * finds no [T] left and pops nothing, instead of the screen below. Needs at most one [T] on the stack.
+ */
+private inline fun <reified T : Any> NavController.close() {
+    popBackStack<T>(inclusive = true)
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =

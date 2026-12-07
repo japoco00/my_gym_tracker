@@ -80,8 +80,3 @@ fun NavGraphBuilder.settingsDestination(
 fun NavController.navigateToSettings() {
     navigate(route = SettingsRoute)
 }
-
-/** Pops the settings screen only, so a double tap on Back can't also pop the screen below. */
-fun NavController.closeSettings() {
-    popBackStack<SettingsRoute>(inclusive = true)
-}

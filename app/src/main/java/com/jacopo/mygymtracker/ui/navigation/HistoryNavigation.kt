@@ -78,8 +78,3 @@ fun NavGraphBuilder.workoutDetailDestination(
 fun NavController.navigateToWorkoutDetail(sessionId: Int) {
     navigate(route = WorkoutDetailRoute(sessionId = sessionId))
 }
-
-/** Pops the detail screen only, so Back and the end of a delete can't both pop. */
-fun NavController.closeWorkoutDetail() {
-    popBackStack<WorkoutDetailRoute>(inclusive = true)
-}

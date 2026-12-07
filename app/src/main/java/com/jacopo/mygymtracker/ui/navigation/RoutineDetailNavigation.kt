@@ -86,8 +86,3 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.isBetweenRoutinesA
     return (from.hasRoute<RoutinesRoute>() && to.hasRoute<RoutineDetailRoute>()) ||
         (from.hasRoute<RoutineDetailRoute>() && to.hasRoute<RoutinesRoute>())
 }
-
-/** Pops the editor only, so a repeated call can't pop the screen below it. */
-fun NavController.closeRoutineDetail() {
-    popBackStack<RoutineDetailRoute>(inclusive = true)
-}

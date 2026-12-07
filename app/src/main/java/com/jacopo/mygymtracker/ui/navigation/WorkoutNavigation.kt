@@ -108,8 +108,3 @@ fun NavController.openFinishedWorkout(sessionId: Int) {
         popUpTo<WorkoutRoute> { inclusive = true }
     }
 }
-
-/** Pops the workout screen only, so a repeated call can't pop the screen below it. */
-fun NavController.closeWorkout() {
-    popBackStack<WorkoutRoute>(inclusive = true)
-}

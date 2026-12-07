@@ -39,8 +39,3 @@ fun NavGraphBuilder.bodyWeightDestination(
 fun NavController.navigateToBodyWeight() {
     navigate(route = BodyWeightRoute)
 }
-
-/** Pops the body weight screen only, so a double tap on Back can't also pop the screen below. */
-fun NavController.closeBodyWeight() {
-    popBackStack<BodyWeightRoute>(inclusive = true)
-}

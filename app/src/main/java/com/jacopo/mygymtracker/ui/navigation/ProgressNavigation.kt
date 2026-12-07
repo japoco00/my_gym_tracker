@@ -33,8 +33,3 @@ fun NavGraphBuilder.exerciseProgressDestination(
 fun NavController.navigateToExerciseProgress(exerciseId: Int) {
     navigate(route = ExerciseProgressRoute(exerciseId = exerciseId))
 }
-
-/** Pops the progress screen only, so a double tap on Back can't also pop the screen below. */
-fun NavController.closeExerciseProgress() {
-    popBackStack<ExerciseProgressRoute>(inclusive = true)
-}
