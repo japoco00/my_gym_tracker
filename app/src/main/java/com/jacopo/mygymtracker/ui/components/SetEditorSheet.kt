@@ -41,12 +41,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
-import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.WeightUnit
-import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.formatWeight
 import com.jacopo.mygymtracker.domain.model.matchLastTime
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
@@ -55,136 +53,6 @@ import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.format.setName
 import com.jacopo.mygymtracker.ui.theme.AppTheme
-import kotlin.uuid.Uuid
-
-/**
- * An exercise being planned or logged. [key] is a stable UI identity for list keys and callbacks,
- * unique even when the same catalog exercise appears twice.
- * [restSeconds] is the rest after each of its sets; null uses the default from the settings.
- */
-data class ExerciseUiState(
-    val key: String = Uuid.random().toString(),
-    val exercise: Exercise,
-    val sets: List<SetUiState> = emptyList(),
-    val restSeconds: Int? = null,
-) {
-    /** The weight warm-up sets ramp up to: the first normal set's, or null when there's no weight to warm up for. */
-    val warmUpTargetKg: Double? = sets.firstOrNull { it.type == SetType.NORMAL }?.weightKg
-        ?.takeIf { exercise.trackingType == TrackingType.WEIGHT_REPS && it > 0 }
-}
-
-data class SetUiState(
-    val key: String = Uuid.random().toString(),
-    val reps: Int = 0,
-    val weightKg: Double = 0.0,
-    val durationSeconds: Int = 0,
-    val isCompleted: Boolean = false,
-    val type: SetType = SetType.NORMAL,
-    val rpe: Double? = null,
-)
-
-/** An edit to an exercise's set list. */
-sealed interface SetEdit {
-    val exerciseKey: String
-
-    /** Adds a set that copies the last one, so the next set is usually one tap away. */
-    data class Add(override val exerciseKey: String) : SetEdit
-    data class Delete(override val exerciseKey: String, val setKey: String) : SetEdit
-    data class Reps(override val exerciseKey: String, val setKey: String, val reps: Int) : SetEdit
-    data class Weight(override val exerciseKey: String, val setKey: String, val weightKg: Double) : SetEdit
-    data class Duration(override val exerciseKey: String, val setKey: String, val seconds: Int) : SetEdit
-    data class Type(override val exerciseKey: String, val setKey: String, val type: SetType) : SetEdit
-    data class Rpe(override val exerciseKey: String, val setKey: String, val rpe: Double?) : SetEdit
-    data class Completed(override val exerciseKey: String, val setKey: String, val completed: Boolean) : SetEdit
-}
-
-fun List<ExerciseUiState>.apply(edit: SetEdit): List<ExerciseUiState> = when (edit) {
-    is SetEdit.Add -> updateExercise(edit.exerciseKey) { exercise ->
-        val lastSet = exercise.sets.lastOrNull()
-        val nextSet = SetUiState(
-            reps = lastSet?.reps ?: 0,
-            weightKg = lastSet?.weightKg ?: 0.0,
-            durationSeconds = lastSet?.durationSeconds ?: 0,
-        )
-        exercise.copy(sets = exercise.sets + nextSet)
-    }
-    is SetEdit.Delete -> updateExercise(edit.exerciseKey) { exercise ->
-        exercise.copy(sets = exercise.sets.filterNot { it.key == edit.setKey })
-    }
-    is SetEdit.Reps -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(reps = edit.reps.coerceAtLeast(0)) }
-    is SetEdit.Weight -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(weightKg = edit.weightKg.coerceAtLeast(0.0)) }
-    is SetEdit.Duration -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(durationSeconds = edit.seconds.coerceAtLeast(0)) }
-    is SetEdit.Type -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(type = edit.type) }
-    is SetEdit.Rpe -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(rpe = edit.rpe) }
-    is SetEdit.Completed -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(isCompleted = edit.completed) }
-}
-
-inline fun List<ExerciseUiState>.updateExercise(
-    exerciseKey: String,
-    transform: (ExerciseUiState) -> ExerciseUiState,
-): List<ExerciseUiState> = map { exercise ->
-    if (exercise.key == exerciseKey) transform(exercise) else exercise
-}
-
-/** Catalog ids of the exercises in the list. */
-fun List<ExerciseUiState>.exerciseIds(): Set<Int> = mapNotNull { it.exercise.id }.toSet()
-
-/**
- * Appends the [picked] catalog exercises not in the list yet. Each starts with the sets performed last time
- * ([lastTime], by catalog id) left unticked, or with one empty set.
- */
-fun List<ExerciseUiState>.plusExercises(
-    picked: List<Exercise>,
-    lastTime: Map<Int, List<LoggedSet>>,
-): List<ExerciseUiState> {
-    val present = exerciseIds()
-    return this + picked.filter { it.id != null && it.id !in present }.map { exercise ->
-        ExerciseUiState(
-            exercise = exercise,
-            sets = lastTime[exercise.id].orEmpty()
-                .map { it.copy(isCompleted = false).toUiState() }
-                .ifEmpty { listOf(SetUiState()) },
-        )
-    }
-}
-
-private inline fun List<ExerciseUiState>.updateSet(
-    exerciseKey: String,
-    setKey: String,
-    transform: (SetUiState) -> SetUiState,
-): List<ExerciseUiState> = updateExercise(exerciseKey) { exercise ->
-    exercise.copy(sets = exercise.sets.map { set -> if (set.key == setKey) transform(set) else set })
-}
-
-fun WorkoutExercise.toUiState(): ExerciseUiState = ExerciseUiState(
-    exercise = exercise,
-    sets = sets.map { it.toUiState() },
-    restSeconds = restSeconds,
-)
-
-fun LoggedSet.toUiState(): SetUiState = SetUiState(
-    reps = reps,
-    weightKg = weightKg,
-    durationSeconds = durationSeconds,
-    isCompleted = isCompleted,
-    type = type,
-    rpe = rpe,
-)
-
-fun ExerciseUiState.toWorkoutExercise(): WorkoutExercise = WorkoutExercise(
-    exercise = exercise,
-    sets = sets.map { it.toLoggedSet() },
-    restSeconds = restSeconds,
-)
-
-fun SetUiState.toLoggedSet(): LoggedSet = LoggedSet(
-    reps = reps,
-    weightKg = weightKg,
-    durationSeconds = durationSeconds,
-    isCompleted = isCompleted,
-    type = type,
-    rpe = rpe,
-)
 
 /**
  * Edits the set [setKey] of the exercise [exerciseKey] with big stepper cards. Values are saved as they change;
