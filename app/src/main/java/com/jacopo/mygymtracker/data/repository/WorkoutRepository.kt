@@ -115,10 +115,11 @@ class WorkoutRepository(
         workoutDao.observeFinishedWithExercises().map { rows -> rows.map { it.toDomain() } }
 
     /** The sets performed last time for each exercise. Exercises never performed are absent. */
-    suspend fun getLastPerformance(exerciseIds: Collection<Int>): Map<Int, List<LoggedSet>> =
-        exerciseIds.distinct()
-            .associateWith { exerciseId -> workoutDao.getLastSets(exerciseId).map { it.toDomain() } }
-            .filterValues { it.isNotEmpty() }
+    suspend fun getLastPerformance(exerciseIds: Collection<Int>): Map<Int, List<LoggedSet>> {
+        val ids = exerciseIds.toSet()
+        if (ids.isEmpty()) return emptyMap()
+        return workoutDao.getLastSets(ids).mapValues { (_, sets) -> sets.map { it.toDomain() } }
+    }
 
     /** Emits the completed sets of an exercise, grouped per finished workout, oldest first. */
     fun observeExerciseHistory(exerciseId: Int): Flow<List<ExerciseHistoryEntry>> =

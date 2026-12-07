@@ -198,16 +198,30 @@ class WorkoutRepositoryTest {
     }
 
     @Test
-    fun getLastPerformance_returnsSetsOfLatestFinishedWorkout() = runTest {
+    fun getLastPerformance_returnsSetsOfEachExercisesLatestFinishedWorkout() = runTest {
         val routine = savedRoutine()
         finishWorkout(routine, at = 1, weightKg = 100.0)
+        val benchOnlyId = workouts.startWorkout(routine, now = time(5))!!
+        val benchOnly = workouts.getWorkout(benchOnlyId)!!
+        val bench = benchOnly.exercises.last()
+        workouts.finishWorkout(
+            benchOnly.copy(exercises = listOf(bench.copy(sets = bench.sets.map { it.copy(isCompleted = true) }))),
+            now = time(6),
+        )
         finishWorkout(routine, at = 10, weightKg = 105.0)
         val squatId = routine.exercises.first().exercise.id!!
-        val benchId = routine.exercises.last().exercise.id!!
+        val benchId = bench.exercise.id!!
 
         val last = workouts.getLastPerformance(listOf(squatId, benchId))
 
-        assertEquals(mapOf(squatId to listOf(LoggedSet(5, 105.0, isCompleted = true))), last)
+        assertEquals(
+            mapOf(
+                squatId to listOf(LoggedSet(5, 105.0, isCompleted = true)),
+                benchId to listOf(LoggedSet(8, 60.0, isCompleted = true)),
+            ),
+            last,
+        )
+        assertEquals(emptyMap<Int, List<LoggedSet>>(), workouts.getLastPerformance(emptyList()))
     }
 
     @Test

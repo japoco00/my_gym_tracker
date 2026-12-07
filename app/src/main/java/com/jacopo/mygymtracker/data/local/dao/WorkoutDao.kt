@@ -89,22 +89,27 @@ interface WorkoutDao {
     @Query("$SUMMARIES LIMIT 1")
     fun observeLastSummary(): Flow<WorkoutSummaryRow?>
 
-    /** The sets of [exerciseId] in its most recent finished session (first occurrence only). */
+    /** The sets of each of [exerciseIds] in its most recent finished session (first occurrence only). */
     @Query(
         """
-        SELECT * FROM logged_sets
-        WHERE workoutExerciseId = (
-            SELECT we.workoutExerciseId
-            FROM workout_exercises we
-            JOIN workout_sessions s ON s.sessionId = we.sessionId
-            WHERE we.exerciseId = :exerciseId AND s.finishedAtEpochMs IS NOT NULL
-            ORDER BY s.startedAtEpochMs DESC, we.position
+        SELECT we.exerciseId, ls.*
+        FROM workout_exercises we
+        JOIN logged_sets ls ON ls.workoutExerciseId = we.workoutExerciseId
+        WHERE we.exerciseId IN (:exerciseIds)
+          AND we.workoutExerciseId = (
+            SELECT latest.workoutExerciseId
+            FROM workout_exercises latest
+            JOIN workout_sessions s ON s.sessionId = latest.sessionId
+            WHERE latest.exerciseId = we.exerciseId AND s.finishedAtEpochMs IS NOT NULL
+            ORDER BY s.startedAtEpochMs DESC, latest.position
             LIMIT 1
-        )
-        ORDER BY position
+          )
+        ORDER BY ls.position
         """,
     )
-    suspend fun getLastSets(exerciseId: Int): List<LoggedSetEntity>
+    suspend fun getLastSets(
+        exerciseIds: Collection<Int>,
+    ): Map<@MapColumn(columnName = "exerciseId") Int, List<LoggedSetEntity>>
 
     /** Every completed set of [exerciseId] in finished sessions, oldest session first. */
     @Query(
