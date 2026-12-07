@@ -12,6 +12,7 @@ import com.jacopo.mygymtracker.di.appContainer
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
+import com.jacopo.mygymtracker.domain.model.isSameExerciseName
 import com.jacopo.mygymtracker.domain.model.normalizeExerciseName
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
@@ -131,9 +132,8 @@ class RoutineDetailViewModel(
     fun addCatalogExercises(selected: List<Exercise>) {
         editRoutine { state ->
             // By name: an exercise typed here has no id, but autosave already put it in the catalog.
-            val existingNames = state.exercises.map { it.exercise.name.lowercase() }.toSet()
             val toAdd = selected
-                .filter { it.name.lowercase() !in existingNames }
+                .filter { picked -> state.exercises.none { isSameExerciseName(it.exercise.name, picked.name) } }
                 .map { it.toUiState() }
             state.copy(exercises = state.exercises + toAdd, overlay = null)
         }

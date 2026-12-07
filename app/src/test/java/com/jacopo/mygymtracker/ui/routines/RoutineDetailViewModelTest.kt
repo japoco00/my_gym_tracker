@@ -88,8 +88,9 @@ class RoutineDetailViewModelTest {
         val catalog = exercises.observeCatalog().first()
         assertEquals(listOf("Pistol Squat"), catalog.map { it.name })
 
-        // Picking it again from the catalog doesn't add it twice.
+        // Picking it again from the catalog doesn't add it twice, however it's spelled.
         viewModel.addCatalogExercises(catalog)
+        viewModel.addCatalogExercises(listOf(Exercise(id = 99, name = "PISTOL  squat", category = Category.LEGS)))
         assertEquals(1, viewModel.uiState.value.exercises.size)
     }
 
