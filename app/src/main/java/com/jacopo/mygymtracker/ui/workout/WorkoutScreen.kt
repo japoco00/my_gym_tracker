@@ -429,7 +429,7 @@ private fun WorkoutOverlayHost(
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             },
         )
-        WorkoutOverlay.UpdateRoutine -> AlertDialog(
+        is WorkoutOverlay.UpdateRoutine -> AlertDialog(
             onDismissRequest = { onResolvePendingRoutine(false) },
             title = { Text(stringResource(R.string.workout_update_routine_title, uiState.routineName)) },
             text = { Text(stringResource(R.string.workout_update_routine_message)) },
@@ -444,7 +444,7 @@ private fun WorkoutOverlayHost(
                 }
             },
         )
-        WorkoutOverlay.SaveAsRoutine -> AlertDialog(
+        is WorkoutOverlay.SaveAsRoutine -> AlertDialog(
             onDismissRequest = { onResolvePendingRoutine(false) },
             title = { Text(stringResource(R.string.workout_save_as_routine_title)) },
             text = { Text(stringResource(R.string.workout_save_as_routine_message)) },

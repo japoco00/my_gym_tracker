@@ -56,12 +56,6 @@ class WorkoutViewModel(
     /** Finish or discard in progress; both end the workout, so only the first one runs. */
     private var closeJob: Job? = null
 
-    /**
-     * Routine to save if the user agrees: the workout's own routine rewritten with what was done,
-     * or a new routine when the workout was started empty.
-     */
-    private var pendingRoutine: Routine? = null
-
     init {
         loadWorkout()
         observeSettings()
@@ -253,18 +247,11 @@ class WorkoutViewModel(
 
             // Compared with every set, checked or not: unchecked sets still describe the plan.
             val performedPlan = workout.toRoutineExercises()
-            val routineId = workout.routineId
-            pendingRoutine = if (routineId == null) {
-                Routine(name = workout.routineName, exercises = performedPlan)
-            } else {
-                routineRepository.getRoutine(routineId)
+            val question = when (val routineId = workout.routineId) {
+                null -> WorkoutOverlay.SaveAsRoutine(Routine(name = workout.routineName, exercises = performedPlan))
+                else -> routineRepository.getRoutine(routineId)
                     ?.takeIf { it.exercises != performedPlan }
-                    ?.copy(exercises = performedPlan)
-            }
-            val question = when {
-                pendingRoutine == null -> null
-                routineId == null -> WorkoutOverlay.SaveAsRoutine
-                else -> WorkoutOverlay.UpdateRoutine
+                    ?.let { WorkoutOverlay.UpdateRoutine(it.copy(exercises = performedPlan)) }
             }
             _uiState.update {
                 if (question != null) it.copy(overlay = question) else it.copy(exit = WorkoutExit.FINISHED)
@@ -284,11 +271,10 @@ class WorkoutViewModel(
         }
     }
 
-    /** Answers the "update routine?" or "save as routine?" question. The save outlives this screen. */
+    /** Answers the [WorkoutOverlay.RoutineQuestion] on screen. The save outlives this screen. */
     fun resolvePendingRoutine(save: Boolean) {
-        val routine = pendingRoutine?.takeIf { save }
-        pendingRoutine = null
-        if (routine != null) applicationScope.launch { routineRepository.saveRoutine(routine) }
+        val question = _uiState.value.overlay as? WorkoutOverlay.RoutineQuestion ?: return
+        if (save) applicationScope.launch { routineRepository.saveRoutine(question.routine) }
         _uiState.update { it.copy(overlay = null, exit = WorkoutExit.FINISHED) }
     }
 

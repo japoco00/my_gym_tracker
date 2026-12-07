@@ -1,6 +1,7 @@
 package com.jacopo.mygymtracker.ui.workout
 
 import com.jacopo.mygymtracker.domain.model.LoggedSet
+import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
@@ -98,11 +99,16 @@ sealed interface WorkoutOverlay {
 
     data class ConfirmRemoveExercise(val exerciseKey: String, val name: String) : WorkoutOverlay
 
-    /** The workout is finished and differs from its routine's plan. */
-    data object UpdateRoutine : WorkoutOverlay
+    /** Asked once the workout is finished: whether to save [routine], built from what was done. */
+    sealed interface RoutineQuestion : WorkoutOverlay {
+        val routine: Routine
+    }
 
-    /** The workout is finished and was started empty, so no routine holds its plan yet. */
-    data object SaveAsRoutine : WorkoutOverlay
+    /** The workout differs from its routine's plan; [routine] is that routine with the new plan. */
+    data class UpdateRoutine(override val routine: Routine) : RoutineQuestion
+
+    /** The workout was started empty, so no routine holds its plan yet; [routine] would be a new one. */
+    data class SaveAsRoutine(override val routine: Routine) : RoutineQuestion
 }
 
 // region Mappers

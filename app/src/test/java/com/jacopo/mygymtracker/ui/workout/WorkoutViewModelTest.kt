@@ -120,7 +120,7 @@ class WorkoutViewModelTest {
         viewModel.completeFirstSet()
 
         viewModel.confirmFinish()
-        viewModel.uiState.first { it.overlay == WorkoutOverlay.UpdateRoutine }
+        viewModel.uiState.first { it.overlay is WorkoutOverlay.UpdateRoutine }
         viewModel.resolvePendingRoutine(save = true)
 
         assertEquals(WorkoutExit.FINISHED, viewModel.uiState.value.exit)
@@ -139,7 +139,7 @@ class WorkoutViewModelTest {
         viewModel.completeFirstSet()
 
         viewModel.confirmFinish()
-        viewModel.uiState.first { it.overlay == WorkoutOverlay.SaveAsRoutine }
+        viewModel.uiState.first { it.overlay is WorkoutOverlay.SaveAsRoutine }
         viewModel.resolvePendingRoutine(save = true)
 
         assertEquals(WorkoutExit.FINISHED, viewModel.uiState.value.exit)
