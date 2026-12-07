@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,22 +20,17 @@ import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.WeightUnit
-import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
+import com.jacopo.mygymtracker.ui.components.EditableSetRows
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.RestChip
 import com.jacopo.mygymtracker.ui.components.SetEdit
-import com.jacopo.mygymtracker.ui.components.SetMarker
-import com.jacopo.mygymtracker.ui.components.SetRow
 import com.jacopo.mygymtracker.ui.components.SetUiState
-import com.jacopo.mygymtracker.ui.components.SwipeToDeleteContainer
 import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.exercises.HowToMenuItem
-import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.label
-import com.jacopo.mygymtracker.ui.format.setMarker
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
 /**
@@ -54,7 +48,6 @@ fun RoutineExerciseSection(
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val exerciseKey = exercise.key
     var howToId by rememberSaveable { mutableStateOf<String?>(null) }
     howToId?.let { ExerciseHowToSheet(libraryId = it, onDismiss = { howToId = null }) }
     Column(
@@ -77,31 +70,14 @@ fun RoutineExerciseSection(
                 exercise.exercise.libraryId?.let { id -> HowToMenuItem(close = close, onClick = { howToId = id }) }
             }
         }
-        val numbers = exercise.sets.map { it.type }.normalSetNumbers()
-        exercise.sets.forEachIndexed { index, set ->
-            key(set.key) {
-                SwipeToDeleteContainer(onDelete = { onEditSet(SetEdit.Delete(exerciseKey, set.key)) }) {
-                    SetRow(
-                        value = formatSet(
-                            exercise.exercise.trackingType,
-                            weightUnit,
-                            set.reps,
-                            set.weightKg,
-                            set.durationSeconds,
-                        ),
-                        leading = { SetMarker(label = setMarker(numbers[index], set.type)) },
-                        onClick = { onOpenSet(set.key) },
-                    )
-                }
-            }
-        }
+        EditableSetRows(exercise = exercise, weightUnit = weightUnit, onOpenSet = onOpenSet, onEditSet = onEditSet)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 52.dp, end = 20.dp),
         ) {
-            AddSetButton(onClick = { onEditSet(SetEdit.Add(exerciseKey)) })
+            AddSetButton(onClick = { onEditSet(SetEdit.Add(exercise.key)) })
             Spacer(modifier = Modifier.weight(1f))
             RestChip(restSeconds = exercise.restSeconds, defaultSeconds = defaultRestSeconds, onClick = onEditRest)
         }

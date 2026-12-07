@@ -13,12 +13,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.jacopo.mygymtracker.domain.model.WeightUnit
+import com.jacopo.mygymtracker.domain.model.normalSetNumbers
+import com.jacopo.mygymtracker.ui.format.formatSet
+import com.jacopo.mygymtracker.ui.format.setMarker
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
 /**
@@ -73,6 +78,28 @@ fun SetRow(
             Surface(onClick = onClick, shape = shape, color = color, modifier = bodyModifier, content = body)
         } else {
             Surface(shape = shape, color = color, modifier = bodyModifier, content = body)
+        }
+    }
+}
+
+/** The sets of [exercise] as editable [SetRow]s: tap one to open it, swipe it away to delete it. */
+@Composable
+fun EditableSetRows(
+    exercise: ExerciseUiState,
+    weightUnit: WeightUnit,
+    onOpenSet: (setKey: String) -> Unit,
+    onEditSet: (SetEdit) -> Unit,
+) {
+    val numbers = exercise.sets.map { it.type }.normalSetNumbers()
+    exercise.sets.forEachIndexed { index, set ->
+        key(set.key) {
+            SwipeToDeleteContainer(onDelete = { onEditSet(SetEdit.Delete(exercise.key, set.key)) }) {
+                SetRow(
+                    value = formatSet(exercise.exercise.trackingType, weightUnit, set.reps, set.weightKg, set.durationSeconds, set.rpe),
+                    leading = { SetMarker(label = setMarker(numbers[index], set.type)) },
+                    onClick = { onOpenSet(set.key) },
+                )
+            }
         }
     }
 }
