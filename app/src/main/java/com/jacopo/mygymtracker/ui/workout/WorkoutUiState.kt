@@ -9,7 +9,6 @@ import com.jacopo.mygymtracker.domain.progress.prSetIndex
 import com.jacopo.mygymtracker.domain.progress.volumeKg
 import com.jacopo.mygymtracker.resttimer.NextSet
 import com.jacopo.mygymtracker.resttimer.RestTimer
-import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.toLoggedSet
 import com.jacopo.mygymtracker.ui.components.toUiState
@@ -20,9 +19,7 @@ import java.time.Instant
  * @property previousSets sets performed last time, by catalog exercise id, shown as a reference.
  * @property earlierSets sets of every finished workout before this one, by catalog exercise id: the records to beat.
  * @property restTimer the running rest between sets, or null.
- * @property editingSet the set open in the editor sheet, or null.
- * @property editingRestKey the key of the exercise whose rest is being edited, or null.
- * @property warmUpPreviewKey the key of the exercise whose warm-up sets are being previewed, or null.
+ * @property overlay the sheet or dialog covering the screen, or null.
  * @property plates the plates owned in [weightUnit], for the set editor of barbell exercises.
  * @property autoStartRest whether ticking a set starts the rest; if not, each exercise offers a start button.
  * @property keepScreenOn whether the screen stays awake while the workout is open.
@@ -42,11 +39,7 @@ data class WorkoutUiState(
     val autoStartRest: Boolean = true,
     val keepScreenOn: Boolean = true,
     val restTimer: RestTimer? = null,
-    val dialog: WorkoutDialog? = null,
-    val isAddExercisesSheetOpen: Boolean = false,
-    val editingSet: EditingSet? = null,
-    val editingRestKey: String? = null,
-    val warmUpPreviewKey: String? = null,
+    val overlay: WorkoutOverlay? = null,
     val lastToggledSetKey: String? = null,
     val isLoading: Boolean = true,
     val exit: WorkoutExit? = null,
@@ -85,22 +78,31 @@ enum class WorkoutExit {
     CLOSED,
 }
 
-sealed interface WorkoutDialog {
+/** A sheet or dialog over the workout. Each is modal, so one at a time is all the screen needs. */
+sealed interface WorkoutOverlay {
+    data object AddExercises : WorkoutOverlay
+
+    data class EditSet(val exerciseKey: String, val setKey: String) : WorkoutOverlay
+
+    data class EditRest(val exerciseKey: String) : WorkoutOverlay
+
+    data class WarmUp(val exerciseKey: String) : WorkoutOverlay
+
     /** Finishing drops the [uncheckedSets] that were never completed. */
-    data class ConfirmFinish(val uncheckedSets: Int) : WorkoutDialog
+    data class ConfirmFinish(val uncheckedSets: Int) : WorkoutOverlay
 
     /** Finish was requested without any completed set: nothing would be saved. */
-    data object NothingCompleted : WorkoutDialog
+    data object NothingCompleted : WorkoutOverlay
 
-    data object ConfirmDiscard : WorkoutDialog
+    data object ConfirmDiscard : WorkoutOverlay
 
-    data class ConfirmRemoveExercise(val exerciseKey: String, val name: String) : WorkoutDialog
+    data class ConfirmRemoveExercise(val exerciseKey: String, val name: String) : WorkoutOverlay
 
     /** The workout is finished and differs from its routine's plan. */
-    data object UpdateRoutine : WorkoutDialog
+    data object UpdateRoutine : WorkoutOverlay
 
     /** The workout is finished and was started empty, so no routine holds its plan yet. */
-    data object SaveAsRoutine : WorkoutDialog
+    data object SaveAsRoutine : WorkoutOverlay
 }
 
 // region Mappers

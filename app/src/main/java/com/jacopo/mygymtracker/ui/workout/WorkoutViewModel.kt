@@ -14,7 +14,6 @@ import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.domain.model.toRoutineExercises
 import com.jacopo.mygymtracker.domain.warmup.warmUpSets
 import com.jacopo.mygymtracker.resttimer.RestTimerController
-import com.jacopo.mygymtracker.ui.components.EditingSet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetUiState
@@ -103,16 +102,20 @@ class WorkoutViewModel(
     }
 
     fun openAddExercisesSheet() {
-        _uiState.update { it.copy(isAddExercisesSheetOpen = true) }
+        showOverlay(WorkoutOverlay.AddExercises)
     }
 
-    fun closeAddExercisesSheet() {
-        _uiState.update { it.copy(isAddExercisesSheetOpen = false) }
+    fun closeOverlay() {
+        _uiState.update { it.copy(overlay = null) }
+    }
+
+    private fun showOverlay(overlay: WorkoutOverlay) {
+        _uiState.update { it.copy(overlay = overlay) }
     }
 
     /** Adds the catalog exercises not in the workout yet, pre-filled with last time's sets. */
     fun addExercises(selected: List<Exercise>) {
-        closeAddExercisesSheet()
+        closeOverlay()
         val ids = selected.mapNotNull { it.id }.toSet() - presentExerciseIds(_uiState.value)
         if (ids.isEmpty()) return
         viewModelScope.launch {
@@ -141,29 +144,20 @@ class WorkoutViewModel(
 
     fun requestRemoveExercise(exerciseKey: String) {
         val exercise = _uiState.value.exercises.find { it.key == exerciseKey } ?: return
-        _uiState.update {
-            it.copy(dialog = WorkoutDialog.ConfirmRemoveExercise(exerciseKey, exercise.exercise.name))
-        }
+        showOverlay(WorkoutOverlay.ConfirmRemoveExercise(exerciseKey, exercise.exercise.name))
     }
 
     fun confirmRemoveExercise(exerciseKey: String) {
         editWorkout { state ->
             state.copy(
                 exercises = state.exercises.filterNot { it.key == exerciseKey },
-                dialog = null,
-                editingSet = state.editingSet?.takeIf { it.exerciseKey != exerciseKey },
-                editingRestKey = state.editingRestKey?.takeIf { it != exerciseKey },
-                warmUpPreviewKey = state.warmUpPreviewKey?.takeIf { it != exerciseKey },
+                overlay = null,
             )
         }
     }
 
     fun openWarmUpPreview(exerciseKey: String) {
-        _uiState.update { it.copy(warmUpPreviewKey = exerciseKey) }
-    }
-
-    fun closeWarmUpPreview() {
-        _uiState.update { it.copy(warmUpPreviewKey = null) }
+        showOverlay(WorkoutOverlay.WarmUp(exerciseKey))
     }
 
     /** Puts warm-up sets before the others, ramping up to the first working set. */
@@ -174,15 +168,11 @@ class WorkoutViewModel(
             val warmUps = warmUpSets(targetKg, exercise.exercise.isBarbell, unit).map { it.toUiState() }
             exercise.copy(sets = warmUps + exercise.sets)
         }
-        closeWarmUpPreview()
+        closeOverlay()
     }
 
     fun openRestEditor(exerciseKey: String) {
-        _uiState.update { it.copy(editingRestKey = exerciseKey) }
-    }
-
-    fun closeRestEditor() {
-        _uiState.update { it.copy(editingRestKey = null) }
+        showOverlay(WorkoutOverlay.EditRest(exerciseKey))
     }
 
     /** Sets the rest after each set of an exercise; null goes back to the default. */
@@ -207,11 +197,7 @@ class WorkoutViewModel(
     }
 
     fun openSetEditor(exerciseKey: String, setKey: String) {
-        _uiState.update { it.copy(editingSet = EditingSet(exerciseKey, setKey)) }
-    }
-
-    fun closeSetEditor() {
-        _uiState.update { it.copy(editingSet = null) }
+        showOverlay(WorkoutOverlay.EditSet(exerciseKey, setKey))
     }
 
     /** Starts the rest of an exercise: its own, or the default. */
@@ -231,20 +217,17 @@ class WorkoutViewModel(
 
     fun requestFinish() {
         val sets = _uiState.value.exercises.flatMap { it.sets }
-        val dialog = if (sets.none { it.isCompleted }) {
-            WorkoutDialog.NothingCompleted
-        } else {
-            WorkoutDialog.ConfirmFinish(uncheckedSets = sets.count { !it.isCompleted })
-        }
-        _uiState.update { it.copy(dialog = dialog) }
+        showOverlay(
+            if (sets.none { it.isCompleted }) {
+                WorkoutOverlay.NothingCompleted
+            } else {
+                WorkoutOverlay.ConfirmFinish(uncheckedSets = sets.count { !it.isCompleted })
+            },
+        )
     }
 
     fun requestDiscard() {
-        _uiState.update { it.copy(dialog = WorkoutDialog.ConfirmDiscard) }
-    }
-
-    fun dismissDialog() {
-        _uiState.update { it.copy(dialog = null) }
+        showOverlay(WorkoutOverlay.ConfirmDiscard)
     }
 
     /**
@@ -253,7 +236,7 @@ class WorkoutViewModel(
      */
     fun confirmFinish() {
         if (closeJob != null) return
-        _uiState.update { it.copy(dialog = null) }
+        closeOverlay()
         restTimer.skip()
         closeJob = viewModelScope.launch {
             draftJob?.cancelAndJoin()
@@ -275,20 +258,20 @@ class WorkoutViewModel(
                     ?.takeIf { it.exercises != performedPlan }
                     ?.copy(exercises = performedPlan)
             }
-            val dialog = when {
+            val question = when {
                 pendingRoutine == null -> null
-                routineId == null -> WorkoutDialog.SaveAsRoutine
-                else -> WorkoutDialog.UpdateRoutine
+                routineId == null -> WorkoutOverlay.SaveAsRoutine
+                else -> WorkoutOverlay.UpdateRoutine
             }
             _uiState.update {
-                if (dialog != null) it.copy(dialog = dialog) else it.copy(exit = WorkoutExit.FINISHED)
+                if (question != null) it.copy(overlay = question) else it.copy(exit = WorkoutExit.FINISHED)
             }
         }
     }
 
     fun confirmDiscard() {
         if (closeJob != null) return
-        _uiState.update { it.copy(dialog = null) }
+        closeOverlay()
         restTimer.skip()
         closeJob = viewModelScope.launch {
             draftJob?.cancelAndJoin()
@@ -303,7 +286,7 @@ class WorkoutViewModel(
         val routine = pendingRoutine?.takeIf { save }
         pendingRoutine = null
         if (routine != null) applicationScope.launch { routineRepository.saveRoutine(routine) }
-        _uiState.update { it.copy(dialog = null, exit = WorkoutExit.FINISHED) }
+        _uiState.update { it.copy(overlay = null, exit = WorkoutExit.FINISHED) }
     }
 
     /** viewModelScope is already canceled here, so a pending draft is saved in the app scope. */

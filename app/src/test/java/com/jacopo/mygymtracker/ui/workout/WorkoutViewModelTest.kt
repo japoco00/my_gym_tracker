@@ -23,7 +23,7 @@ import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.resttimer.RestTimerController
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
-import com.jacopo.mygymtracker.ui.components.EditingSet
+import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -92,11 +92,11 @@ class WorkoutViewModelTest {
         val viewModel = loadedViewModel(startWorkout())
 
         viewModel.requestFinish()
-        assertEquals(WorkoutDialog.NothingCompleted, viewModel.uiState.value.dialog)
+        assertEquals(WorkoutOverlay.NothingCompleted, viewModel.uiState.value.overlay)
 
         viewModel.completeFirstSet()
         viewModel.requestFinish()
-        assertEquals(WorkoutDialog.ConfirmFinish(uncheckedSets = 1), viewModel.uiState.value.dialog)
+        assertEquals(WorkoutOverlay.ConfirmFinish(uncheckedSets = 1), viewModel.uiState.value.overlay)
     }
 
     @Test
@@ -109,7 +109,7 @@ class WorkoutViewModelTest {
 
         val state = viewModel.uiState.first { it.exit != null }
         assertEquals(WorkoutExit.FINISHED, state.exit)
-        assertNull(state.dialog)
+        assertNull(state.overlay)
         assertNotNull(workouts.getWorkout(sessionId)!!.finishedAt)
     }
 
@@ -120,7 +120,7 @@ class WorkoutViewModelTest {
         viewModel.completeFirstSet()
 
         viewModel.confirmFinish()
-        viewModel.uiState.first { it.dialog == WorkoutDialog.UpdateRoutine }
+        viewModel.uiState.first { it.overlay == WorkoutOverlay.UpdateRoutine }
         viewModel.resolvePendingRoutine(save = true)
 
         assertEquals(WorkoutExit.FINISHED, viewModel.uiState.value.exit)
@@ -139,7 +139,7 @@ class WorkoutViewModelTest {
         viewModel.completeFirstSet()
 
         viewModel.confirmFinish()
-        viewModel.uiState.first { it.dialog == WorkoutDialog.SaveAsRoutine }
+        viewModel.uiState.first { it.overlay == WorkoutOverlay.SaveAsRoutine }
         viewModel.resolvePendingRoutine(save = true)
 
         assertEquals(WorkoutExit.FINISHED, viewModel.uiState.value.exit)
@@ -188,10 +188,10 @@ class WorkoutViewModelTest {
         val squat = viewModel.uiState.value.exercises.single()
 
         viewModel.openWarmUpPreview(squat.key)
-        assertEquals(squat.key, viewModel.uiState.value.warmUpPreviewKey)
+        assertEquals(WorkoutOverlay.WarmUp(squat.key), viewModel.uiState.value.overlay)
         viewModel.addWarmUpSets(squat.key)
 
-        assertNull(viewModel.uiState.value.warmUpPreviewKey)
+        assertNull(viewModel.uiState.value.overlay)
         val warmUp = { reps: Int, kg: Double -> LoggedSet(reps, kg, type = SetType.WARM_UP) }
         assertEquals(
             listOf(warmUp(5, 40.0), warmUp(3, 60.0), warmUp(2, 80.0), LoggedSet(5, 100.0), LoggedSet(5, 100.0)),
@@ -217,21 +217,27 @@ class WorkoutViewModelTest {
         val firstSet = squat.sets.first()
 
         viewModel.openSetEditor(squat.key, firstSet.key)
-        assertEquals(EditingSet(squat.key, firstSet.key), viewModel.uiState.value.editingSet)
+        assertEquals(WorkoutOverlay.EditSet(squat.key, firstSet.key), viewModel.uiState.value.overlay)
 
-        viewModel.closeSetEditor()
-        assertNull(viewModel.uiState.value.editingSet)
+        viewModel.closeOverlay()
+        assertNull(viewModel.uiState.value.overlay)
     }
 
     @Test
-    fun removingEditedExercise_closesEditor() = runTest {
+    fun removingExercise_closesConfirmation() = runTest {
         val viewModel = loadedViewModel(startWorkout())
         val squat = viewModel.uiState.value.exercises.single()
 
-        viewModel.openSetEditor(squat.key, squat.sets.first().key)
+        viewModel.requestRemoveExercise(squat.key)
+        assertEquals(
+            WorkoutOverlay.ConfirmRemoveExercise(squat.key, squat.exercise.name),
+            viewModel.uiState.value.overlay,
+        )
         viewModel.confirmRemoveExercise(squat.key)
 
-        assertNull(viewModel.uiState.value.editingSet)
+        val state = viewModel.uiState.value
+        assertNull(state.overlay)
+        assertEquals(emptyList<ExerciseUiState>(), state.exercises)
     }
 
     @Test

@@ -87,36 +87,35 @@ fun WorkoutScreen(
     onFinish: () -> Unit,
     onDiscard: () -> Unit,
     onOpenAddExercises: () -> Unit,
-    onDismissAddExercises: () -> Unit,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
     onRemoveExercise: (exerciseKey: String) -> Unit,
     onOpenWarmUp: (exerciseKey: String) -> Unit,
-    onCloseWarmUp: () -> Unit,
     onAddWarmUpSets: (exerciseKey: String) -> Unit,
     onOpenRestEditor: (exerciseKey: String) -> Unit,
     onStartRest: (exerciseKey: String) -> Unit,
-    onCloseRestEditor: () -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
     onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
-    onCloseSetEditor: () -> Unit,
     onAdjustRest: (deltaSeconds: Int) -> Unit,
     onSkipRest: () -> Unit,
     onConfirmFinish: () -> Unit,
     onConfirmDiscard: () -> Unit,
     onConfirmRemoveExercise: (exerciseKey: String) -> Unit,
     onResolvePendingRoutine: (save: Boolean) -> Unit,
-    onDismissDialog: () -> Unit,
+    onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    WorkoutDialogHost(
-        dialog = uiState.dialog,
-        routineName = uiState.routineName,
+    WorkoutOverlayHost(
+        uiState = uiState,
+        onConfirmAddExercises = onConfirmAddExercises,
+        onAddWarmUpSets = onAddWarmUpSets,
+        onRestChange = onRestChange,
+        onEditSet = onEditSet,
         onConfirmFinish = onConfirmFinish,
         onConfirmDiscard = onConfirmDiscard,
         onConfirmRemoveExercise = onConfirmRemoveExercise,
         onResolvePendingRoutine = onResolvePendingRoutine,
-        onDismiss = onDismissDialog,
+        onDismiss = onCloseOverlay,
     )
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -191,51 +190,6 @@ fun WorkoutScreen(
                 }
             }
         }
-    }
-
-    uiState.editingSet?.let { editing ->
-        SetEditorSheet(
-            exercises = uiState.exercises,
-            exerciseKey = editing.exerciseKey,
-            setKey = editing.setKey,
-            weightUnit = uiState.weightUnit,
-            plates = uiState.plates,
-            previousSets = uiState.previousSets,
-            canComplete = true,
-            hasRpe = true,
-            onEdit = onEditSet,
-            onDismiss = onCloseSetEditor,
-        )
-    }
-
-    uiState.editingRestKey?.let { exerciseKey ->
-        val exercise = uiState.exercises.find { it.key == exerciseKey } ?: return@let
-        RestEditorSheet(
-            exerciseName = exercise.exercise.name,
-            restSeconds = exercise.restSeconds,
-            defaultSeconds = uiState.defaultRestSeconds,
-            onRestChange = { onRestChange(exerciseKey, it) },
-            onDismiss = onCloseRestEditor,
-        )
-    }
-
-    uiState.warmUpPreviewKey?.let { exerciseKey ->
-        val exercise = uiState.exercises.find { it.key == exerciseKey } ?: return@let
-        WarmUpSheet(
-            exerciseName = exercise.exercise.name,
-            targetKg = exercise.warmUpTargetKg ?: return@let,
-            isBarbell = exercise.exercise.isBarbell,
-            weightUnit = uiState.weightUnit,
-            onAdd = { onAddWarmUpSets(exerciseKey) },
-            onDismiss = onCloseWarmUp,
-        )
-    }
-
-    if (uiState.isAddExercisesSheetOpen) {
-        AddExercisesSheet(
-            onDismiss = onDismissAddExercises,
-            onConfirm = onConfirmAddExercises,
-        )
     }
 }
 
@@ -366,27 +320,67 @@ private fun RestToolbar(
 }
 
 @Composable
-private fun WorkoutDialogHost(
-    dialog: WorkoutDialog?,
-    routineName: String,
+private fun WorkoutOverlayHost(
+    uiState: WorkoutUiState,
+    onConfirmAddExercises: (List<Exercise>) -> Unit,
+    onAddWarmUpSets: (exerciseKey: String) -> Unit,
+    onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
+    onEditSet: (SetEdit) -> Unit,
     onConfirmFinish: () -> Unit,
     onConfirmDiscard: () -> Unit,
     onConfirmRemoveExercise: (exerciseKey: String) -> Unit,
     onResolvePendingRoutine: (save: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    when (dialog) {
+    when (val overlay = uiState.overlay) {
         null -> Unit
-        is WorkoutDialog.ConfirmFinish -> AlertDialog(
+        WorkoutOverlay.AddExercises -> AddExercisesSheet(
+            onDismiss = onDismiss,
+            onConfirm = onConfirmAddExercises,
+        )
+        is WorkoutOverlay.EditSet -> SetEditorSheet(
+            exercises = uiState.exercises,
+            exerciseKey = overlay.exerciseKey,
+            setKey = overlay.setKey,
+            weightUnit = uiState.weightUnit,
+            plates = uiState.plates,
+            previousSets = uiState.previousSets,
+            canComplete = true,
+            hasRpe = true,
+            onEdit = onEditSet,
+            onDismiss = onDismiss,
+        )
+        is WorkoutOverlay.EditRest -> {
+            val exercise = uiState.exercises.find { it.key == overlay.exerciseKey } ?: return
+            RestEditorSheet(
+                exerciseName = exercise.exercise.name,
+                restSeconds = exercise.restSeconds,
+                defaultSeconds = uiState.defaultRestSeconds,
+                onRestChange = { onRestChange(overlay.exerciseKey, it) },
+                onDismiss = onDismiss,
+            )
+        }
+        is WorkoutOverlay.WarmUp -> {
+            val exercise = uiState.exercises.find { it.key == overlay.exerciseKey } ?: return
+            WarmUpSheet(
+                exerciseName = exercise.exercise.name,
+                targetKg = exercise.warmUpTargetKg ?: return,
+                isBarbell = exercise.exercise.isBarbell,
+                weightUnit = uiState.weightUnit,
+                onAdd = { onAddWarmUpSets(overlay.exerciseKey) },
+                onDismiss = onDismiss,
+            )
+        }
+        is WorkoutOverlay.ConfirmFinish -> AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.workout_finish_title)) },
-            text = if (dialog.uncheckedSets > 0) {
+            text = if (overlay.uncheckedSets > 0) {
                 {
                     Text(
                         pluralStringResource(
                             R.plurals.workout_unchecked_sets_dropped,
-                            dialog.uncheckedSets,
-                            dialog.uncheckedSets,
+                            overlay.uncheckedSets,
+                            overlay.uncheckedSets,
                         ),
                     )
                 }
@@ -400,7 +394,7 @@ private fun WorkoutDialogHost(
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             },
         )
-        WorkoutDialog.NothingCompleted -> AlertDialog(
+        WorkoutOverlay.NothingCompleted -> AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.workout_nothing_completed_title)) },
             text = { Text(stringResource(R.string.workout_nothing_completed_message)) },
@@ -411,7 +405,7 @@ private fun WorkoutDialogHost(
                 TextButton(onClick = onConfirmDiscard) { Text(stringResource(R.string.workout_discard)) }
             },
         )
-        WorkoutDialog.ConfirmDiscard -> AlertDialog(
+        WorkoutOverlay.ConfirmDiscard -> AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.workout_discard_title)) },
             text = { Text(stringResource(R.string.workout_discard_message)) },
@@ -422,12 +416,12 @@ private fun WorkoutDialogHost(
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             },
         )
-        is WorkoutDialog.ConfirmRemoveExercise -> AlertDialog(
+        is WorkoutOverlay.ConfirmRemoveExercise -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.workout_remove_exercise_title, dialog.name)) },
+            title = { Text(stringResource(R.string.workout_remove_exercise_title, overlay.name)) },
             text = { Text(stringResource(R.string.workout_remove_exercise_message)) },
             confirmButton = {
-                TextButton(onClick = { onConfirmRemoveExercise(dialog.exerciseKey) }) {
+                TextButton(onClick = { onConfirmRemoveExercise(overlay.exerciseKey) }) {
                     Text(stringResource(R.string.action_remove))
                 }
             },
@@ -435,9 +429,9 @@ private fun WorkoutDialogHost(
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             },
         )
-        WorkoutDialog.UpdateRoutine -> AlertDialog(
+        WorkoutOverlay.UpdateRoutine -> AlertDialog(
             onDismissRequest = { onResolvePendingRoutine(false) },
-            title = { Text(stringResource(R.string.workout_update_routine_title, routineName)) },
+            title = { Text(stringResource(R.string.workout_update_routine_title, uiState.routineName)) },
             text = { Text(stringResource(R.string.workout_update_routine_message)) },
             confirmButton = {
                 TextButton(onClick = { onResolvePendingRoutine(true) }) {
@@ -450,7 +444,7 @@ private fun WorkoutDialogHost(
                 }
             },
         )
-        WorkoutDialog.SaveAsRoutine -> AlertDialog(
+        WorkoutOverlay.SaveAsRoutine -> AlertDialog(
             onDismissRequest = { onResolvePendingRoutine(false) },
             title = { Text(stringResource(R.string.workout_save_as_routine_title)) },
             text = { Text(stringResource(R.string.workout_save_as_routine_message)) },
@@ -515,26 +509,22 @@ private fun WorkoutScreenSample(restTimer: RestTimer?) {
             onFinish = {},
             onDiscard = {},
             onOpenAddExercises = {},
-            onDismissAddExercises = {},
             onConfirmAddExercises = {},
             onRemoveExercise = {},
             onOpenWarmUp = {},
-            onCloseWarmUp = {},
             onAddWarmUpSets = {},
             onOpenRestEditor = {},
             onStartRest = {},
-            onCloseRestEditor = {},
             onRestChange = { _, _ -> },
             onOpenSet = { _, _ -> },
             onEditSet = {},
-            onCloseSetEditor = {},
             onAdjustRest = {},
             onSkipRest = {},
             onConfirmFinish = {},
             onConfirmDiscard = {},
             onConfirmRemoveExercise = {},
             onResolvePendingRoutine = {},
-            onDismissDialog = {},
+            onCloseOverlay = {},
         )
     }
 }
