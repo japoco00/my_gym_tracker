@@ -226,7 +226,12 @@ class BackupRepositoryTest {
                     PlannedSet(reps = 5, weightKg = 100.0),
                 ),
                 plank to listOf(PlannedSet(durationSeconds = 60)),
-            ).let { it.copy(note = "Heavy day", exercises = it.exercises.map { e -> e.copy(restSeconds = 180) }) }
+            ).let { routine ->
+                routine.copy(
+                    note = "Heavy day",
+                    exercises = routine.exercises.map { it.copy(restSeconds = 180, supersetId = 1) },
+                )
+            }
             routines.saveRoutine(routine)
             val sessionId = workouts.startWorkout(routines.observeRoutines().first().single(), Instant.ofEpochMilli(1_000))!!
             val workout = workouts.getWorkout(sessionId)!!.withAllSetsCompleted()

@@ -15,11 +15,15 @@ data class WorkoutSession(
     val exercises: List<WorkoutExercise> = emptyList(),
 )
 
-/** [restSeconds] is copied from the routine and can change mid-workout; `null` means the default. */
+/**
+ * [restSeconds] is copied from the routine and can change mid-workout; `null` means the default.
+ * [supersetId] is copied from the routine too, as in [RoutineExercise].
+ */
 data class WorkoutExercise(
     val exercise: Exercise,
     val sets: List<LoggedSet>,
     val restSeconds: Int? = null,
+    val supersetId: Int? = null,
 )
 
 /**
@@ -54,6 +58,7 @@ fun Routine.toWorkoutSession(startedAt: Instant): WorkoutSession = WorkoutSessio
             exercise = routineExercise.exercise,
             sets = routineExercise.sets.map { it.toLoggedSet() },
             restSeconds = routineExercise.restSeconds,
+            supersetId = routineExercise.supersetId,
         )
     },
 )
@@ -71,5 +76,6 @@ fun WorkoutSession.toRoutineExercises(): List<RoutineExercise> = exercises.map {
         exercise = exercise.exercise,
         sets = exercise.sets.map { it.toPlannedSet() },
         restSeconds = exercise.restSeconds,
+        supersetId = exercise.supersetId,
     )
 }

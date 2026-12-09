@@ -15,11 +15,13 @@ data class Routine(
 /**
  * A catalog [exercise] placed inside a routine, with its ordered planned [sets].
  * [restSeconds] is the rest after each set; `null` means the default from the settings.
+ * Exercises sharing a [supersetId] are done as a superset, alternating sets; `null` when not in one.
  */
 data class RoutineExercise(
     val exercise: Exercise,
     val sets: List<PlannedSet> = emptyList(),
     val restSeconds: Int? = null,
+    val supersetId: Int? = null,
 )
 
 /**

@@ -140,6 +140,26 @@ class MigrationsTest {
         assertTrue("two exercises can't link the same entry", duplicate.isFailure)
     }
 
+    @Test
+    fun migrate8To9_leavesExercisesOutOfSupersets() {
+        helper.createDatabase(DB_NAME, 8).use { db ->
+            db.execSQL("INSERT INTO exercises (exerciseId, name, category) VALUES (1, 'Squat', 'LEGS')")
+            db.execSQL("INSERT INTO routines (routineId, name) VALUES (1, 'Legs')")
+            db.execSQL("INSERT INTO routine_exercises (routineExerciseId, routineId, exerciseId, position) VALUES (1, 1, 1, 0)")
+            db.execSQL("INSERT INTO workout_sessions (sessionId, routineName, startedAtEpochMs) VALUES (1, 'Legs', 0)")
+            db.execSQL("INSERT INTO workout_exercises (workoutExerciseId, sessionId, exerciseId, position) VALUES (1, 1, 1, 0)")
+        }
+
+        val db = helper.runMigrationsAndValidate(DB_NAME, 9, true, MIGRATION_8_9)
+
+        for (table in listOf("routine_exercises", "workout_exercises")) {
+            db.query("SELECT supersetId FROM $table").use { cursor ->
+                cursor.moveToFirst()
+                assertTrue("$table rows start outside a superset", cursor.isNull(0))
+            }
+        }
+    }
+
     private companion object {
         const val DB_NAME = "migration-test"
     }

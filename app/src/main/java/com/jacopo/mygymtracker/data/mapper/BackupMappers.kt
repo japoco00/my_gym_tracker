@@ -72,6 +72,7 @@ fun Routine.toBackup() = BackupRoutine(
             exercise = routineExercise.exercise.name,
             restSeconds = routineExercise.restSeconds,
             sets = routineExercise.sets.map { BackupSet(it.reps, it.weightKg, it.durationSeconds, it.type) },
+            supersetId = routineExercise.supersetId,
         )
     },
 )
@@ -85,6 +86,7 @@ fun BackupRoutine.toDomain(exercises: Map<String, Exercise>) = Routine(
             exercise = exercises.getValue(backup.exercise),
             sets = backup.sets.map { PlannedSet(it.reps, it.weightKg, it.durationSeconds, it.type) },
             restSeconds = backup.restSeconds,
+            supersetId = backup.supersetId,
         )
     },
 )
@@ -99,6 +101,7 @@ fun WorkoutSession.toBackup() = BackupWorkout(
             exercise = workoutExercise.exercise.name,
             restSeconds = workoutExercise.restSeconds,
             sets = workoutExercise.sets.map { BackupSet(it.reps, it.weightKg, it.durationSeconds, it.type, it.rpe) },
+            supersetId = workoutExercise.supersetId,
         )
     },
 )
@@ -119,6 +122,7 @@ fun BackupWorkout.toDomain(exercises: Map<String, Exercise>, routineIds: Map<Int
                 LoggedSet(it.reps, it.weightKg, it.durationSeconds, isCompleted = true, type = it.type, rpe = it.rpe)
             },
             restSeconds = backup.restSeconds,
+            supersetId = backup.supersetId,
         )
     },
 )

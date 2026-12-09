@@ -62,16 +62,19 @@ class WorkoutRepositoryTest {
     }
 
     @Test
-    fun restSeconds_comesFromRoutineAndSurvivesDraftAndFinish() = runTest {
-        val routine = savedRoutine().let { it.copy(exercises = listOf(it.exercises[0].copy(restSeconds = 180))) }
+    fun restAndSuperset_comeFromRoutineAndSurviveDraftAndFinish() = runTest {
+        val routine = savedRoutine().let {
+            it.copy(exercises = listOf(it.exercises[0].copy(restSeconds = 180, supersetId = 1)))
+        }
         val id = workouts.startWorkout(routine)!!
-        assertEquals(180, workouts.getWorkout(id)!!.exercises.single().restSeconds)
+        val started = workouts.getWorkout(id)!!.exercises.single()
+        assertEquals(180 to 1, started.restSeconds to started.supersetId)
 
         val draft = workouts.getWorkout(id)!!.completeFirstSetOfFirstExercise()
-        workouts.saveDraft(draft.copy(exercises = draft.exercises.map { it.copy(restSeconds = 120) }))
-        val finished = workouts.finishWorkout(workouts.getWorkout(id)!!)!!
+        workouts.saveDraft(draft.copy(exercises = draft.exercises.map { it.copy(restSeconds = 120, supersetId = 2) }))
+        val finished = workouts.finishWorkout(workouts.getWorkout(id)!!)!!.exercises.single()
 
-        assertEquals(120, finished.exercises.single().restSeconds)
+        assertEquals(120 to 2, finished.restSeconds to finished.supersetId)
     }
 
     @Test

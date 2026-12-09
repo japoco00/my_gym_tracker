@@ -70,6 +70,7 @@ fun RoutineExerciseWithDetails.toDomain(): RoutineExercise = RoutineExercise(
     exercise = exercise.toDomain(),
     sets = sets.sortedBy { it.position }.map { it.toDomain() },
     restSeconds = routineExercise.restSeconds,
+    supersetId = routineExercise.supersetId,
 )
 
 fun PlannedSet.toEntity(routineExerciseId: Int, position: Int): PlannedSetEntity = PlannedSetEntity(
@@ -115,6 +116,7 @@ fun WorkoutExerciseWithDetails.toDomain(): WorkoutExercise = WorkoutExercise(
     exercise = exercise.toDomain(),
     sets = sets.sortedBy { it.position }.map { it.toDomain() },
     restSeconds = workoutExercise.restSeconds,
+    supersetId = workoutExercise.supersetId,
 )
 
 fun LoggedSet.toEntity(workoutExerciseId: Int, position: Int): LoggedSetEntity = LoggedSetEntity(

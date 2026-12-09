@@ -65,6 +65,7 @@ internal suspend fun RoutineDao.writeExercises(
                 exerciseId = exerciseDao.resolveCatalogId(routineExercise.exercise),
                 position = position,
                 restSeconds = routineExercise.restSeconds,
+                supersetId = routineExercise.supersetId,
             ),
         ).toInt()
         insertPlannedSets(

@@ -50,16 +50,19 @@ class RoutineRepositoryTest {
     }
 
     @Test
-    fun saveRoutine_persistsRestPerExerciseAndBarbellFlag() = runTest {
+    fun saveRoutine_persistsRestSupersetAndBarbellFlag() = runTest {
         val squat = newExercise("Squat").copy(isBarbell = true)
         val id = repository.saveRoutine(
             routineOf("Legs", squat to emptyList(), newExercise("Leg Press") to emptyList()).let { routine ->
-                routine.copy(exercises = listOf(routine.exercises[0].copy(restSeconds = 180), routine.exercises[1]))
+                routine.copy(
+                    exercises = listOf(routine.exercises[0].copy(restSeconds = 180, supersetId = 1), routine.exercises[1]),
+                )
             },
         )
 
         val exercises = repository.getRoutine(id)!!.exercises
         assertEquals(listOf(180, null), exercises.map { it.restSeconds })
+        assertEquals(listOf(1, null), exercises.map { it.supersetId })
         assertEquals(listOf(true, false), exercises.map { it.exercise.isBarbell })
     }
 

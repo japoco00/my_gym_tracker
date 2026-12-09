@@ -72,3 +72,11 @@ internal val MIGRATION_7_8 = object : Migration(7, 8) {
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_exercises_libraryId ON exercises (libraryId)")
     }
 }
+
+/** Adds supersets to routine and workout exercises (`NULL` = not in one). */
+internal val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE routine_exercises ADD COLUMN supersetId INTEGER")
+        db.execSQL("ALTER TABLE workout_exercises ADD COLUMN supersetId INTEGER")
+    }
+}
