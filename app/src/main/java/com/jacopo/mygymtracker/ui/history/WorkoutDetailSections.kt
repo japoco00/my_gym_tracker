@@ -23,13 +23,14 @@ import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
 import com.jacopo.mygymtracker.ui.components.AddSetButton
-import com.jacopo.mygymtracker.ui.components.EditableSetRows
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.PrTag
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetMarker
 import com.jacopo.mygymtracker.ui.components.SetRow
+import com.jacopo.mygymtracker.ui.components.SetTable
+import com.jacopo.mygymtracker.ui.components.SetTableMode
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.setMarker
 import com.jacopo.mygymtracker.ui.theme.AppTheme
@@ -60,12 +61,17 @@ fun LoggedExerciseSection(
     }
 }
 
-/** One exercise of a finished workout being edited: tap a set to edit it, swipe it to delete it. */
+/**
+ * One exercise of a finished workout being edited: a [SetTable] row per set.
+ * Type a set's values in place, swipe it to delete it.
+ *
+ * @param plates the plates owned in [weightUnit], for the plates hint.
+ */
 @Composable
 fun EditableExerciseSection(
     exercise: ExerciseUiState,
     weightUnit: WeightUnit,
-    onOpenSet: (setKey: String) -> Unit,
+    plates: List<Double>,
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -75,7 +81,7 @@ fun EditableExerciseSection(
             .animateContentSize(),
     ) {
         LoggedExerciseTitle(name = exercise.exercise.name, setCount = exercise.sets.size, onClick = null)
-        EditableSetRows(exercise = exercise, weightUnit = weightUnit, onOpenSet = onOpenSet, onEditSet = onEditSet)
+        SetTable(exercise = exercise, weightUnit = weightUnit, plates = plates, mode = SetTableMode.Log, onEditSet = onEditSet)
         AddSetButton(onClick = { onEditSet(SetEdit.Add(exercise.key)) }, modifier = Modifier.padding(start = 52.dp))
     }
 }

@@ -110,10 +110,6 @@ class WorkoutDetailViewModel(
         _uiState.update { it.copy(editedExercises = it.editedExercises?.apply(edit)) }
     }
 
-    fun openSetEditor(exerciseKey: String, setKey: String) {
-        showOverlay(WorkoutDetailOverlay.EditSet(exerciseKey, setKey))
-    }
-
     /** Stores the edits; exercises left without sets are dropped. */
     fun saveEdits() {
         val state = _uiState.value

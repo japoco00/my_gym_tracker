@@ -10,8 +10,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -63,8 +65,8 @@ import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SetEdit
-import com.jacopo.mygymtracker.ui.components.SetEditorSheet
 import com.jacopo.mygymtracker.ui.components.ShapeBadge
+import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
 import com.jacopo.mygymtracker.ui.exercises.AddExercisesSheet
 import com.jacopo.mygymtracker.ui.format.formatDate
 import com.jacopo.mygymtracker.ui.format.formatDuration
@@ -99,7 +101,6 @@ fun WorkoutDetailScreen(
     onExerciseClick: (exerciseId: Int) -> Unit,
     onOpenAddExercises: () -> Unit,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
-    onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
@@ -107,21 +108,11 @@ fun WorkoutDetailScreen(
 ) {
     BackHandler(enabled = uiState.isEditing, onBack = onCancelEdit)
 
-    when (val overlay = uiState.overlay) {
+    when (uiState.overlay) {
         null -> Unit
         WorkoutDetailOverlay.AddExercises -> AddExercisesSheet(
             onDismiss = onCloseOverlay,
             onConfirm = onConfirmAddExercises,
-        )
-        is WorkoutDetailOverlay.EditSet -> SetEditorSheet(
-            exercises = uiState.editedExercises.orEmpty(),
-            exerciseKey = overlay.exerciseKey,
-            setKey = overlay.setKey,
-            weightUnit = uiState.weightUnit,
-            plates = uiState.plates,
-            hasRpe = true,
-            onEdit = onEditSet,
-            onDismiss = onCloseOverlay,
         )
         WorkoutDetailOverlay.ConfirmDiscard -> AlertDialog(
             onDismissRequest = onCloseOverlay,
@@ -171,7 +162,11 @@ fun WorkoutDetailScreen(
             contentPadding = PaddingValues(bottom = 16.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
+                // Scrolling away from a set being typed in closes the keyboard.
+                .nestedScroll(rememberClearFocusOnDrag()),
         ) {
             if (editedExercises == null) {
                 itemsIndexed(workout.exercises) { index, exercise ->
@@ -196,7 +191,7 @@ fun WorkoutDetailScreen(
                     EditableExerciseSection(
                         exercise = exercise,
                         weightUnit = uiState.weightUnit,
-                        onOpenSet = { setKey -> onOpenSet(exercise.key, setKey) },
+                        plates = uiState.plates,
                         onEditSet = onEditSet,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -381,7 +376,6 @@ private fun WorkoutDetailScreenPreview() {
             onExerciseClick = {},
             onOpenAddExercises = {},
             onConfirmAddExercises = {},
-            onOpenSet = { _, _ -> },
             onEditSet = {},
             onCloseOverlay = {},
         )

@@ -148,7 +148,7 @@ fun setMarker(number: Int?, type: SetType): String = when (type) {
 /** A set's name: `Set 2` if it's a normal set, else its type, e.g. `Warm-up`. */
 @Composable
 fun setName(number: Int?, type: SetType): String =
-    if (type == SetType.NORMAL && number != null) stringResource(R.string.set_editor_title, number) else type.label()
+    if (type == SetType.NORMAL && number != null) stringResource(R.string.set_name, number) else type.label()
 
 @Composable
 fun SetType.label(): String = stringResource(labelRes)

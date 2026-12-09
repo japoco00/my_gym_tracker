@@ -166,10 +166,6 @@ class RoutineDetailViewModel(
         editRoutine { state -> state.copy(exercises = state.exercises.apply(edit)) }
     }
 
-    fun openSetEditor(exerciseKey: String, setKey: String) {
-        showOverlay(RoutineDetailOverlay.EditSet(exerciseKey, setKey))
-    }
-
     fun requestDelete() {
         showOverlay(RoutineDetailOverlay.ConfirmDelete)
     }

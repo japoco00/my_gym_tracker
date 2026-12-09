@@ -16,7 +16,7 @@ import com.jacopo.mygymtracker.ui.components.toUiState
 /**
  * @property id null until a new routine is first saved.
  * @property overlay the sheet covering the screen, or null.
- * @property plates the plates owned in [weightUnit], for the set editor of barbell exercises.
+ * @property plates the plates owned in [weightUnit], for the plates hint of barbell exercises.
  * @property isDeleted the user deleted the routine: the screen closes, and saving deletes it.
  */
 data class RoutineDetailUiState(
@@ -51,8 +51,6 @@ sealed interface RoutineDetailOverlay {
     data object AddExercises : RoutineDetailOverlay
 
     data object NewExercise : RoutineDetailOverlay
-
-    data class EditSet(val exerciseKey: String, val setKey: String) : RoutineDetailOverlay
 
     data class EditRest(val exerciseKey: String) : RoutineDetailOverlay
 

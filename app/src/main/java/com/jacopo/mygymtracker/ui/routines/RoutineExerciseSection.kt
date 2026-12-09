@@ -22,11 +22,12 @@ import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
-import com.jacopo.mygymtracker.ui.components.EditableSetRows
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.RestChip
 import com.jacopo.mygymtracker.ui.components.SetEdit
+import com.jacopo.mygymtracker.ui.components.SetTable
+import com.jacopo.mygymtracker.ui.components.SetTableMode
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.exercises.HowToMenuItem
@@ -34,17 +35,19 @@ import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
 /**
- * One exercise of the routine, laid out like the workout: a numbered line per planned set.
- * Tap a set to edit it, swipe it to delete it.
+ * One exercise of the routine, laid out like the workout: a [SetTable] row per planned set.
+ * Type a set's values in place, swipe it to delete it.
+ *
+ * @param plates the plates owned in [weightUnit], for the plates hint.
  */
 @Composable
 fun RoutineExerciseSection(
     exercise: ExerciseUiState,
     weightUnit: WeightUnit,
+    plates: List<Double>,
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
     onEditRest: () -> Unit,
-    onOpenSet: (setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -70,7 +73,7 @@ fun RoutineExerciseSection(
                 exercise.exercise.libraryId?.let { id -> HowToMenuItem(close = close, onClick = { howToId = id }) }
             }
         }
-        EditableSetRows(exercise = exercise, weightUnit = weightUnit, onOpenSet = onOpenSet, onEditSet = onEditSet)
+        SetTable(exercise = exercise, weightUnit = weightUnit, plates = plates, mode = SetTableMode.Plan, onEditSet = onEditSet)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -94,10 +97,10 @@ private fun RoutineExerciseSectionPreview() {
                 sets = List(3) { SetUiState(reps = 8, weightKg = 80.0) },
             ),
             weightUnit = WeightUnit.KG,
+            plates = WeightUnit.KG.defaultPlates,
             defaultRestSeconds = 90,
             onRemove = {},
             onEditRest = {},
-            onOpenSet = {},
             onEditSet = {},
         )
     }

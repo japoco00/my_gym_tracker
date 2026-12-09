@@ -60,7 +60,7 @@ fun RestChip(restSeconds: Int?, defaultSeconds: Int, onClick: () -> Unit, modifi
 
 /**
  * Edits the rest after each set of one exercise. `null` means the default from the settings.
- * Changes are reported as they happen, like the set editor.
+ * Changes are reported as they happen, so there's no Save button.
  */
 @Composable
 fun RestEditorSheet(

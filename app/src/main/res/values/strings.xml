@@ -148,8 +148,6 @@
         <item quantity="one">%d PR</item>
         <item quantity="other">%d PRs</item>
     </plurals>
-    <string name="workout_complete_set">Complete set</string>
-    <string name="workout_uncomplete_set">Mark as not done</string>
     <string name="workout_finish_title">Finish workout?</string>
     <plurals name="workout_unchecked_sets_dropped">
         <item quantity="one">%d set isn’t ticked and won’t be saved.</item>
@@ -306,9 +304,7 @@
     <string name="set_column_added_weight">+%1$s</string>
     <string name="set_use_last_time">Use last time</string>
     <string name="set_change_type">Change type</string>
-    <string name="set_editor_title">Set %1$d</string>
-    <string name="set_editor_use_last">Use last time · %1$s</string>
-    <string name="set_editor_same_as_last">Same as last time · %1$s</string>
+    <string name="set_name">Set %1$d</string>
     <string name="set_decrease">Decrease %1$s</string>
     <string name="set_increase">Increase %1$s</string>
     <string name="set_delete">Delete set</string>

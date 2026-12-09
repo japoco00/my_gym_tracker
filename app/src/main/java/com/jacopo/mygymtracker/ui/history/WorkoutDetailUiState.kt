@@ -13,7 +13,7 @@ import java.time.Duration
  * @property prSetIndexes per exercise of [workout], the set that was a personal record, if any.
  * @property editedExercises the unsaved changes while editing, `null` otherwise.
  * @property overlay the sheet or dialog covering the screen, or null.
- * @property plates the plates owned in [weightUnit], for the set editor of barbell exercises.
+ * @property plates the plates owned in [weightUnit], for the plates hint of barbell exercises.
  * @property isClosed the workout was deleted or doesn't exist: leave the screen.
  */
 data class WorkoutDetailUiState(
@@ -46,8 +46,6 @@ data class WorkoutDetailUiState(
 /** A sheet or dialog over the workout. Each is modal, so one at a time is all the screen needs. */
 sealed interface WorkoutDetailOverlay {
     data object AddExercises : WorkoutDetailOverlay
-
-    data class EditSet(val exerciseKey: String, val setKey: String) : WorkoutDetailOverlay
 
     data object ConfirmDelete : WorkoutDetailOverlay
 

@@ -61,7 +61,6 @@ import com.jacopo.mygymtracker.ui.components.ReorderExercisesMenuItem
 import com.jacopo.mygymtracker.ui.components.RestEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.ReorderExercisesSheet
-import com.jacopo.mygymtracker.ui.components.SetEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.headerTitle
 import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
@@ -84,7 +83,6 @@ fun RoutineDetailScreen(
     onMoveExercise: (fromKey: String, toKey: String) -> Unit,
     onOpenRestEditor: (exerciseKey: String) -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
-    onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     onRequestDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
@@ -127,10 +125,10 @@ fun RoutineDetailScreen(
                 RoutineExerciseSection(
                     exercise = exercise,
                     weightUnit = uiState.weightUnit,
+                    plates = uiState.plates,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
-                    onOpenSet = { setKey -> onOpenSet(exerciseKey, setKey) },
                     onEditSet = onEditSet,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -176,16 +174,6 @@ fun RoutineDetailScreen(
             onSave = onConfirmNewExercise,
             onDismiss = onCloseOverlay,
             isNameTaken = uiState::isNameTaken,
-        )
-        // No canComplete or hasRpe: a planned set has nothing to tick or rate, so the main button just closes.
-        is RoutineDetailOverlay.EditSet -> SetEditorSheet(
-            exercises = uiState.exercises,
-            exerciseKey = overlay.exerciseKey,
-            setKey = overlay.setKey,
-            weightUnit = uiState.weightUnit,
-            plates = uiState.plates,
-            onEdit = onEditSet,
-            onDismiss = onCloseOverlay,
         )
         is RoutineDetailOverlay.EditRest -> {
             val exercise = uiState.exercises.find { it.key == overlay.exerciseKey } ?: return
@@ -376,7 +364,6 @@ private fun RoutineDetailScreenPreview() {
             onMoveExercise = { _, _ -> },
             onOpenRestEditor = {},
             onRestChange = { _, _ -> },
-            onOpenSet = { _, _ -> },
             onEditSet = {},
             onRequestDelete = {},
             onConfirmDelete = {},

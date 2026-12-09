@@ -4,7 +4,7 @@ package com.jacopo.mygymtracker.domain.model
  * A reusable exercise from the global catalog.
  *
  * @property id catalog id, or `null` if the exercise has not been persisted yet.
- * @property isBarbell loaded with plates, so the set editor shows the plates per side.
+ * @property isBarbell loaded with plates, so typing its weight shows the plates per side.
  * @property libraryId the [LibraryExercise] this exercise is, or `null` for one the user made up.
  */
 data class Exercise(
