@@ -31,6 +31,8 @@ import com.jacopo.mygymtracker.ui.components.SetMarker
 import com.jacopo.mygymtracker.ui.components.SetRow
 import com.jacopo.mygymtracker.ui.components.SetTable
 import com.jacopo.mygymtracker.ui.components.SetTableMode
+import com.jacopo.mygymtracker.ui.components.supersetBar
+import com.jacopo.mygymtracker.ui.components.supersetColor
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.setMarker
 import com.jacopo.mygymtracker.ui.theme.AppTheme
@@ -38,17 +40,29 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
 /**
  * One exercise of a finished workout, read-only: its numbered sets, the personal-record one
  * starred. [onClick] on the name opens the exercise's progress.
+ *
+ * @param supersetLetter the superset the exercise was done in, if any.
  */
 @Composable
 fun LoggedExerciseSection(
     exercise: WorkoutExercise,
+    supersetLetter: Char?,
     prSetIndex: Int?,
     weightUnit: WeightUnit,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(top = 20.dp, bottom = 4.dp)) {
-        LoggedExerciseTitle(name = exercise.exercise.name, setCount = exercise.sets.size, onClick = onClick)
+    Column(
+        modifier = modifier
+            .padding(top = 20.dp, bottom = 4.dp)
+            .supersetBar(supersetLetter?.let { supersetColor(it) }),
+    ) {
+        LoggedExerciseTitle(
+            name = exercise.exercise.name,
+            setCount = exercise.sets.size,
+            supersetLetter = supersetLetter,
+            onClick = onClick,
+        )
         val numbers = exercise.sets.map { it.type }.normalSetNumbers()
         exercise.sets.forEachIndexed { index, set ->
             SetRow(
@@ -65,11 +79,13 @@ fun LoggedExerciseSection(
  * One exercise of a finished workout being edited: a [SetTable] row per set.
  * Type a set's values in place, swipe it to delete it.
  *
+ * @param supersetLetter the superset the exercise was done in, if any.
  * @param plates the plates owned in [weightUnit], for the plates hint.
  */
 @Composable
 fun EditableExerciseSection(
     exercise: ExerciseUiState,
+    supersetLetter: Char?,
     weightUnit: WeightUnit,
     plates: List<Double>,
     onEditSet: (SetEdit) -> Unit,
@@ -78,16 +94,22 @@ fun EditableExerciseSection(
     Column(
         modifier = modifier
             .padding(top = 20.dp, bottom = 4.dp)
+            .supersetBar(supersetLetter?.let { supersetColor(it) })
             .animateContentSize(),
     ) {
-        LoggedExerciseTitle(name = exercise.exercise.name, setCount = exercise.sets.size, onClick = null)
+        LoggedExerciseTitle(
+            name = exercise.exercise.name,
+            setCount = exercise.sets.size,
+            supersetLetter = supersetLetter,
+            onClick = null,
+        )
         SetTable(exercise = exercise, weightUnit = weightUnit, plates = plates, mode = SetTableMode.Log, onEditSet = onEditSet)
         AddSetButton(onClick = { onEditSet(SetEdit.Add(exercise.key)) }, modifier = Modifier.padding(start = 52.dp))
     }
 }
 
 @Composable
-private fun LoggedExerciseTitle(name: String, setCount: Int, onClick: (() -> Unit)?) {
+private fun LoggedExerciseTitle(name: String, setCount: Int, supersetLetter: Char?, onClick: (() -> Unit)?) {
     ExerciseTitle(
         name = name,
         subtitle = pluralStringResource(R.plurals.history_set_count, setCount, setCount),
@@ -95,6 +117,7 @@ private fun LoggedExerciseTitle(name: String, setCount: Int, onClick: (() -> Uni
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 48.dp),
+        supersetLetter = supersetLetter,
     ) {
         if (onClick != null) {
             Icon(
@@ -119,6 +142,7 @@ private fun LoggedExerciseSectionPreview() {
                     LoggedSet(reps = 6, weightKg = 85.0, isCompleted = true),
                 ),
             ),
+            supersetLetter = 'A',
             prSetIndex = 1,
             weightUnit = WeightUnit.KG,
             onClick = {},

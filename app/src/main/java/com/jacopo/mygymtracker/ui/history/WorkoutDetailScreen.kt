@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -59,6 +58,7 @@ import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
+import com.jacopo.mygymtracker.domain.model.supersetLetters
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
@@ -169,9 +169,11 @@ fun WorkoutDetailScreen(
                 .nestedScroll(rememberClearFocusOnDrag()),
         ) {
             if (editedExercises == null) {
+                val supersetLetters = workout.exercises.map { it.supersetId }.supersetLetters()
                 itemsIndexed(workout.exercises) { index, exercise ->
                     LoggedExerciseSection(
                         exercise = exercise,
+                        supersetLetter = supersetLetters[index],
                         prSetIndex = uiState.prSetIndexes.getOrNull(index),
                         weightUnit = uiState.weightUnit,
                         onClick = exercise.exercise.id?.let { exerciseId -> { onExerciseClick(exerciseId) } },
@@ -187,9 +189,11 @@ fun WorkoutDetailScreen(
                         )
                     }
                 }
-                items(items = editedExercises, key = { it.key }) { exercise ->
+                val supersetLetters = editedExercises.map { it.supersetId }.supersetLetters()
+                itemsIndexed(items = editedExercises, key = { _, exercise -> exercise.key }) { index, exercise ->
                     EditableExerciseSection(
                         exercise = exercise,
+                        supersetLetter = supersetLetters[index],
                         weightUnit = uiState.weightUnit,
                         plates = uiState.plates,
                         onEditSet = onEditSet,
