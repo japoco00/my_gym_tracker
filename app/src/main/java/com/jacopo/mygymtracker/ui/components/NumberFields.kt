@@ -136,35 +136,26 @@ fun DurationField(
 private const val DURATION_STEP_SECONDS = 15.0
 
 /**
- * Shows and edits an optional RPE, 6 to 10 in steps of 0.5, as "–" when not logged.
- * + on an empty field starts at 6 and − below 6 clears it; typed values off the scale are ignored.
+ * A table cell showing and editing an optional RPE, 6 to 10 in steps of 0.5, as "–" when not logged.
+ * Clearing the cell clears the RPE; typed values off the scale are ignored.
  */
 @Composable
 fun RpeField(
     rpe: Double?,
     onRpeChange: (Double?) -> Unit,
     label: String,
-    style: NumberFieldStyle,
     modifier: Modifier = Modifier,
 ) {
-    // The stepper works on numbers: 0 stands for "not logged".
+    // The field works on numbers: 0 stands for "not logged".
     NumberField(
         value = rpe ?: 0.0,
-        onValueChange = { value ->
-            onRpeChange(
-                when {
-                    value >= MIN_RPE -> value.coerceAtMost(MAX_RPE)
-                    rpe == null && value > 0 -> MIN_RPE
-                    else -> null
-                },
-            )
-        },
+        onValueChange = { value -> onRpeChange(value.takeIf { it >= MIN_RPE }) },
         format = { if (it == 0.0) NO_RPE else formatWeight(it) },
         parse = ::parseRpe,
         keyboardType = KeyboardType.Decimal,
         step = RPE_STEP,
         label = label,
-        style = style,
+        style = NumberFieldStyle.Cell,
         modifier = modifier,
     )
 }

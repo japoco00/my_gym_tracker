@@ -302,7 +302,6 @@ private fun SetLine(
                             rpe = set.rpe,
                             onRpeChange = { onEditSet(SetEdit.Rpe(exerciseKey, set.key, it)) },
                             label = label,
-                            style = NumberFieldStyle.Cell,
                             modifier = cellModifier,
                         )
                     }
