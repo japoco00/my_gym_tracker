@@ -11,12 +11,14 @@ import kotlin.uuid.Uuid
  * An exercise being planned or logged. [key] is a stable UI identity for list keys and callbacks,
  * unique even when the same catalog exercise appears twice.
  * [restSeconds] is the rest after each of its sets; null uses the default from the settings.
+ * Exercises sharing a [supersetId] are done as a superset; null when not in one.
  */
 data class ExerciseUiState(
     val key: String = Uuid.random().toString(),
     val exercise: Exercise,
     val sets: List<SetUiState> = emptyList(),
     val restSeconds: Int? = null,
+    val supersetId: Int? = null,
 ) {
     /** The weight warm-up sets ramp up to: the first normal set's, or null when there's no weight to warm up for. */
     val warmUpTargetKg: Double? = sets.firstOrNull { it.type == SetType.NORMAL }?.weightKg
@@ -140,6 +142,7 @@ fun WorkoutExercise.toUiState(): ExerciseUiState = ExerciseUiState(
     exercise = exercise,
     sets = sets.map { it.toUiState() },
     restSeconds = restSeconds,
+    supersetId = supersetId,
 )
 
 fun LoggedSet.toUiState(): SetUiState = SetUiState(
@@ -155,6 +158,7 @@ fun ExerciseUiState.toWorkoutExercise(): WorkoutExercise = WorkoutExercise(
     exercise = exercise,
     sets = sets.map { it.toLoggedSet() },
     restSeconds = restSeconds,
+    supersetId = supersetId,
 )
 
 fun SetUiState.toLoggedSet(): LoggedSet = LoggedSet(

@@ -18,9 +18,12 @@ import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
 import com.jacopo.mygymtracker.ui.components.exerciseIds
+import com.jacopo.mygymtracker.ui.components.linkSuperset
 import com.jacopo.mygymtracker.ui.components.move
 import com.jacopo.mygymtracker.ui.components.plusExercises
+import com.jacopo.mygymtracker.ui.components.removeExercise
 import com.jacopo.mygymtracker.ui.components.toUiState
+import com.jacopo.mygymtracker.ui.components.unlinkSuperset
 import com.jacopo.mygymtracker.ui.components.updateExercise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -138,10 +141,23 @@ class WorkoutViewModel(
     fun confirmRemoveExercise(exerciseKey: String) {
         editWorkout { state ->
             state.copy(
-                exercises = state.exercises.filterNot { it.key == exerciseKey },
+                exercises = state.exercises.removeExercise(exerciseKey),
                 overlay = null,
             )
         }
+    }
+
+    fun openSupersetPicker(exerciseKey: String) {
+        showOverlay(WorkoutOverlay.PickSuperset(exerciseKey))
+    }
+
+    /** Pairs an exercise with another in a superset, done by alternating their sets. */
+    fun linkSuperset(exerciseKey: String, withKey: String) {
+        editWorkout { state -> state.copy(exercises = state.exercises.linkSuperset(exerciseKey, withKey), overlay = null) }
+    }
+
+    fun unlinkSuperset(exerciseKey: String) {
+        editWorkout { state -> state.copy(exercises = state.exercises.unlinkSuperset(exerciseKey)) }
     }
 
     fun openReorderSheet() {

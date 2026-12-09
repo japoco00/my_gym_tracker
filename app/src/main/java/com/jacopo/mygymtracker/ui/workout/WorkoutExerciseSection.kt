@@ -38,11 +38,15 @@ import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.RemoveFromSupersetMenuItem
 import com.jacopo.mygymtracker.ui.components.RestChip
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetTable
 import com.jacopo.mygymtracker.ui.components.SetTableMode
 import com.jacopo.mygymtracker.ui.components.SetUiState
+import com.jacopo.mygymtracker.ui.components.SupersetWithMenuItem
+import com.jacopo.mygymtracker.ui.components.supersetBar
+import com.jacopo.mygymtracker.ui.components.supersetColor
 import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.exercises.HowToMenuItem
 import com.jacopo.mygymtracker.ui.format.formatWithUnit
@@ -55,10 +59,12 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
  * When last time beat every set, a hint offers to add weight to the sets still to do.
  *
  * @param nextSetKey the key of the workout's next set to do, or null when every set is ticked.
+ * @param supersetLetter the superset the exercise is done in, if any.
  * @param overloadKg the weight to add to the sets still to do, as last time beat them all; null hides the hint.
  * @param plates the plates owned in [weightUnit], for the plates hint.
  * @param onStartRest starts this exercise's rest by hand; null hides the button, as the rest starts on its own.
  * @param onWarmUp opens the warm-up sets for this exercise; null hides the menu item, as there's no weight to warm up for.
+ * @param onSupersetWith opens the superset picker; null hides the menu item, as there's no other exercise.
  */
 @Composable
 fun WorkoutExerciseSection(
@@ -66,12 +72,15 @@ fun WorkoutExerciseSection(
     previousSets: List<LoggedSet>,
     prSetKeys: Set<String>,
     nextSetKey: String?,
+    supersetLetter: Char?,
     overloadKg: Double?,
     weightUnit: WeightUnit,
     plates: List<Double>,
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
     onWarmUp: (() -> Unit)?,
+    onSupersetWith: (() -> Unit)?,
+    onRemoveFromSuperset: () -> Unit,
     onEditRest: () -> Unit,
     onStartRest: (() -> Unit)?,
     onEditSet: (SetEdit) -> Unit,
@@ -84,11 +93,13 @@ fun WorkoutExerciseSection(
     Column(
         modifier = modifier
             .padding(top = 20.dp, bottom = 4.dp)
+            .supersetBar(supersetLetter?.let { supersetColor(it) })
             .animateContentSize(),
     ) {
         ExerciseTitle(
             name = exercise.exercise.name,
             subtitle = pluralStringResource(R.plurals.workout_sets_progress, sets.size, doneCount, sets.size),
+            supersetLetter = supersetLetter,
         ) {
             DestructiveOverflowMenu(action = stringResource(R.string.action_remove_exercise), onAction = onRemove) { close ->
                 exercise.exercise.libraryId?.let { id -> HowToMenuItem(close = close, onClick = { howToId = id }) }
@@ -102,6 +113,8 @@ fun WorkoutExerciseSection(
                         },
                     )
                 }
+                if (onSupersetWith != null) SupersetWithMenuItem(close = close, onClick = onSupersetWith)
+                if (exercise.supersetId != null) RemoveFromSupersetMenuItem(close = close, onClick = onRemoveFromSuperset)
             }
         }
         if (overloadKg != null) {
@@ -184,12 +197,15 @@ private fun WorkoutExerciseSectionPreview() {
             previousSets = listOf(LoggedSet(reps = 8, weightKg = 77.5, isCompleted = true)),
             prSetKeys = setOf(record.key),
             nextSetKey = next.key,
+            supersetLetter = null,
             overloadKg = null,
             weightUnit = WeightUnit.KG,
             plates = WeightUnit.KG.defaultPlates,
             defaultRestSeconds = 90,
             onRemove = {},
             onWarmUp = {},
+            onSupersetWith = {},
+            onRemoveFromSuperset = {},
             onEditRest = {},
             onStartRest = null,
             onEditSet = {},

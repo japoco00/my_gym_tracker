@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
@@ -61,6 +61,7 @@ import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.UserSettings
+import com.jacopo.mygymtracker.domain.model.supersetLetters
 import com.jacopo.mygymtracker.resttimer.RestTimer
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
@@ -68,6 +69,7 @@ import com.jacopo.mygymtracker.ui.components.ReorderExercisesSheet
 import com.jacopo.mygymtracker.ui.components.RestEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetUiState
+import com.jacopo.mygymtracker.ui.components.SupersetPickerSheet
 import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
 import com.jacopo.mygymtracker.ui.exercises.AddExercisesSheet
 import com.jacopo.mygymtracker.ui.format.formatDuration
@@ -90,6 +92,9 @@ fun WorkoutScreen(
     onOpenAddExercises: () -> Unit,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
     onRemoveExercise: (exerciseKey: String) -> Unit,
+    onOpenSupersetPicker: (exerciseKey: String) -> Unit,
+    onLinkSuperset: (exerciseKey: String, withKey: String) -> Unit,
+    onUnlinkSuperset: (exerciseKey: String) -> Unit,
     onOpenReorder: () -> Unit,
     onMoveExercise: (fromKey: String, toKey: String) -> Unit,
     onOpenWarmUp: (exerciseKey: String) -> Unit,
@@ -110,6 +115,7 @@ fun WorkoutScreen(
     WorkoutOverlayHost(
         uiState = uiState,
         onConfirmAddExercises = onConfirmAddExercises,
+        onLinkSuperset = onLinkSuperset,
         onMoveExercise = onMoveExercise,
         onAddWarmUpSets = onAddWarmUpSets,
         onRestChange = onRestChange,
@@ -156,6 +162,7 @@ fun WorkoutScreen(
             .then(if (uiState.keepScreenOn) Modifier.keepScreenOn() else Modifier),
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
+        val supersetLetters = uiState.exercises.map { it.supersetId }.supersetLetters()
         LazyColumn(
             contentPadding = PaddingValues(bottom = FloatingControlsClearance),
             modifier = Modifier
@@ -166,19 +173,22 @@ fun WorkoutScreen(
                 // Scrolling away from a set being typed in closes the keyboard.
                 .nestedScroll(rememberClearFocusOnDrag()),
         ) {
-            items(items = uiState.exercises, key = { it.key }) { exercise ->
+            itemsIndexed(items = uiState.exercises, key = { _, exercise -> exercise.key }) { index, exercise ->
                 val exerciseKey = exercise.key
                 WorkoutExerciseSection(
                     exercise = exercise,
                     previousSets = exercise.exercise.id?.let { uiState.previousSets[it] }.orEmpty(),
                     prSetKeys = uiState.prSetKeys,
                     nextSetKey = uiState.nextSetKey,
+                    supersetLetter = supersetLetters[index],
                     overloadKg = uiState.overloadKg[exerciseKey],
                     weightUnit = uiState.weightUnit,
                     plates = uiState.plates,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
                     onWarmUp = if (exercise.warmUpTargetKg == null) null else { { onOpenWarmUp(exerciseKey) } },
+                    onSupersetWith = { onOpenSupersetPicker(exerciseKey) }.takeIf { uiState.exercises.size > 1 },
+                    onRemoveFromSuperset = { onUnlinkSuperset(exerciseKey) },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onStartRest = if (uiState.autoStartRest) null else { { onStartRest(exerciseKey) } },
                     onEditSet = onEditSet,
@@ -331,6 +341,7 @@ private fun RestToolbar(
 private fun WorkoutOverlayHost(
     uiState: WorkoutUiState,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
+    onLinkSuperset: (exerciseKey: String, withKey: String) -> Unit,
     onMoveExercise: (fromKey: String, toKey: String) -> Unit,
     onAddWarmUpSets: (exerciseKey: String) -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
@@ -349,6 +360,12 @@ private fun WorkoutOverlayHost(
         WorkoutOverlay.ReorderExercises -> ReorderExercisesSheet(
             exercises = uiState.exercises,
             onMove = onMoveExercise,
+            onDismiss = onDismiss,
+        )
+        is WorkoutOverlay.PickSuperset -> SupersetPickerSheet(
+            exercises = uiState.exercises,
+            exerciseKey = overlay.exerciseKey,
+            onPick = { withKey -> onLinkSuperset(overlay.exerciseKey, withKey) },
             onDismiss = onDismiss,
         )
         is WorkoutOverlay.EditRest -> {
@@ -512,6 +529,9 @@ private fun WorkoutScreenSample(restTimer: RestTimer?) {
             onOpenAddExercises = {},
             onConfirmAddExercises = {},
             onRemoveExercise = {},
+            onOpenSupersetPicker = {},
+            onLinkSuperset = { _, _ -> },
+            onUnlinkSuperset = {},
             onOpenReorder = {},
             onMoveExercise = { _, _ -> },
             onOpenWarmUp = {},

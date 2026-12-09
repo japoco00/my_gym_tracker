@@ -105,6 +105,9 @@ sealed interface WorkoutOverlay {
 
     data object ReorderExercises : WorkoutOverlay
 
+    /** Picks the exercise to pair [exerciseKey] with in a superset. */
+    data class PickSuperset(val exerciseKey: String) : WorkoutOverlay
+
     /** Finishing drops the [uncheckedSets] that were never completed. */
     data class ConfirmFinish(val uncheckedSets: Int) : WorkoutOverlay
 

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,6 +48,7 @@ import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.TrackingType
+import com.jacopo.mygymtracker.domain.model.supersetLetters
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
@@ -61,6 +62,7 @@ import com.jacopo.mygymtracker.ui.components.RestEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.ReorderExercisesSheet
 import com.jacopo.mygymtracker.ui.components.SetUiState
+import com.jacopo.mygymtracker.ui.components.SupersetPickerSheet
 import com.jacopo.mygymtracker.ui.components.headerTitle
 import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
 import com.jacopo.mygymtracker.ui.exercises.AddExercisesSheet
@@ -78,6 +80,9 @@ fun RoutineDetailScreen(
     onOpenNewExercise: () -> Unit,
     onConfirmNewExercise: (name: String, Category, TrackingType, isBarbell: Boolean) -> Unit,
     onRemoveExercise: (exerciseKey: String) -> Unit,
+    onOpenSupersetPicker: (exerciseKey: String) -> Unit,
+    onLinkSuperset: (exerciseKey: String, withKey: String) -> Unit,
+    onUnlinkSuperset: (exerciseKey: String) -> Unit,
     onOpenReorder: () -> Unit,
     onMoveExercise: (fromKey: String, toKey: String) -> Unit,
     onOpenRestEditor: (exerciseKey: String) -> Unit,
@@ -109,6 +114,7 @@ fun RoutineDetailScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
+        val supersetLetters = uiState.exercises.map { it.supersetId }.supersetLetters()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -118,14 +124,17 @@ fun RoutineDetailScreen(
                 // Scrolling collapses the header, hiding the name field without unfocusing it.
                 .nestedScroll(rememberClearFocusOnDrag()),
         ) {
-            items(items = uiState.exercises, key = { it.key }) { exercise ->
+            itemsIndexed(items = uiState.exercises, key = { _, exercise -> exercise.key }) { index, exercise ->
                 val exerciseKey = exercise.key
                 RoutineExerciseSection(
                     exercise = exercise,
+                    supersetLetter = supersetLetters[index],
                     weightUnit = uiState.weightUnit,
                     plates = uiState.plates,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
+                    onSupersetWith = { onOpenSupersetPicker(exerciseKey) }.takeIf { uiState.exercises.size > 1 },
+                    onRemoveFromSuperset = { onUnlinkSuperset(exerciseKey) },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onEditSet = onEditSet,
                     modifier = Modifier
@@ -186,6 +195,12 @@ fun RoutineDetailScreen(
         RoutineDetailOverlay.ReorderExercises -> ReorderExercisesSheet(
             exercises = uiState.exercises,
             onMove = onMoveExercise,
+            onDismiss = onCloseOverlay,
+        )
+        is RoutineDetailOverlay.PickSuperset -> SupersetPickerSheet(
+            exercises = uiState.exercises,
+            exerciseKey = overlay.exerciseKey,
+            onPick = { withKey -> onLinkSuperset(overlay.exerciseKey, withKey) },
             onDismiss = onCloseOverlay,
         )
     }
@@ -344,6 +359,9 @@ private fun RoutineDetailScreenPreview() {
             onOpenNewExercise = {},
             onConfirmNewExercise = { _, _, _, _ -> },
             onRemoveExercise = {},
+            onOpenSupersetPicker = {},
+            onLinkSuperset = { _, _ -> },
+            onUnlinkSuperset = {},
             onOpenReorder = {},
             onMoveExercise = { _, _ -> },
             onOpenRestEditor = {},

@@ -56,6 +56,9 @@ sealed interface RoutineDetailOverlay {
     data class EditRest(val exerciseKey: String) : RoutineDetailOverlay
 
     data object ReorderExercises : RoutineDetailOverlay
+
+    /** Picks the exercise to pair [exerciseKey] with in a superset. */
+    data class PickSuperset(val exerciseKey: String) : RoutineDetailOverlay
 }
 
 // region Mappers
@@ -73,6 +76,7 @@ fun RoutineExercise.toUiState(): ExerciseUiState = ExerciseUiState(
     exercise = exercise,
     sets = sets.map { it.toLoggedSet().toUiState() },
     restSeconds = restSeconds,
+    supersetId = supersetId,
 )
 
 /** A catalog exercise freshly added to the routine starts with three empty sets. */
@@ -93,6 +97,7 @@ private fun ExerciseUiState.toDomain(): RoutineExercise = RoutineExercise(
     exercise = exercise.copy(name = exercise.name.trim()),
     sets = sets.map { it.toLoggedSet().toPlannedSet() },
     restSeconds = restSeconds,
+    supersetId = supersetId,
 )
 
 // endregion

@@ -24,11 +24,15 @@ import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.RemoveFromSupersetMenuItem
 import com.jacopo.mygymtracker.ui.components.RestChip
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetTable
 import com.jacopo.mygymtracker.ui.components.SetTableMode
 import com.jacopo.mygymtracker.ui.components.SetUiState
+import com.jacopo.mygymtracker.ui.components.SupersetWithMenuItem
+import com.jacopo.mygymtracker.ui.components.supersetBar
+import com.jacopo.mygymtracker.ui.components.supersetColor
 import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.exercises.HowToMenuItem
 import com.jacopo.mygymtracker.ui.format.label
@@ -39,14 +43,19 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
  * Type a set's values in place, swipe it to delete it.
  *
  * @param plates the plates owned in [weightUnit], for the plates hint.
+ * @param supersetLetter the superset the exercise is done in, if any.
+ * @param onSupersetWith opens the superset picker; null hides the menu item, as there's no other exercise.
  */
 @Composable
 fun RoutineExerciseSection(
     exercise: ExerciseUiState,
+    supersetLetter: Char?,
     weightUnit: WeightUnit,
     plates: List<Double>,
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
+    onSupersetWith: (() -> Unit)?,
+    onRemoveFromSuperset: () -> Unit,
     onEditRest: () -> Unit,
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
@@ -56,6 +65,7 @@ fun RoutineExerciseSection(
     Column(
         modifier = modifier
             .padding(top = 20.dp, bottom = 4.dp)
+            .supersetBar(supersetLetter?.let { supersetColor(it) })
             .animateContentSize(),
     ) {
         ExerciseTitle(
@@ -65,12 +75,15 @@ fun RoutineExerciseSection(
                 exercise.exercise.category.label(),
                 exercise.exercise.trackingType.label(),
             ),
+            supersetLetter = supersetLetter,
         ) {
             DestructiveOverflowMenu(
                 action = stringResource(R.string.action_remove_exercise),
                 onAction = onRemove,
             ) { close ->
                 exercise.exercise.libraryId?.let { id -> HowToMenuItem(close = close, onClick = { howToId = id }) }
+                if (onSupersetWith != null) SupersetWithMenuItem(close = close, onClick = onSupersetWith)
+                if (exercise.supersetId != null) RemoveFromSupersetMenuItem(close = close, onClick = onRemoveFromSuperset)
             }
         }
         SetTable(exercise = exercise, weightUnit = weightUnit, plates = plates, mode = SetTableMode.Plan, onEditSet = onEditSet)
@@ -95,11 +108,15 @@ private fun RoutineExerciseSectionPreview() {
             exercise = ExerciseUiState(
                 exercise = Exercise(id = 1, name = "Bench Press", category = Category.CHEST),
                 sets = List(3) { SetUiState(reps = 8, weightKg = 80.0) },
+                supersetId = 1,
             ),
+            supersetLetter = 'A',
             weightUnit = WeightUnit.KG,
             plates = WeightUnit.KG.defaultPlates,
             defaultRestSeconds = 90,
             onRemove = {},
+            onSupersetWith = {},
+            onRemoveFromSuperset = {},
             onEditRest = {},
             onEditSet = {},
         )
