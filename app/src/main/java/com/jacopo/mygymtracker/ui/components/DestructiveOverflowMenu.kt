@@ -3,6 +3,7 @@ package com.jacopo.mygymtracker.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -44,4 +45,17 @@ fun DestructiveOverflowMenu(action: String, onAction: () -> Unit, items: @Compos
             )
         }
     }
+}
+
+/** The "Edit" item of a [DestructiveOverflowMenu]; [close] closes the menu first. */
+@Composable
+fun EditMenuItem(close: () -> Unit, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.action_edit)) },
+        leadingIcon = { Icon(imageVector = Icons.Default.Edit, contentDescription = null) },
+        onClick = {
+            close()
+            onClick()
+        },
+    )
 }

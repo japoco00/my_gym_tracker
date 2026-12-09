@@ -23,10 +23,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -73,6 +71,7 @@ import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.ConnectedToggles
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
+import com.jacopo.mygymtracker.ui.components.EditMenuItem
 import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.ExerciseEditorSheet
 import com.jacopo.mygymtracker.ui.components.ExerciseThumbnail
@@ -584,14 +583,7 @@ private fun LibraryListItem(
 private fun ExerciseMenu(onEdit: () -> Unit, onDelete: () -> Unit, onShowHowTo: (() -> Unit)?) {
     DestructiveOverflowMenu(action = stringResource(R.string.action_delete), onAction = onDelete) { close ->
         if (onShowHowTo != null) HowToMenuItem(close = close, onClick = onShowHowTo)
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_edit)) },
-            leadingIcon = { Icon(imageVector = Icons.Default.Edit, contentDescription = null) },
-            onClick = {
-                close()
-                onEdit()
-            },
-        )
+        EditMenuItem(close = close, onClick = onEdit)
     }
 }
 
