@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -40,19 +39,19 @@ class RoutinesViewModel(
     private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
-    private val pendingDelete = MutableStateFlow<Routine?>(null)
+    private val pendingDeleteId = MutableStateFlow<Int?>(null)
     val workoutStarter = WorkoutStarter(workoutRepository, viewModelScope) { uiState.value.activeWorkout }
 
     val uiState: StateFlow<RoutinesUiState> = combine(
         routineRepository.observeRoutines(),
         workoutRepository.observeActiveWorkout(),
         workoutRepository.observeLastWorkout(),
-        pendingDelete,
-    ) { routines, activeWorkout, lastWorkout, pending ->
+        pendingDeleteId,
+    ) { routines, activeWorkout, lastWorkout, pendingId ->
         RoutinesUiState(
-            routines = routines.filterNot { it.id == pending?.id },
+            routines = routines.filterNot { it.id == pendingId },
             lastWorkout = lastWorkout,
-            pendingDelete = pending,
+            pendingDelete = routines.find { it.id == pendingId },
             activeWorkout = activeWorkout,
             isLoading = false,
         )
@@ -62,29 +61,26 @@ class RoutinesViewModel(
         initialValue = RoutinesUiState(),
     )
 
-    /** Hides [routine] at once; it is deleted for real when the undo window closes. */
-    fun deleteRoutine(routine: Routine) {
-        pendingDelete.getAndUpdate { routine }?.let(::commitDelete)
+    /** Hides the routine at once; it is deleted for real when the undo window closes. */
+    fun deleteRoutine(routineId: Int) {
+        pendingDeleteId.getAndUpdate { routineId }?.let(::commitDelete)
     }
 
     fun undoDelete(routineId: Int) {
-        pendingDelete.update { pending -> pending?.takeUnless { it.id == routineId } }
+        pendingDeleteId.compareAndSet(routineId, null)
     }
 
     fun confirmDelete(routineId: Int) {
-        val pending = pendingDelete.value?.takeIf { it.id == routineId } ?: return
-        pendingDelete.value = null
-        commitDelete(pending)
+        if (pendingDeleteId.compareAndSet(routineId, null)) commitDelete(routineId)
     }
 
     override fun onCleared() {
-        pendingDelete.value?.let(::commitDelete)
+        pendingDeleteId.value?.let(::commitDelete)
     }
 
     /** Runs in the application scope so the delete survives this ViewModel being cleared. */
-    private fun commitDelete(routine: Routine) {
-        val id = routine.id ?: return
-        applicationScope.launch { routineRepository.deleteRoutine(id) }
+    private fun commitDelete(routineId: Int) {
+        applicationScope.launch { routineRepository.deleteRoutine(routineId) }
     }
 
     companion object {

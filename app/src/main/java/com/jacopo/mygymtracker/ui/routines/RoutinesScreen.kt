@@ -84,7 +84,7 @@ fun RoutinesScreen(
     uiState: RoutinesUiState,
     onRoutineClick: (Int) -> Unit,
     onCreateRoutine: () -> Unit,
-    onDeleteRoutine: (Routine) -> Unit,
+    onDeleteRoutine: (routineId: Int) -> Unit,
     onUndoDelete: (routineId: Int) -> Unit,
     onConfirmDelete: (routineId: Int) -> Unit,
     onStartWorkout: (Routine) -> Unit,
@@ -174,7 +174,7 @@ fun RoutinesScreen(
             segmentedItems(items = uiState.routines, key = { checkNotNull(it.id) }) { routine, shapes ->
                 val isWorkoutActive = activeWorkout != null && activeWorkout.routineId == routine.id
                 SwipeToDeleteContainer(
-                    onDelete = { onDeleteRoutine(routine) },
+                    onDelete = { routine.id?.let(onDeleteRoutine) },
                     // Clipped so the red swipe background follows the row's rounded corners.
                     modifier = Modifier
                         .animateItem()
@@ -194,7 +194,7 @@ fun RoutinesScreen(
                                 onStartWorkout(routine)
                             }
                         },
-                        onDelete = { onDeleteRoutine(routine) },
+                        onDelete = { routine.id?.let(onDeleteRoutine) },
                     )
                 }
             }

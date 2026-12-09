@@ -52,7 +52,7 @@ class RoutinesViewModelTest {
         val push = savedRoutine("Push")
         val viewModel = loadedViewModel()
 
-        viewModel.deleteRoutine(push)
+        viewModel.deleteRoutine(push.id!!)
         val hidden = viewModel.uiState.first { it.pendingDelete != null }
         assertEquals(emptyList<Routine>(), hidden.routines)
 
@@ -67,7 +67,7 @@ class RoutinesViewModelTest {
         val push = savedRoutine("Push")
         val viewModel = loadedViewModel()
 
-        viewModel.deleteRoutine(push)
+        viewModel.deleteRoutine(push.id!!)
         viewModel.confirmDelete(push.id!!)
 
         routines.observeRoutines().first { it.isEmpty() }
@@ -80,8 +80,8 @@ class RoutinesViewModelTest {
         val pull = savedRoutine("Pull")
         val viewModel = loadedViewModel()
 
-        viewModel.deleteRoutine(push)
-        viewModel.deleteRoutine(pull)
+        viewModel.deleteRoutine(push.id!!)
+        viewModel.deleteRoutine(pull.id!!)
         // An undo for the first one comes too late: it's already gone.
         viewModel.undoDelete(push.id!!)
 
@@ -92,7 +92,7 @@ class RoutinesViewModelTest {
     @Test
     fun closingScreen_commitsThePendingDelete() = runTest {
         val push = savedRoutine("Push")
-        loadedViewModel().deleteRoutine(push)
+        loadedViewModel().deleteRoutine(push.id!!)
 
         viewModels.clear()
 
