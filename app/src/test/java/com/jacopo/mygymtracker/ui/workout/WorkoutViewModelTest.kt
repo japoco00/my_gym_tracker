@@ -18,6 +18,7 @@ import com.jacopo.mygymtracker.data.withAllSetsCompleted
 import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.PlannedSet
 import com.jacopo.mygymtracker.domain.model.Routine
+import com.jacopo.mygymtracker.domain.model.RoutineExercise
 import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
@@ -371,6 +372,45 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun superset_alternatesSets_andRestsOnlyAfterEachRound() = runTest {
+        val viewModel = loadedViewModel(startSupersetWorkout())
+        val (squat, bench, curl) = viewModel.uiState.value.exercises
+        val (squat1, squat2) = squat.sets.map { it.key }
+        val (bench1, bench2) = bench.sets.map { it.key }
+        assertEquals(squat1, viewModel.uiState.value.nextSetKey)
+
+        viewModel.editSet(SetEdit.Completed(squat.key, squat1, completed = true))
+        assertEquals(bench1, viewModel.uiState.value.nextSetKey)
+        assertNull(viewModel.uiState.value.restTimer)
+
+        viewModel.editSet(SetEdit.Completed(bench.key, bench1, completed = true))
+        assertEquals(squat2, viewModel.uiState.value.nextSetKey)
+        assertEquals(90, viewModel.uiState.value.restTimer?.totalSeconds)
+        assertEquals("Squat", viewModel.uiState.value.restTimer?.nextSet?.exercise?.name)
+
+        viewModel.editSet(SetEdit.Completed(squat.key, squat2, completed = true)) // cuts the rest short
+        assertEquals(bench2, viewModel.uiState.value.nextSetKey)
+        assertNull(viewModel.uiState.value.restTimer)
+
+        viewModel.editSet(SetEdit.Completed(bench.key, bench2, completed = true))
+        assertEquals(curl.sets.single().key, viewModel.uiState.value.nextSetKey)
+    }
+
+    @Test
+    fun superset_roundStartedOnItsSecondExercise_finishesOnTheFirst() = runTest {
+        val viewModel = loadedViewModel(startSupersetWorkout())
+        val (squat, bench) = viewModel.uiState.value.exercises
+
+        viewModel.editSet(SetEdit.Completed(bench.key, bench.sets.first().key, completed = true))
+        assertEquals(squat.sets.first().key, viewModel.uiState.value.nextSetKey)
+        assertNull(viewModel.uiState.value.restTimer)
+
+        viewModel.editSet(SetEdit.Completed(squat.key, squat.sets.first().key, completed = true))
+        assertEquals(squat.sets[1].key, viewModel.uiState.value.nextSetKey)
+        assertEquals(UserSettings.DEFAULT_REST_SECONDS, viewModel.uiState.value.restTimer?.totalSeconds)
+    }
+
+    @Test
     fun completingSet_startsExerciseRestOrDefault() = runTest {
         val viewModel = loadedViewModel(startWorkout())
         val squat = viewModel.uiState.value.exercises.single()
@@ -439,6 +479,20 @@ class WorkoutViewModelTest {
             routineOf("Push", newExercise("Squat") to listOf(PlannedSet(5, 100.0), PlannedSet(5, 100.0))),
         )
         return routines.getRoutine(routineId)!!
+    }
+
+    /** Starts a workout of two squat sets in a superset with two bench sets (90 s rest), then a curl set. */
+    private suspend fun startSupersetWorkout(): Int {
+        val twoSets = listOf(PlannedSet(5, 100.0), PlannedSet(5, 100.0))
+        val routine = Routine(
+            name = "Push",
+            exercises = listOf(
+                RoutineExercise(newExercise("Squat"), twoSets, supersetId = 1),
+                RoutineExercise(newExercise("Bench Press"), twoSets, restSeconds = 90, supersetId = 1),
+                RoutineExercise(newExercise("Curl"), listOf(PlannedSet(10, 20.0))),
+            ),
+        )
+        return workouts.startWorkout(routines.getRoutine(routines.saveRoutine(routine))!!)!!
     }
 
     private fun TestScope.workoutViewModel(sessionId: Int): WorkoutViewModel {

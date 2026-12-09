@@ -198,7 +198,8 @@ class WorkoutViewModel(
 
     /**
      * Applies [edit] to the workout's sets. Ticking a set-off starts the rest before the next one,
-     * unless auto-start is off in the settings.
+     * unless auto-start is off in the settings. Mid superset round, the next exercise follows instead:
+     * no rest, and any left over from the last round ends.
      */
     fun editSet(edit: SetEdit) {
         editWorkout { state ->
@@ -207,8 +208,9 @@ class WorkoutViewModel(
                 lastToggledSetKey = if (edit is SetEdit.Completed) edit.setKey else state.lastToggledSetKey,
             )
         }
-        if (edit is SetEdit.Completed && edit.completed && _uiState.value.autoStartRest) {
-            startRest(edit.exerciseKey)
+        val state = _uiState.value
+        if (edit is SetEdit.Completed && edit.completed && state.autoStartRest) {
+            if (state.isMidRound(edit.setKey)) restTimer.skip() else startRest(edit.exerciseKey)
         }
     }
 

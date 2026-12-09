@@ -15,6 +15,7 @@ import com.jacopo.mygymtracker.domain.progress.volumeKg
 import com.jacopo.mygymtracker.resttimer.NextSet
 import com.jacopo.mygymtracker.resttimer.RestTimer
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.toLoggedSet
 import com.jacopo.mygymtracker.ui.components.toUiState
 import com.jacopo.mygymtracker.ui.components.toWorkoutExercise
@@ -79,11 +80,31 @@ data class WorkoutUiState(
     /**
      * Key of the one set to do next across the whole workout: the first unticked set from the last one toggled,
      * wrapping round to the skipped ones. Without that set (a resumed workout), from the last ticked one in order.
+     * A superset's sets alternate, and a round started is finished first.
      */
-    val nextSetKey: String? = exercises.flatMap { it.sets }.let { sets ->
-        val start = sets.indexOfFirst { it.key == lastToggledSetKey }.takeIf { it >= 0 }
-            ?: sets.indexOfLast { it.isCompleted }.coerceAtLeast(0)
-        (sets.drop(start) + sets.take(start)).firstOrNull { !it.isCompleted }?.key
+    val nextSetKey: String? = exercises.rounds().let { rounds ->
+        val start = rounds.indexOfFirst { round -> round.any { it.key == lastToggledSetKey } }.takeIf { it >= 0 }
+            ?: rounds.indexOfLast { round -> round.any { it.isCompleted } }.coerceAtLeast(0)
+        (rounds.drop(start) + rounds.take(start)).flatten().firstOrNull { !it.isCompleted }?.key
+    }
+}
+
+/** Whether the round of the set [setKey] still has a set to do: a superset goes on to its next exercise, no rest. */
+fun WorkoutUiState.isMidRound(setKey: String): Boolean =
+    exercises.rounds().find { round -> round.any { it.key == setKey } }.orEmpty().any { !it.isCompleted }
+
+/**
+ * The sets in the order to do them, grouped by what's done between two rests: a set of a lone exercise, or one of
+ * each exercise of a superset, alternating them. A superset comes where its first exercise is.
+ */
+private fun List<ExerciseUiState>.rounds(): List<List<SetUiState>> {
+    val supersets = filter { it.supersetId != null }.groupBy { it.supersetId }
+    val placed = mutableSetOf<Int>()
+    return flatMap { exercise ->
+        val supersetId = exercise.supersetId ?: return@flatMap exercise.sets.map { listOf(it) }
+        if (!placed.add(supersetId)) return@flatMap emptyList()
+        val members = supersets.getValue(supersetId)
+        List(members.maxOf { it.sets.size }) { round -> members.mapNotNull { it.sets.getOrNull(round) } }
     }
 }
 
