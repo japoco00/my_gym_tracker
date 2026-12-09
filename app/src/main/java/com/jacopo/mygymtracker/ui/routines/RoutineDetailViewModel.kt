@@ -39,9 +39,12 @@ private const val SAVE_DELAY_MS = 500L
  * and keeps predictive back working.
  *
  * @param untitledName the localized name for a routine left without one.
+ * @param undoableDelete opened from the routines list, which can delete the routine behind an undo
+ * snackbar, so [delete] keeps it for the list instead of deleting it.
  */
 class RoutineDetailViewModel(
     private val routineId: Int?,
+    private val undoableDelete: Boolean,
     private val untitledName: String,
     private val routineRepository: RoutineRepository,
     private val exerciseRepository: ExerciseRepository,
@@ -166,13 +169,14 @@ class RoutineDetailViewModel(
         editRoutine { state -> state.copy(exercises = state.exercises.apply(edit)) }
     }
 
-    fun requestDelete() {
-        showOverlay(RoutineDetailOverlay.ConfirmDelete)
-    }
-
-    /** Saving a deleted routine deletes it, so autosave and leaving the screen do the rest. */
-    fun confirmDelete() {
-        editRoutine { it.copy(isDeleted = true, overlay = null) }
+    /**
+     * Deletes the routine, and the screen closes. With [undoableDelete] it's saved as edited instead, for the
+     * routines list to delete behind its undo snackbar: an undo brings it back as the user left it.
+     */
+    fun delete() {
+        viewModelScope.launch {
+            withContext(NonCancellable) { save(isDelete = true) }
+        }
     }
 
     /** viewModelScope is already cancelled here, so pending edits are saved in the app scope. */
@@ -198,19 +202,23 @@ class RoutineDetailViewModel(
     }
 
     /**
-     * Writes the current state. A deleted routine, or a new one left blank, is not kept: it's never
-     * inserted, or deleted if an earlier save already did. The lock keeps saves in order, so the
-     * id of a freshly inserted routine is known before the next save, which then updates it.
+     * Writes the current state. A new routine left blank is not kept: it's never inserted, or deleted
+     * if an earlier save already did. The lock keeps saves in order, so the id of a freshly inserted
+     * routine is known before the next save, which then updates it.
+     *
+     * @param isDelete the user deleted the routine: the last write, see [delete].
      */
-    private suspend fun save() = saveLock.withLock {
+    private suspend fun save(isDelete: Boolean = false) = saveLock.withLock {
         val state = _uiState.value
-        val savedId = if (state.isDeleted || routineId == null && state.isBlank) {
+        // The routine isn't this screen's anymore: the routines list may have deleted it already.
+        if (state.isDeleted) return@withLock
+        val savedId = if (isDelete && !undoableDelete || routineId == null && state.isBlank) {
             state.id?.let { routineRepository.deleteRoutine(it) }
             null
         } else {
             routineRepository.saveRoutine(state.toDomain(untitledName))
         }
-        _uiState.update { it.copy(id = savedId) }
+        _uiState.update { it.copy(id = savedId, isDeleted = isDelete) }
     }
 
     private inline fun updateExercise(
@@ -223,18 +231,20 @@ class RoutineDetailViewModel(
     }
 
     companion object {
-        fun factory(routineId: Int?, untitledName: String): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val container = appContainer()
-                RoutineDetailViewModel(
-                    routineId = routineId,
-                    untitledName = untitledName,
-                    routineRepository = container.routineRepository,
-                    exerciseRepository = container.exerciseRepository,
-                    settingsRepository = container.settingsRepository,
-                    applicationScope = container.applicationScope,
-                )
+        fun factory(routineId: Int?, undoableDelete: Boolean, untitledName: String): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer {
+                    val container = appContainer()
+                    RoutineDetailViewModel(
+                        routineId = routineId,
+                        undoableDelete = undoableDelete,
+                        untitledName = untitledName,
+                        routineRepository = container.routineRepository,
+                        exerciseRepository = container.exerciseRepository,
+                        settingsRepository = container.settingsRepository,
+                        applicationScope = container.applicationScope,
+                    )
+                }
             }
-        }
     }
 }

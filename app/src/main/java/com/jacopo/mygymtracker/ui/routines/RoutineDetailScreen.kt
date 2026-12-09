@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -84,8 +83,7 @@ fun RoutineDetailScreen(
     onOpenRestEditor: (exerciseKey: String) -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
     onEditSet: (SetEdit) -> Unit,
-    onRequestDelete: () -> Unit,
-    onConfirmDelete: () -> Unit,
+    onDelete: () -> Unit,
     onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,7 +102,7 @@ fun RoutineDetailScreen(
                     onNameChange = onNameChange,
                     onNoteChange = onNoteChange,
                     onReorder = onOpenReorder.takeIf { uiState.exercises.size > 1 },
-                    onDelete = onRequestDelete,
+                    onDelete = onDelete,
                 )
             }
         },
@@ -189,20 +187,6 @@ fun RoutineDetailScreen(
             exercises = uiState.exercises,
             onMove = onMoveExercise,
             onDismiss = onCloseOverlay,
-        )
-        RoutineDetailOverlay.ConfirmDelete -> AlertDialog(
-            onDismissRequest = onCloseOverlay,
-            title = {
-                val name = uiState.name.ifBlank { stringResource(R.string.routine_untitled) }
-                Text(stringResource(R.string.routine_delete_title, name))
-            },
-            text = { Text(stringResource(R.string.routine_delete_message)) },
-            confirmButton = {
-                TextButton(onClick = onConfirmDelete) { Text(stringResource(R.string.action_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = onCloseOverlay) { Text(stringResource(R.string.action_cancel)) }
-            },
         )
     }
 }
@@ -365,8 +349,7 @@ private fun RoutineDetailScreenPreview() {
             onOpenRestEditor = {},
             onRestChange = { _, _ -> },
             onEditSet = {},
-            onRequestDelete = {},
-            onConfirmDelete = {},
+            onDelete = {},
             onCloseOverlay = {},
         )
     }

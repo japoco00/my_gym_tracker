@@ -77,13 +77,14 @@ fun AppNavHost(
                 )
 
                 routinesDestination(
-                    onCreateRoutine = { navController.navigateToRoutineDetail() },
-                    onOpenRoutine = { routineId -> navController.navigateToRoutineDetail(routineId) },
+                    onCreateRoutine = { navController.navigateToRoutineDetail(undoableDelete = true) },
+                    onOpenRoutine = { routineId -> navController.navigateToRoutineDetail(routineId, undoableDelete = true) },
                     onOpenWorkout = { sessionId -> navController.navigateToWorkout(sessionId) },
                 )
 
                 routineDetailDestination(
                     onNavigateBack = { navController.close<RoutineDetailRoute>() },
+                    onUndoableDelete = { routineId -> navController.deleteRoutineWithUndo(routineId) },
                 )
 
                 workoutDestination(

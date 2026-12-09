@@ -289,8 +289,6 @@
     <string name="routine_add_from_catalog">From catalog</string>
     <string name="routine_add_new_exercise">New exercise</string>
     <string name="routine_delete">Delete routine</string>
-    <string name="routine_delete_title">Delete “%1$s”?</string>
-    <string name="routine_delete_message">Workouts you did with it stay in your history.</string>
     <string name="exercise_name_hint">Exercise name</string>
     <string name="set_reps">Reps</string>
     <string name="set_weight">Weight (%1$s)</string>

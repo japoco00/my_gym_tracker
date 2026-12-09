@@ -117,17 +117,37 @@ class RoutineDetailViewModelTest {
     }
 
     @Test
-    fun confirmDelete_deletesTheSavedRoutine() = runTest {
+    fun delete_deletesTheSavedRoutine() = runTest {
         val viewModel = loadedViewModel()
         viewModel.updateRoutineName("Legs")
         awaitRoutines { it.isNotEmpty() }
 
-        viewModel.requestDelete()
-        assertEquals(RoutineDetailOverlay.ConfirmDelete, viewModel.uiState.value.overlay)
-        viewModel.confirmDelete()
+        viewModel.delete()
 
-        assertTrue(viewModel.uiState.value.isDeleted)
+        assertNull(viewModel.uiState.first { it.isDeleted }.id)
         awaitRoutines { it.isEmpty() }
+    }
+
+    @Test
+    fun undoableDelete_keepsTheRoutineAsEditedForTheList() = runTest {
+        val viewModel = loadedViewModel(undoableDelete = true)
+        viewModel.updateRoutineName("Legs")
+        viewModel.addNewExercise("Squat", Category.LEGS, TrackingType.WEIGHT_REPS, isBarbell = true)
+
+        // Before the save delay is over, so only the delete can save the edits.
+        viewModel.delete()
+
+        val id = viewModel.uiState.first { it.isDeleted }.id!!
+        val saved = awaitRoutines { it.isNotEmpty() }.single { it.id == id }
+        assertEquals("Legs", saved.name)
+        assertEquals(listOf("Squat"), saved.exercises.map { it.exercise.name })
+
+        // Once the list deletes it, the editor doesn't write to it anymore.
+        routines.deleteRoutine(id)
+        viewModel.updateRoutineName("Pull")
+        viewModels.clear()
+        backgroundScope.coroutineContext.job.children.toList().joinAll()
+        assertEquals(emptyList<Routine>(), routines.observeRoutines().first())
     }
 
     @Test
@@ -183,11 +203,12 @@ class RoutineDetailViewModelTest {
         assertFalse(state.isNameTaken("Squat"))
     }
 
-    private suspend fun TestScope.loadedViewModel(): RoutineDetailViewModel {
+    private suspend fun TestScope.loadedViewModel(undoableDelete: Boolean = false): RoutineDetailViewModel {
         val factory = viewModelFactory {
             initializer {
                 RoutineDetailViewModel(
                     routineId = null,
+                    undoableDelete = undoableDelete,
                     untitledName = "Untitled",
                     routineRepository = routines,
                     exerciseRepository = exercises,

@@ -26,16 +26,21 @@ import com.jacopo.mygymtracker.ui.routines.RoutineDetailViewModel
 import com.jacopo.mygymtracker.ui.routines.routineContainerKey
 import kotlinx.serialization.Serializable
 
+/** @property undoableDelete opened from the routines list, which deletes the routine behind its undo snackbar. */
 @Serializable
-data class RoutineDetailRoute(val routineId: Int? = null)
+data class RoutineDetailRoute(val routineId: Int? = null, val undoableDelete: Boolean = false)
 
 /**
  * Opened from the routines list, the editor grows out of the routine's row (or the new-routine card) and
  * shrinks back into it, so both screens only fade ([routineEditorFadeIn], [routineEditorFadeOut]). From Home
  * or the widget it keeps the nav host's slide.
+ *
+ * @param onUndoableDelete the user deleted a routine opened with [RoutineDetailRoute.undoableDelete]; it's
+ * still saved, for the routines list to delete. Called right before [onNavigateBack].
  */
 fun NavGraphBuilder.routineDetailDestination(
     onNavigateBack: () -> Unit,
+    onUndoableDelete: (routineId: Int) -> Unit,
 ) {
     composable<RoutineDetailRoute>(
         enterTransition = { routineEditorFadeIn() },
@@ -43,12 +48,19 @@ fun NavGraphBuilder.routineDetailDestination(
     ) { backStackEntry ->
         val route = backStackEntry.toRoute<RoutineDetailRoute>()
         val viewModel: RoutineDetailViewModel = viewModel(
-            factory = RoutineDetailViewModel.factory(route.routineId, stringResource(R.string.routine_untitled)),
+            factory = RoutineDetailViewModel.factory(
+                routineId = route.routineId,
+                undoableDelete = route.undoableDelete,
+                untitledName = stringResource(R.string.routine_untitled),
+            ),
         )
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
         LaunchedEffect(uiState.isDeleted) {
-            if (uiState.isDeleted) onNavigateBack()
+            if (uiState.isDeleted) {
+                uiState.id?.let(onUndoableDelete)
+                onNavigateBack()
+            }
         }
 
         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
@@ -67,17 +79,21 @@ fun NavGraphBuilder.routineDetailDestination(
                 onOpenRestEditor = viewModel::openRestEditor,
                 onRestChange = viewModel::setRest,
                 onEditSet = viewModel::editSet,
-                onRequestDelete = viewModel::requestDelete,
-                onConfirmDelete = viewModel::confirmDelete,
+                onDelete = viewModel::delete,
                 onCloseOverlay = viewModel::closeOverlay,
-                modifier = Modifier.sharedContainer(routineContainerKey(route.routineId)),
+                // A deleted routine fades out instead of shrinking back into its row, which the list hides.
+                modifier = if (uiState.isDeleted) {
+                    Modifier
+                } else {
+                    Modifier.sharedContainer(routineContainerKey(route.routineId))
+                },
             )
         }
     }
 }
 
-fun NavController.navigateToRoutineDetail(routineId: Int? = null) {
-    navigate(route = RoutineDetailRoute(routineId = routineId))
+fun NavController.navigateToRoutineDetail(routineId: Int? = null, undoableDelete: Boolean = false) {
+    navigate(route = RoutineDetailRoute(routineId = routineId, undoableDelete = undoableDelete))
 }
 
 /** Fades a screen in when the editor opens from, or closes back into, the routines list; else the default. */

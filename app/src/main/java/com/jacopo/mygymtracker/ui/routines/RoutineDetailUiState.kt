@@ -14,10 +14,11 @@ import com.jacopo.mygymtracker.ui.components.toLoggedSet
 import com.jacopo.mygymtracker.ui.components.toUiState
 
 /**
- * @property id null until a new routine is first saved.
+ * @property id the routine's id in the database: null until a new routine is first saved, and once it's deleted.
  * @property overlay the sheet covering the screen, or null.
  * @property plates the plates owned in [weightUnit], for the plates hint of barbell exercises.
- * @property isDeleted the user deleted the routine: the screen closes, and saving deletes it.
+ * @property isDeleted the user deleted the routine: the screen closes and stops saving it. If [id] is still
+ * set, the routine was kept for the routines list to delete behind its undo snackbar.
  */
 data class RoutineDetailUiState(
     val id: Int? = null,
@@ -55,8 +56,6 @@ sealed interface RoutineDetailOverlay {
     data class EditRest(val exerciseKey: String) : RoutineDetailOverlay
 
     data object ReorderExercises : RoutineDetailOverlay
-
-    data object ConfirmDelete : RoutineDetailOverlay
 }
 
 // region Mappers
