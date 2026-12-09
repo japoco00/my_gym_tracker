@@ -49,6 +49,9 @@ sealed interface SetEdit {
 
     /** Copies the values of the matching set from last time, all at once. */
     data class UseLastTime(override val exerciseKey: String, val setKey: String, val lastTime: LoggedSet) : SetEdit
+
+    /** Adds [deltaKg] to each working set still to do. */
+    data class RaiseWeight(override val exerciseKey: String, val deltaKg: Double) : SetEdit
 }
 
 fun List<ExerciseUiState>.apply(edit: SetEdit): List<ExerciseUiState> = when (edit) {
@@ -77,6 +80,13 @@ fun List<ExerciseUiState>.apply(edit: SetEdit): List<ExerciseUiState> = when (ed
             weightKg = lastTime.weightKg,
             durationSeconds = lastTime.durationSeconds,
             rpe = lastTime.rpe,
+        )
+    }
+    is SetEdit.RaiseWeight -> updateExercise(edit.exerciseKey) { exercise ->
+        exercise.copy(
+            sets = exercise.sets.map { set ->
+                if (set.isCompleted || set.type == SetType.WARM_UP) set else set.copy(weightKg = set.weightKg + edit.deltaKg)
+            },
         )
     }
 }

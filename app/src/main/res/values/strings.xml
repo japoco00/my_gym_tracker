@@ -337,6 +337,9 @@
     <string name="warm_up_title">Warm-up sets</string>
     <!-- The first working set's weight, e.g. "Ramping up to 100 kg". -->
     <string name="warm_up_target">Ramping up to %1$s</string>
+    <string name="overload_hint">Every set beaten last time</string>
+    <!-- Raises the sets still to do by a weight, e.g. "Add 2.5 kg". -->
+    <string name="overload_apply">Add %1$s</string>
 
     <!-- Exercise catalog -->
     <string name="exercises_title">Exercises</string>

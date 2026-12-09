@@ -2,10 +2,14 @@ package com.jacopo.mygymtracker.ui.workout
 
 import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.Routine
+import com.jacopo.mygymtracker.domain.model.SetType
+import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
+import com.jacopo.mygymtracker.domain.progress.earnedOverload
+import com.jacopo.mygymtracker.domain.progress.overloadStepKg
 import com.jacopo.mygymtracker.domain.progress.prSetIndex
 import com.jacopo.mygymtracker.domain.progress.volumeKg
 import com.jacopo.mygymtracker.resttimer.NextSet
@@ -59,6 +63,18 @@ data class WorkoutUiState(
         val earlier = earlierSets[exercise.exercise.id].orEmpty()
         prSetIndex(ticked.map { it.toLoggedSet() }, earlier, exercise.exercise.trackingType)?.let { ticked[it].key }
     }
+
+    /**
+     * The weight to add to each exercise whose working sets were all beaten last time, by exercise key.
+     * Only weighted exercises with a working set still to do: the weight goes on those.
+     */
+    val overloadKg: Map<String, Double> = exercises
+        .filter { exercise ->
+            exercise.exercise.trackingType == TrackingType.WEIGHT_REPS &&
+                exercise.sets.any { !it.isCompleted && it.type != SetType.WARM_UP } &&
+                earnedOverload(exercise.sets.map { it.toLoggedSet() }, previousSets[exercise.exercise.id].orEmpty())
+        }
+        .associate { it.key to overloadStepKg(it.exercise.isBarbell, plates, weightUnit) }
 
     /**
      * Key of the one set to do next across the whole workout: the first unticked set from the last one toggled,

@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,14 +45,17 @@ import com.jacopo.mygymtracker.ui.components.SetTableMode
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
 import com.jacopo.mygymtracker.ui.exercises.HowToMenuItem
+import com.jacopo.mygymtracker.ui.format.formatWithUnit
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
 /**
  * One exercise of the workout as a checklist: a [SetTable] row per set, next to last time's values.
  * Type a set's values in place, tick it when it's done, swipe it to delete it.
  * The set to do next is highlighted, when it's one of this exercise's.
+ * When last time beat every set, a hint offers to add weight to the sets still to do.
  *
  * @param nextSetKey the key of the workout's next set to do, or null when every set is ticked.
+ * @param overloadKg the weight to add to the sets still to do, as last time beat them all; null hides the hint.
  * @param plates the plates owned in [weightUnit], for the plates hint.
  * @param onStartRest starts this exercise's rest by hand; null hides the button, as the rest starts on its own.
  * @param onWarmUp opens the warm-up sets for this exercise; null hides the menu item, as there's no weight to warm up for.
@@ -59,6 +66,7 @@ fun WorkoutExerciseSection(
     previousSets: List<LoggedSet>,
     prSetKeys: Set<String>,
     nextSetKey: String?,
+    overloadKg: Double?,
     weightUnit: WeightUnit,
     plates: List<Double>,
     defaultRestSeconds: Int,
@@ -96,6 +104,13 @@ fun WorkoutExerciseSection(
                 }
             }
         }
+        if (overloadKg != null) {
+            OverloadHint(
+                deltaKg = overloadKg,
+                weightUnit = weightUnit,
+                onApply = { onEditSet(SetEdit.RaiseWeight(exercise.key, overloadKg)) },
+            )
+        }
         SetTable(
             exercise = exercise,
             weightUnit = weightUnit,
@@ -121,6 +136,35 @@ fun WorkoutExerciseSection(
     }
 }
 
+/** Offers to add [deltaKg] to the sets still to do, as last time beat them all. */
+@Composable
+private fun OverloadHint(deltaKg: Double, weightUnit: WeightUnit, onApply: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 8.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_trending_up),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(R.string.overload_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 8.dp),
+        )
+        TextButton(onClick = onApply) {
+            Text(text = stringResource(R.string.overload_apply, weightUnit.formatWithUnit(deltaKg)))
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun WorkoutExerciseSectionPreview() {
@@ -140,6 +184,7 @@ private fun WorkoutExerciseSectionPreview() {
             previousSets = listOf(LoggedSet(reps = 8, weightKg = 77.5, isCompleted = true)),
             prSetKeys = setOf(record.key),
             nextSetKey = next.key,
+            overloadKg = null,
             weightUnit = WeightUnit.KG,
             plates = WeightUnit.KG.defaultPlates,
             defaultRestSeconds = 90,

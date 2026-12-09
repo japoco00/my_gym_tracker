@@ -173,6 +173,7 @@ fun WorkoutScreen(
                     previousSets = exercise.exercise.id?.let { uiState.previousSets[it] }.orEmpty(),
                     prSetKeys = uiState.prSetKeys,
                     nextSetKey = uiState.nextSetKey,
+                    overloadKg = uiState.overloadKg[exerciseKey],
                     weightUnit = uiState.weightUnit,
                     plates = uiState.plates,
                     defaultRestSeconds = uiState.defaultRestSeconds,

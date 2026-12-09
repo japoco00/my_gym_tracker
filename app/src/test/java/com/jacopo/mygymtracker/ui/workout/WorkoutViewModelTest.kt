@@ -333,6 +333,26 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun overload_afterBeatingEverySet_raisesTheSetsStillToDo() = runTest {
+        val push = pushRoutine()
+        val earlierId = workouts.startWorkout(push, now = Instant.EPOCH)!!
+        workouts.finishWorkout(
+            workouts.getWorkout(earlierId)!!.withAllSetsCompleted(),
+            now = Instant.EPOCH.plusSeconds(3600),
+        )
+        val viewModel = loadedViewModel(workouts.startWorkout(push)!!)
+        val squatKey = viewModel.uiState.value.exercises.single().key
+        viewModel.completeFirstSet()
+        val deltaKg = viewModel.uiState.value.overloadKg.getValue(squatKey)
+
+        viewModel.editSet(SetEdit.RaiseWeight(squatKey, deltaKg))
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf(100.0, 102.5), state.exercises.single().sets.map { it.weightKg })
+        assertEquals(emptyMap<String, Double>(), state.overloadKg)
+    }
+
+    @Test
     fun nextSet_followsLastToggledSet_thenWrapsToSkippedOnes() = runTest {
         val viewModel = loadedViewModel(startWorkout())
         val squatKey = viewModel.uiState.value.exercises.single().key
