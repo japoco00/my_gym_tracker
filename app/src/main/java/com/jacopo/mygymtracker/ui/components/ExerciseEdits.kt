@@ -71,7 +71,13 @@ fun List<ExerciseUiState>.apply(edit: SetEdit): List<ExerciseUiState> = when (ed
     is SetEdit.Rpe -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(rpe = edit.rpe) }
     is SetEdit.Completed -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(isCompleted = edit.completed) }
     is SetEdit.UseLastTime -> updateSet(edit.exerciseKey, edit.setKey) {
-        it.copy(reps = edit.lastTime.reps, weightKg = edit.lastTime.weightKg, durationSeconds = edit.lastTime.durationSeconds)
+        val lastTime = edit.lastTime
+        it.copy(
+            reps = lastTime.reps,
+            weightKg = lastTime.weightKg,
+            durationSeconds = lastTime.durationSeconds,
+            rpe = lastTime.rpe,
+        )
     }
 }
 

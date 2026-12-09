@@ -251,11 +251,11 @@ class WorkoutViewModelTest {
     fun useLastTime_copiesLastTimesValues() = runTest {
         val viewModel = loadedViewModel(startWorkout())
         val squat = viewModel.uiState.value.exercises.single()
-        val lastTime = LoggedSet(reps = 3, weightKg = 120.0, isCompleted = true)
+        val lastTime = LoggedSet(reps = 3, weightKg = 120.0, isCompleted = true, rpe = 8.5)
 
         viewModel.editSet(SetEdit.UseLastTime(squat.key, squat.sets.first().key, lastTime))
 
-        assertEquals(listOf(LoggedSet(3, 120.0), LoggedSet(5, 100.0)), awaitActiveSets { it.first().reps == 3 })
+        assertEquals(listOf(LoggedSet(3, 120.0, rpe = 8.5), LoggedSet(5, 100.0)), awaitActiveSets { it.first().reps == 3 })
     }
 
     @Test
