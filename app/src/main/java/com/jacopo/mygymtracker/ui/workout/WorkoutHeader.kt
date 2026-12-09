@@ -29,6 +29,7 @@ import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.Pill
+import com.jacopo.mygymtracker.ui.components.ReorderExercisesMenuItem
 import com.jacopo.mygymtracker.ui.components.ShapeBadge
 import com.jacopo.mygymtracker.ui.components.popIn
 import com.jacopo.mygymtracker.ui.components.popOut
@@ -42,6 +43,8 @@ import java.time.Instant
  * The workout's title, time, volume, records and set progress. The big title and the pills collapse
  * into a regular top bar on scroll; the sets badge and the wavy progress bar stay visible.
  * Its colour runs behind the status bar.
+ *
+ * @param onReorder opens the reorder sheet; null hides the menu item, as there's nothing to reorder.
  */
 @Composable
 fun WorkoutHeader(
@@ -54,6 +57,7 @@ fun WorkoutHeader(
     weightUnit: WeightUnit,
     scrollBehavior: TopAppBarScrollBehavior,
     onBack: () -> Unit,
+    onReorder: (() -> Unit)?,
     onDiscard: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -66,7 +70,9 @@ fun WorkoutHeader(
         },
         actions = {
             SetsBadge(completed = completedSets, total = totalSets)
-            DestructiveOverflowMenu(action = stringResource(R.string.workout_discard), onAction = onDiscard)
+            DestructiveOverflowMenu(action = stringResource(R.string.workout_discard), onAction = onDiscard) { close ->
+                if (onReorder != null) ReorderExercisesMenuItem(close = close, onClick = onReorder)
+            }
         },
         pills = {
             Pill(icon = painterResource(R.drawable.ic_timer), text = rememberElapsedTime(startedAt))
@@ -127,6 +133,7 @@ private fun WorkoutHeaderPreview() {
             weightUnit = WeightUnit.KG,
             scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
             onBack = {},
+            onReorder = {},
             onDiscard = {},
         )
     }

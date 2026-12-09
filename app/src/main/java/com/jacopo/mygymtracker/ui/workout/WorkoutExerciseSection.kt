@@ -66,7 +66,6 @@ import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.PrTag
-import com.jacopo.mygymtracker.ui.components.ReorderExercisesMenuItem
 import com.jacopo.mygymtracker.ui.components.RestChip
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetRow
@@ -93,7 +92,6 @@ private const val PR_HAPTIC_DELAY_MS = 150L
  *
  * @param nextSetKey the key of the workout's next set to do, or null when every set is ticked.
  * @param onStartRest starts this exercise's rest by hand; null hides the button, as the rest starts on its own.
- * @param onReorder opens the sheet to reorder the workout's exercises; null hides the menu item, as there's nothing to reorder.
  * @param onWarmUp opens the warm-up sets for this exercise; null hides the menu item, as there's no weight to warm up for.
  */
 @Composable
@@ -105,7 +103,6 @@ fun WorkoutExerciseSection(
     weightUnit: WeightUnit,
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
-    onReorder: (() -> Unit)?,
     onWarmUp: (() -> Unit)?,
     onEditRest: () -> Unit,
     onStartRest: (() -> Unit)?,
@@ -142,7 +139,6 @@ fun WorkoutExerciseSection(
                         },
                     )
                 }
-                if (onReorder != null) ReorderExercisesMenuItem(close = close, onClick = onReorder)
             }
         }
         sets.forEachIndexed { index, set ->
@@ -319,7 +315,6 @@ private fun WorkoutExerciseSectionPreview() {
             weightUnit = WeightUnit.KG,
             defaultRestSeconds = 90,
             onRemove = {},
-            onReorder = {},
             onWarmUp = {},
             onEditRest = {},
             onStartRest = null,

@@ -134,6 +134,7 @@ fun WorkoutScreen(
                     weightUnit = uiState.weightUnit,
                     scrollBehavior = scrollBehavior,
                     onBack = onBack,
+                    onReorder = onOpenReorder.takeIf { uiState.exercises.size > 1 },
                     onDiscard = onDiscard,
                 )
             }
@@ -161,7 +162,6 @@ fun WorkoutScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            val canReorder = uiState.exercises.size > 1
             items(items = uiState.exercises, key = { it.key }) { exercise ->
                 val exerciseKey = exercise.key
                 WorkoutExerciseSection(
@@ -172,7 +172,6 @@ fun WorkoutScreen(
                     weightUnit = uiState.weightUnit,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
-                    onReorder = if (canReorder) onOpenReorder else null,
                     onWarmUp = if (exercise.warmUpTargetKg == null) null else { { onOpenWarmUp(exerciseKey) } },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onStartRest = if (uiState.autoStartRest) null else { { onStartRest(exerciseKey) } },
