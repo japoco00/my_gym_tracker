@@ -1,5 +1,6 @@
 package com.jacopo.mygymtracker.ui.routines
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -100,6 +101,20 @@ class RoutinesViewModelTest {
     }
 
     @Test
+    fun pendingDelete_survivesProcessDeath() = runTest {
+        val push = savedRoutine("Push")
+        val savedState = SavedStateHandle()
+        // A store that's never cleared: process death skips onCleared, so the delete isn't committed.
+        loadedViewModel(savedState, ViewModelStore()).deleteRoutine(push.id!!)
+
+        val restoredState = SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) })
+        val restored = loadedViewModel(restoredState).uiState.first { it.pendingDelete != null }
+
+        assertEquals(push, restored.pendingDelete)
+        assertEquals(emptyList<Routine>(), restored.routines)
+    }
+
+    @Test
     fun duplicateRoutine_savesACopyAndOpensItOnce() = runTest {
         val push = savedRoutine("Push")
         val viewModel = loadedViewModel()
@@ -115,17 +130,21 @@ class RoutinesViewModelTest {
     private suspend fun savedRoutine(name: String): Routine =
         routines.getRoutine(routines.saveRoutine(routineOf(name, newExercise("Squat") to listOf(PlannedSet(5, 100.0)))))!!
 
-    private suspend fun TestScope.loadedViewModel(): RoutinesViewModel {
+    private suspend fun TestScope.loadedViewModel(
+        savedState: SavedStateHandle = SavedStateHandle(),
+        store: ViewModelStore = viewModels,
+    ): RoutinesViewModel {
         val factory = viewModelFactory {
             initializer {
                 RoutinesViewModel(
                     routineRepository = routines,
                     workoutRepository = WorkoutRepository(database),
                     applicationScope = backgroundScope,
+                    savedStateHandle = savedState,
                 )
             }
         }
-        val viewModel = ViewModelProvider.create(viewModels, factory)[RoutinesViewModel::class]
+        val viewModel = ViewModelProvider.create(store, factory)[RoutinesViewModel::class]
         viewModel.uiState.first { !it.isLoading }
         return viewModel
     }

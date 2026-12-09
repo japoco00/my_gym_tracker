@@ -1,7 +1,9 @@
 package com.jacopo.mygymtracker.ui.routines
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -38,9 +40,11 @@ class RoutinesViewModel(
     private val routineRepository: RoutineRepository,
     private val workoutRepository: WorkoutRepository,
     private val applicationScope: CoroutineScope,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val pendingDeleteId = MutableStateFlow<Int?>(null)
+    /** Saved so a process death mid-undo brings the snackbar back instead of dropping the delete. */
+    private val pendingDeleteId = savedStateHandle.getMutableStateFlow<Int?>(PendingDeleteKey, null)
     private val _duplicatedRoutineId = MutableStateFlow<Int?>(null)
 
     /** The copy [duplicateRoutine] just saved, for the screen to open once and then report [onDuplicateOpened]. */
@@ -100,6 +104,8 @@ class RoutinesViewModel(
     }
 
     companion object {
+        private const val PendingDeleteKey = "pendingDeleteId"
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = appContainer()
@@ -107,6 +113,7 @@ class RoutinesViewModel(
                     routineRepository = container.routineRepository,
                     workoutRepository = container.workoutRepository,
                     applicationScope = container.applicationScope,
+                    savedStateHandle = createSavedStateHandle(),
                 )
             }
         }
