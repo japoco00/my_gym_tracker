@@ -21,7 +21,7 @@ import java.time.Instant
  * @property earlierSets sets of every finished workout before this one, by catalog exercise id: the records to beat.
  * @property restTimer the running rest between sets, or null.
  * @property overlay the sheet or dialog covering the screen, or null.
- * @property plates the plates owned in [weightUnit], for the set editor of barbell exercises.
+ * @property plates the plates owned in [weightUnit], for the plates hint of barbell exercises.
  * @property autoStartRest whether ticking a set starts the rest; if not, each exercise offers a start button.
  * @property keepScreenOn whether the screen stays awake while the workout is open.
  * @property lastToggledSetKey the key of the set last ticked or unticked, where the search for [nextSetKey] starts.
@@ -82,8 +82,6 @@ enum class WorkoutExit {
 /** A sheet or dialog over the workout. Each is modal, so one at a time is all the screen needs. */
 sealed interface WorkoutOverlay {
     data object AddExercises : WorkoutOverlay
-
-    data class EditSet(val exerciseKey: String, val setKey: String) : WorkoutOverlay
 
     data class EditRest(val exerciseKey: String) : WorkoutOverlay
 

@@ -46,6 +46,9 @@ sealed interface SetEdit {
     data class Type(override val exerciseKey: String, val setKey: String, val type: SetType) : SetEdit
     data class Rpe(override val exerciseKey: String, val setKey: String, val rpe: Double?) : SetEdit
     data class Completed(override val exerciseKey: String, val setKey: String, val completed: Boolean) : SetEdit
+
+    /** Copies the values of the matching set from last time, all at once. */
+    data class UseLastTime(override val exerciseKey: String, val setKey: String, val lastTime: LoggedSet) : SetEdit
 }
 
 fun List<ExerciseUiState>.apply(edit: SetEdit): List<ExerciseUiState> = when (edit) {
@@ -67,6 +70,9 @@ fun List<ExerciseUiState>.apply(edit: SetEdit): List<ExerciseUiState> = when (ed
     is SetEdit.Type -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(type = edit.type) }
     is SetEdit.Rpe -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(rpe = edit.rpe) }
     is SetEdit.Completed -> updateSet(edit.exerciseKey, edit.setKey) { it.copy(isCompleted = edit.completed) }
+    is SetEdit.UseLastTime -> updateSet(edit.exerciseKey, edit.setKey) {
+        it.copy(reps = edit.lastTime.reps, weightKg = edit.lastTime.weightKg, durationSeconds = edit.lastTime.durationSeconds)
+    }
 }
 
 inline fun List<ExerciseUiState>.updateExercise(

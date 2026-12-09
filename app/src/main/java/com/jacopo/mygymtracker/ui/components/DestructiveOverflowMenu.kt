@@ -32,19 +32,26 @@ fun DestructiveOverflowMenu(action: String, onAction: () -> Unit, items: @Compos
             Icon(imageVector = Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            items { expanded = false }
-            val error = MaterialTheme.colorScheme.error
-            DropdownMenuItem(
-                text = { Text(action) },
-                leadingIcon = { Icon(imageVector = Icons.Default.Delete, contentDescription = null) },
-                colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error),
-                onClick = {
-                    expanded = false
-                    onAction()
-                },
-            )
+            val close = { expanded = false }
+            items(close)
+            DeleteMenuItem(text = action, close = close, onClick = onAction)
         }
     }
+}
+
+/** A destructive menu item in the error colour, e.g. "Delete set"; [close] closes the menu first. */
+@Composable
+fun DeleteMenuItem(text: String, close: () -> Unit, onClick: () -> Unit) {
+    val error = MaterialTheme.colorScheme.error
+    DropdownMenuItem(
+        text = { Text(text) },
+        leadingIcon = { Icon(imageVector = Icons.Default.Delete, contentDescription = null) },
+        colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error),
+        onClick = {
+            close()
+            onClick()
+        },
+    )
 }
 
 /** The "Edit" item of a [DestructiveOverflowMenu]; [close] closes the menu first. */

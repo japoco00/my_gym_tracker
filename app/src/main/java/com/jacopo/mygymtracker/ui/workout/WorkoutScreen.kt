@@ -11,9 +11,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -65,8 +67,8 @@ import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.ReorderExercisesSheet
 import com.jacopo.mygymtracker.ui.components.RestEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetEdit
-import com.jacopo.mygymtracker.ui.components.SetEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetUiState
+import com.jacopo.mygymtracker.ui.components.rememberClearFocusOnDrag
 import com.jacopo.mygymtracker.ui.exercises.AddExercisesSheet
 import com.jacopo.mygymtracker.ui.format.formatDuration
 import com.jacopo.mygymtracker.ui.theme.AppTheme
@@ -95,7 +97,6 @@ fun WorkoutScreen(
     onOpenRestEditor: (exerciseKey: String) -> Unit,
     onStartRest: (exerciseKey: String) -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
-    onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     onAdjustRest: (deltaSeconds: Int) -> Unit,
     onSkipRest: () -> Unit,
@@ -112,7 +113,6 @@ fun WorkoutScreen(
         onMoveExercise = onMoveExercise,
         onAddWarmUpSets = onAddWarmUpSets,
         onRestChange = onRestChange,
-        onEditSet = onEditSet,
         onConfirmFinish = onConfirmFinish,
         onConfirmDiscard = onConfirmDiscard,
         onConfirmRemoveExercise = onConfirmRemoveExercise,
@@ -160,7 +160,11 @@ fun WorkoutScreen(
             contentPadding = PaddingValues(bottom = FloatingControlsClearance),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
+                // Scrolling away from a set being typed in closes the keyboard.
+                .nestedScroll(rememberClearFocusOnDrag()),
         ) {
             items(items = uiState.exercises, key = { it.key }) { exercise ->
                 val exerciseKey = exercise.key
@@ -170,12 +174,12 @@ fun WorkoutScreen(
                     prSetKeys = uiState.prSetKeys,
                     nextSetKey = uiState.nextSetKey,
                     weightUnit = uiState.weightUnit,
+                    plates = uiState.plates,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
                     onWarmUp = if (exercise.warmUpTargetKg == null) null else { { onOpenWarmUp(exerciseKey) } },
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onStartRest = if (uiState.autoStartRest) null else { { onStartRest(exerciseKey) } },
-                    onOpenSet = { setKey -> onOpenSet(exerciseKey, setKey) },
                     onEditSet = onEditSet,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -329,7 +333,6 @@ private fun WorkoutOverlayHost(
     onMoveExercise: (fromKey: String, toKey: String) -> Unit,
     onAddWarmUpSets: (exerciseKey: String) -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
-    onEditSet: (SetEdit) -> Unit,
     onConfirmFinish: () -> Unit,
     onConfirmDiscard: () -> Unit,
     onConfirmRemoveExercise: (exerciseKey: String) -> Unit,
@@ -345,18 +348,6 @@ private fun WorkoutOverlayHost(
         WorkoutOverlay.ReorderExercises -> ReorderExercisesSheet(
             exercises = uiState.exercises,
             onMove = onMoveExercise,
-            onDismiss = onDismiss,
-        )
-        is WorkoutOverlay.EditSet -> SetEditorSheet(
-            exercises = uiState.exercises,
-            exerciseKey = overlay.exerciseKey,
-            setKey = overlay.setKey,
-            weightUnit = uiState.weightUnit,
-            plates = uiState.plates,
-            previousSets = uiState.previousSets,
-            canComplete = true,
-            hasRpe = true,
-            onEdit = onEditSet,
             onDismiss = onDismiss,
         )
         is WorkoutOverlay.EditRest -> {
@@ -527,7 +518,6 @@ private fun WorkoutScreenSample(restTimer: RestTimer?) {
             onOpenRestEditor = {},
             onStartRest = {},
             onRestChange = { _, _ -> },
-            onOpenSet = { _, _ -> },
             onEditSet = {},
             onAdjustRest = {},
             onSkipRest = {},

@@ -248,16 +248,14 @@ class WorkoutViewModelTest {
     }
 
     @Test
-    fun setEditor_opensAndCloses() = runTest {
+    fun useLastTime_copiesLastTimesValues() = runTest {
         val viewModel = loadedViewModel(startWorkout())
         val squat = viewModel.uiState.value.exercises.single()
-        val firstSet = squat.sets.first()
+        val lastTime = LoggedSet(reps = 3, weightKg = 120.0, isCompleted = true)
 
-        viewModel.openSetEditor(squat.key, firstSet.key)
-        assertEquals(WorkoutOverlay.EditSet(squat.key, firstSet.key), viewModel.uiState.value.overlay)
+        viewModel.editSet(SetEdit.UseLastTime(squat.key, squat.sets.first().key, lastTime))
 
-        viewModel.closeOverlay()
-        assertNull(viewModel.uiState.value.overlay)
+        assertEquals(listOf(LoggedSet(3, 120.0), LoggedSet(5, 100.0)), awaitActiveSets { it.first().reps == 3 })
     }
 
     @Test

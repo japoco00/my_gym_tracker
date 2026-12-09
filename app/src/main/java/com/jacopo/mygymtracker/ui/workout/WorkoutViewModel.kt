@@ -196,10 +196,6 @@ class WorkoutViewModel(
         }
     }
 
-    fun openSetEditor(exerciseKey: String, setKey: String) {
-        showOverlay(WorkoutOverlay.EditSet(exerciseKey, setKey))
-    }
-
     /** Starts the rest of an exercise: its own, or the default. */
     fun startRest(exerciseKey: String) {
         val state = _uiState.value
