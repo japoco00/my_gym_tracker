@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -51,10 +52,12 @@ import com.jacopo.mygymtracker.domain.model.TrackingType
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
+import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.ExerciseEditorSheet
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.Pill
+import com.jacopo.mygymtracker.ui.components.ReorderExercisesMenuItem
 import com.jacopo.mygymtracker.ui.components.RestEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.ReorderExercisesSheet
@@ -83,6 +86,8 @@ fun RoutineDetailScreen(
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
     onOpenSet: (exerciseKey: String, setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
+    onRequestDelete: () -> Unit,
+    onConfirmDelete: () -> Unit,
     onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -100,6 +105,8 @@ fun RoutineDetailScreen(
                     onBack = onBack,
                     onNameChange = onNameChange,
                     onNoteChange = onNoteChange,
+                    onReorder = onOpenReorder.takeIf { uiState.exercises.size > 1 },
+                    onDelete = onRequestDelete,
                 )
             }
         },
@@ -115,7 +122,6 @@ fun RoutineDetailScreen(
                 // Scrolling collapses the header, hiding the name field without unfocusing it.
                 .nestedScroll(rememberClearFocusOnDrag()),
         ) {
-            val canReorder = uiState.exercises.size > 1
             items(items = uiState.exercises, key = { it.key }) { exercise ->
                 val exerciseKey = exercise.key
                 RoutineExerciseSection(
@@ -123,7 +129,6 @@ fun RoutineDetailScreen(
                     weightUnit = uiState.weightUnit,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
-                    onReorder = if (canReorder) onOpenReorder else null,
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onOpenSet = { setKey -> onOpenSet(exerciseKey, setKey) },
                     onEditSet = onEditSet,
@@ -197,6 +202,20 @@ fun RoutineDetailScreen(
             onMove = onMoveExercise,
             onDismiss = onCloseOverlay,
         )
+        RoutineDetailOverlay.ConfirmDelete -> AlertDialog(
+            onDismissRequest = onCloseOverlay,
+            title = {
+                val name = uiState.name.ifBlank { stringResource(R.string.routine_untitled) }
+                Text(stringResource(R.string.routine_delete_title, name))
+            },
+            text = { Text(stringResource(R.string.routine_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = onConfirmDelete) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onCloseOverlay) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 }
 
@@ -204,6 +223,7 @@ fun RoutineDetailScreen(
  * The routine's name is the header's title, and editable in place, with its note underneath.
  *
  * @param isNew a new routine opens with the keyboard up on its name, once only.
+ * @param onReorder opens the reorder sheet; null hides the menu item, as there's nothing to reorder.
  */
 @Composable
 private fun RoutineHeader(
@@ -216,6 +236,8 @@ private fun RoutineHeader(
     onBack: () -> Unit,
     onNameChange: (String) -> Unit,
     onNoteChange: (String) -> Unit,
+    onReorder: (() -> Unit)?,
+    onDelete: () -> Unit,
 ) {
     val untitled = stringResource(R.string.routine_untitled)
     val exercises = pluralStringResource(R.plurals.routine_exercise_count, exerciseCount, exerciseCount)
@@ -267,6 +289,11 @@ private fun RoutineHeader(
         scrollBehavior = scrollBehavior,
         navigationIcon = {
             BackButton(onClick = onBack)
+        },
+        actions = {
+            DestructiveOverflowMenu(action = stringResource(R.string.routine_delete), onAction = onDelete) { close ->
+                if (onReorder != null) ReorderExercisesMenuItem(close = close, onClick = onReorder)
+            }
         },
         pills = {
             Pill { Text(text = exercises) }
@@ -351,6 +378,8 @@ private fun RoutineDetailScreenPreview() {
             onRestChange = { _, _ -> },
             onOpenSet = { _, _ -> },
             onEditSet = {},
+            onRequestDelete = {},
+            onConfirmDelete = {},
             onCloseOverlay = {},
         )
     }

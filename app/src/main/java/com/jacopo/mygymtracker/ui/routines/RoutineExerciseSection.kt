@@ -26,7 +26,6 @@ import com.jacopo.mygymtracker.ui.components.EditableSetRows
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.RestChip
-import com.jacopo.mygymtracker.ui.components.ReorderExercisesMenuItem
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.exercises.ExerciseHowToSheet
@@ -37,8 +36,6 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
 /**
  * One exercise of the routine, laid out like the workout: a numbered line per planned set.
  * Tap a set to edit it, swipe it to delete it.
- *
- * @param onReorder opens the sheet to reorder the routine's exercises; null hides the menu item, as there's nothing to reorder.
  */
 @Composable
 fun RoutineExerciseSection(
@@ -46,7 +43,6 @@ fun RoutineExerciseSection(
     weightUnit: WeightUnit,
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
-    onReorder: (() -> Unit)?,
     onEditRest: () -> Unit,
     onOpenSet: (setKey: String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
@@ -72,7 +68,6 @@ fun RoutineExerciseSection(
                 onAction = onRemove,
             ) { close ->
                 exercise.exercise.libraryId?.let { id -> HowToMenuItem(close = close, onClick = { howToId = id }) }
-                if (onReorder != null) ReorderExercisesMenuItem(close = close, onClick = onReorder)
             }
         }
         EditableSetRows(exercise = exercise, weightUnit = weightUnit, onOpenSet = onOpenSet, onEditSet = onEditSet)
@@ -101,7 +96,6 @@ private fun RoutineExerciseSectionPreview() {
             weightUnit = WeightUnit.KG,
             defaultRestSeconds = 90,
             onRemove = {},
-            onReorder = {},
             onEditRest = {},
             onOpenSet = {},
             onEditSet = {},

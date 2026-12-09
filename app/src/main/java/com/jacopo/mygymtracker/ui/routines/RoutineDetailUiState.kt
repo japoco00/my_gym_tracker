@@ -17,6 +17,7 @@ import com.jacopo.mygymtracker.ui.components.toUiState
  * @property id null until a new routine is first saved.
  * @property overlay the sheet covering the screen, or null.
  * @property plates the plates owned in [weightUnit], for the set editor of barbell exercises.
+ * @property isDeleted the user deleted the routine: the screen closes, and saving deletes it.
  */
 data class RoutineDetailUiState(
     val id: Int? = null,
@@ -29,6 +30,7 @@ data class RoutineDetailUiState(
     val defaultRestSeconds: Int = UserSettings.DEFAULT_REST_SECONDS,
     val plates: List<Double> = WeightUnit.KG.defaultPlates,
     val isLoading: Boolean = true,
+    val isDeleted: Boolean = false,
 ) {
     val setCount: Int get() = exercises.sumOf { it.sets.size }
 
@@ -55,6 +57,8 @@ sealed interface RoutineDetailOverlay {
     data class EditRest(val exerciseKey: String) : RoutineDetailOverlay
 
     data object ReorderExercises : RoutineDetailOverlay
+
+    data object ConfirmDelete : RoutineDetailOverlay
 }
 
 // region Mappers

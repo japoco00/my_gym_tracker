@@ -194,6 +194,7 @@ fun RoutinesScreen(
                                 onStartWorkout(routine)
                             }
                         },
+                        onDelete = { onDeleteRoutine(routine) },
                     )
                 }
             }

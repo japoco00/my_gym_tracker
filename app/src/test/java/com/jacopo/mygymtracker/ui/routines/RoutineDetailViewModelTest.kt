@@ -117,6 +117,20 @@ class RoutineDetailViewModelTest {
     }
 
     @Test
+    fun confirmDelete_deletesTheSavedRoutine() = runTest {
+        val viewModel = loadedViewModel()
+        viewModel.updateRoutineName("Legs")
+        awaitRoutines { it.isNotEmpty() }
+
+        viewModel.requestDelete()
+        assertEquals(RoutineDetailOverlay.ConfirmDelete, viewModel.uiState.value.overlay)
+        viewModel.confirmDelete()
+
+        assertTrue(viewModel.uiState.value.isDeleted)
+        awaitRoutines { it.isEmpty() }
+    }
+
+    @Test
     fun setRest_isSavedPerExerciseAndClearsBackToDefault() = runTest {
         val viewModel = loadedViewModel()
         viewModel.addNewExercise("Squat", Category.LEGS, TrackingType.WEIGHT_REPS, isBarbell = true)

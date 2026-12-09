@@ -6,6 +6,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,6 +47,10 @@ fun NavGraphBuilder.routineDetailDestination(
         )
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+        LaunchedEffect(uiState.isDeleted) {
+            if (uiState.isDeleted) onNavigateBack()
+        }
+
         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
             RoutineDetailScreen(
                 uiState = uiState,
@@ -63,6 +68,8 @@ fun NavGraphBuilder.routineDetailDestination(
                 onRestChange = viewModel::setRest,
                 onOpenSet = viewModel::openSetEditor,
                 onEditSet = viewModel::editSet,
+                onRequestDelete = viewModel::requestDelete,
+                onConfirmDelete = viewModel::confirmDelete,
                 onCloseOverlay = viewModel::closeOverlay,
                 modifier = Modifier.sharedContainer(routineContainerKey(route.routineId)),
             )

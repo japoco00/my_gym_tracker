@@ -170,6 +170,15 @@ class RoutineDetailViewModel(
         showOverlay(RoutineDetailOverlay.EditSet(exerciseKey, setKey))
     }
 
+    fun requestDelete() {
+        showOverlay(RoutineDetailOverlay.ConfirmDelete)
+    }
+
+    /** Saving a deleted routine deletes it, so autosave and leaving the screen do the rest. */
+    fun confirmDelete() {
+        editRoutine { it.copy(isDeleted = true, overlay = null) }
+    }
+
     /** viewModelScope is already cancelled here, so pending edits are saved in the app scope. */
     override fun onCleared() {
         if (hasUnsavedEdits) applicationScope.launch { save() }
@@ -193,13 +202,13 @@ class RoutineDetailViewModel(
     }
 
     /**
-     * Writes the current state. A new routine left blank is not kept: it's never inserted,
-     * or deleted if an earlier save already did. The lock keeps saves in order, so the
+     * Writes the current state. A deleted routine, or a new one left blank, is not kept: it's never
+     * inserted, or deleted if an earlier save already did. The lock keeps saves in order, so the
      * id of a freshly inserted routine is known before the next save, which then updates it.
      */
     private suspend fun save() = saveLock.withLock {
         val state = _uiState.value
-        val savedId = if (routineId == null && state.isBlank) {
+        val savedId = if (state.isDeleted || routineId == null && state.isBlank) {
             state.id?.let { routineRepository.deleteRoutine(it) }
             null
         } else {
