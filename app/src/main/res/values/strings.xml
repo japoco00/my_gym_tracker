@@ -125,6 +125,9 @@
     <string name="routine_no_exercises">No exercises yet</string>
     <string name="routine_start">Start %1$s</string>
     <string name="routine_resume">Resume %1$s</string>
+    <string name="routine_duplicate">Duplicate</string>
+    <!-- Name of a duplicated routine, e.g. "Push Day (copy)". -->
+    <string name="routine_copy_name">%1$s (copy)</string>
     <string name="routines_empty_workout">Empty workout</string>
     <string name="routines_empty_workout_hint">Add exercises as you go</string>
     <string name="routines_empty_workout_start">Start an empty workout</string>

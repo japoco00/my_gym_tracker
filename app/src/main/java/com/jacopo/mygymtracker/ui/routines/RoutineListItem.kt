@@ -3,6 +3,7 @@ package com.jacopo.mygymtracker.ui.routines
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -13,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,7 +37,7 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
 fun routineContainerKey(routineId: Int?): Any = "routine-${routineId ?: "new"}"
 
 /**
- * One row of the routines group, with Edit and Delete in its ⋮ menu.
+ * One row of the routines group, with Edit, Duplicate and Delete in its ⋮ menu.
  *
  * @param shapes from [ListItemDefaults.segmentedShapes], so only the group's outer corners are fully rounded.
  * @param isWorkoutActive a workout from this routine is in progress: the play button is filled and resumes it.
@@ -47,6 +49,7 @@ fun RoutineListItem(
     isWorkoutActive: Boolean,
     onClick: () -> Unit,
     onStartWorkout: () -> Unit,
+    onDuplicate: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -90,6 +93,14 @@ fun RoutineListItem(
                 }
                 DestructiveOverflowMenu(action = stringResource(R.string.action_delete), onAction = onDelete) { close ->
                     EditMenuItem(close = close, onClick = onClick)
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.routine_duplicate)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_content_copy), contentDescription = null) },
+                        onClick = {
+                            close()
+                            onDuplicate()
+                        },
+                    )
                 }
             }
         },
@@ -127,6 +138,7 @@ private fun RoutineListItemPreview() {
             isWorkoutActive = false,
             onClick = {},
             onStartWorkout = {},
+            onDuplicate = {},
             onDelete = {},
         )
     }

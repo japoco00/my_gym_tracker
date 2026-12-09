@@ -99,6 +99,19 @@ class RoutinesViewModelTest {
         routines.observeRoutines().first { it.isEmpty() }
     }
 
+    @Test
+    fun duplicateRoutine_savesACopyAndOpensItOnce() = runTest {
+        val push = savedRoutine("Push")
+        val viewModel = loadedViewModel()
+
+        viewModel.duplicateRoutine(push, "Push (copy)")
+
+        val copyId = checkNotNull(viewModel.duplicatedRoutineId.first { it != null })
+        assertEquals(push.copy(id = copyId, name = "Push (copy)"), routines.getRoutine(copyId))
+        viewModel.onDuplicateOpened()
+        assertNull(viewModel.duplicatedRoutineId.value)
+    }
+
     private suspend fun savedRoutine(name: String): Routine =
         routines.getRoutine(routines.saveRoutine(routineOf(name, newExercise("Squat") to listOf(PlannedSet(5, 100.0)))))!!
 

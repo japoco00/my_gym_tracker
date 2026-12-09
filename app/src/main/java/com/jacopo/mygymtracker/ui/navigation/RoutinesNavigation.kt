@@ -35,6 +35,14 @@ fun NavGraphBuilder.routinesDestination(
         val starter = viewModel.workoutStarter
         WorkoutStartHost(starter, uiState.activeWorkout, onOpenWorkout)
 
+        val duplicatedRoutineId by viewModel.duplicatedRoutineId.collectAsStateWithLifecycle()
+        LaunchedEffect(duplicatedRoutineId) {
+            duplicatedRoutineId?.let { routineId ->
+                onOpenRoutine(routineId)
+                viewModel.onDuplicateOpened()
+            }
+        }
+
         val savedState = backStackEntry.savedStateHandle
         val routineToDelete by savedState.getStateFlow<Int?>(RoutineToDeleteKey, null).collectAsStateWithLifecycle()
         LaunchedEffect(routineToDelete) {
@@ -52,6 +60,7 @@ fun NavGraphBuilder.routinesDestination(
                 onRoutineClick = onOpenRoutine,
                 onCreateRoutine = onCreateRoutine,
                 onDeleteRoutine = viewModel::deleteRoutine,
+                onDuplicateRoutine = viewModel::duplicateRoutine,
                 onUndoDelete = viewModel::undoDelete,
                 onConfirmDelete = viewModel::confirmDelete,
                 onStartWorkout = starter::start,

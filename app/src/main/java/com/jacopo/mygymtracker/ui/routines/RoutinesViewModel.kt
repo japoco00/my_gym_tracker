@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.stateIn
@@ -40,6 +41,10 @@ class RoutinesViewModel(
 ) : ViewModel() {
 
     private val pendingDeleteId = MutableStateFlow<Int?>(null)
+    private val _duplicatedRoutineId = MutableStateFlow<Int?>(null)
+
+    /** The copy [duplicateRoutine] just saved, for the screen to open once and then report [onDuplicateOpened]. */
+    val duplicatedRoutineId: StateFlow<Int?> = _duplicatedRoutineId.asStateFlow()
     val workoutStarter = WorkoutStarter(workoutRepository, viewModelScope) { uiState.value.activeWorkout }
 
     val uiState: StateFlow<RoutinesUiState> = combine(
@@ -64,6 +69,17 @@ class RoutinesViewModel(
     /** Hides the routine at once; it is deleted for real when the undo window closes. */
     fun deleteRoutine(routineId: Int) {
         pendingDeleteId.getAndUpdate { routineId }?.let(::commitDelete)
+    }
+
+    /** Saves a copy of [routine], with its exercises, sets and rest, under [name]. */
+    fun duplicateRoutine(routine: Routine, name: String) {
+        viewModelScope.launch {
+            _duplicatedRoutineId.value = routineRepository.saveRoutine(routine.copy(id = null, name = name))
+        }
+    }
+
+    fun onDuplicateOpened() {
+        _duplicatedRoutineId.value = null
     }
 
     fun undoDelete(routineId: Int) {

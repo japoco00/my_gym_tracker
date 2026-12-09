@@ -85,6 +85,7 @@ fun RoutinesScreen(
     onRoutineClick: (Int) -> Unit,
     onCreateRoutine: () -> Unit,
     onDeleteRoutine: (routineId: Int) -> Unit,
+    onDuplicateRoutine: (routine: Routine, copyName: String) -> Unit,
     onUndoDelete: (routineId: Int) -> Unit,
     onConfirmDelete: (routineId: Int) -> Unit,
     onStartWorkout: (Routine) -> Unit,
@@ -173,6 +174,7 @@ fun RoutinesScreen(
             }
             segmentedItems(items = uiState.routines, key = { checkNotNull(it.id) }) { routine, shapes ->
                 val isWorkoutActive = activeWorkout != null && activeWorkout.routineId == routine.id
+                val copyName = stringResource(R.string.routine_copy_name, routine.name)
                 SwipeToDeleteContainer(
                     onDelete = { routine.id?.let(onDeleteRoutine) },
                     // Clipped so the red swipe background follows the row's rounded corners.
@@ -194,6 +196,7 @@ fun RoutinesScreen(
                                 onStartWorkout(routine)
                             }
                         },
+                        onDuplicate = { onDuplicateRoutine(routine, copyName) },
                         onDelete = { routine.id?.let(onDeleteRoutine) },
                     )
                 }
@@ -361,6 +364,7 @@ private fun RoutinesScreenPreview() {
             onRoutineClick = {},
             onCreateRoutine = {},
             onDeleteRoutine = {},
+            onDuplicateRoutine = { _, _ -> },
             onUndoDelete = {},
             onConfirmDelete = {},
             onStartWorkout = {},
