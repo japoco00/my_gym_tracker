@@ -60,6 +60,7 @@ import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.ConnectedToggles
 import com.jacopo.mygymtracker.ui.components.DurationField
+import com.jacopo.mygymtracker.ui.components.NumberFieldStyle
 import com.jacopo.mygymtracker.ui.components.SectionLabel
 import com.jacopo.mygymtracker.ui.components.SegmentedColumn
 import com.jacopo.mygymtracker.ui.components.withToggleHaptics
@@ -210,7 +211,7 @@ fun SettingsScreen(
                         seconds = settings.restSeconds,
                         onSecondsChange = onRestSecondsChange,
                         label = stringResource(R.string.rest_editor_label),
-                        shape = shapes.shape,
+                        style = NumberFieldStyle.Stepper(shapes.shape),
                         min = REST_STEP_SECONDS,
                     )
                 }

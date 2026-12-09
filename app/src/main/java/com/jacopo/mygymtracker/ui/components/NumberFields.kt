@@ -1,9 +1,12 @@
 package com.jacopo.mygymtracker.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
@@ -14,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,7 +35,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -49,12 +56,21 @@ import kotlin.math.roundToInt
 /** Below this difference a typed value and the stored one are the same (absorbs kg/lb round trips). */
 private const val SAME_VALUE_TOLERANCE = 1e-6
 
+/** How a number field looks. Either way its label names it: on screen for a stepper, for accessibility in a cell. */
+sealed interface NumberFieldStyle {
+    /** A card with the label and ±step on top, then −, the number and +; Done drops focus. */
+    data class Stepper(val shape: Shape) : NumberFieldStyle
+
+    /** Just the number in a small tonal box, as a cell of a table row; Next moves on to the next cell. */
+    data object Cell : NumberFieldStyle
+}
+
 @Composable
 fun RepsField(
     reps: Int,
     onRepsChange: (Int) -> Unit,
     label: String,
-    shape: Shape,
+    style: NumberFieldStyle,
     modifier: Modifier = Modifier,
 ) {
     NumberField(
@@ -65,7 +81,7 @@ fun RepsField(
         keyboardType = KeyboardType.Number,
         step = 1.0,
         label = label,
-        shape = shape,
+        style = style,
         modifier = modifier,
     )
 }
@@ -77,7 +93,7 @@ fun WeightField(
     unit: WeightUnit,
     onWeightKgChange: (Double) -> Unit,
     label: String,
-    shape: Shape,
+    style: NumberFieldStyle,
     modifier: Modifier = Modifier,
 ) {
     NumberField(
@@ -88,7 +104,7 @@ fun WeightField(
         keyboardType = KeyboardType.Decimal,
         step = unit.step,
         label = label,
-        shape = shape,
+        style = style,
         modifier = modifier,
     )
 }
@@ -99,7 +115,7 @@ fun DurationField(
     seconds: Int,
     onSecondsChange: (Int) -> Unit,
     label: String,
-    shape: Shape,
+    style: NumberFieldStyle,
     modifier: Modifier = Modifier,
     min: Int = 0,
 ) {
@@ -111,7 +127,7 @@ fun DurationField(
         keyboardType = KeyboardType.Number,
         step = DURATION_STEP_SECONDS,
         label = label,
-        shape = shape,
+        style = style,
         modifier = modifier,
         min = min.toDouble(),
     )
@@ -128,7 +144,7 @@ fun RpeField(
     rpe: Double?,
     onRpeChange: (Double?) -> Unit,
     label: String,
-    shape: Shape,
+    style: NumberFieldStyle,
     modifier: Modifier = Modifier,
 ) {
     // The stepper works on numbers: 0 stands for "not logged".
@@ -148,7 +164,7 @@ fun RpeField(
         keyboardType = KeyboardType.Decimal,
         step = RPE_STEP,
         label = label,
-        shape = shape,
+        style = style,
         modifier = modifier,
     )
 }
@@ -174,13 +190,13 @@ private fun parseDuration(text: String): Double? {
 }
 
 /**
- * A card with [label] and the ±[step] on top, then −, the number and +; outlined while typing.
+ * Edits a number, laid out as [style] says; outlined while typing.
  *
  * Keeps the typed text locally, so partial input like `22.` or an empty field is not
  * overwritten while typing. Only valid numbers from [min] up are reported, so the `1` of a
  * `1:30` being typed doesn't count when [min] is higher; − stops at [min]. The text is replaced
  * when [value] changes from outside (e.g. the ± buttons) and tidied up when focus leaves.
- * Focusing selects the whole number, so typing replaces it; Done drops focus.
+ * Focusing selects the whole number, so typing replaces it.
  */
 @Composable
 private fun NumberField(
@@ -191,7 +207,7 @@ private fun NumberField(
     keyboardType: KeyboardType,
     step: Double,
     label: String,
-    shape: Shape,
+    style: NumberFieldStyle,
     modifier: Modifier = Modifier,
     min: Double = 0.0,
 ) {
@@ -206,11 +222,92 @@ private fun NumberField(
     LaunchedEffect(isFocused) {
         if (isFocused) text = text.copy(selection = TextRange(0, text.text.length))
     }
+    val textField = @Composable { textStyle: TextStyle, fieldModifier: Modifier ->
+        // shortcut: the value-based overload is deprecated since Foundation 1.13; moving to
+        // TextFieldState needs UI tests first, since it changes when edits get reported.
+        @Suppress("DEPRECATION")
+        BasicTextField(
+            value = text,
+            onValueChange = { raw ->
+                // Also called for cursor moves: only new text is worth reporting.
+                val isNewText = raw.text != text.text
+                text = raw
+                if (isNewText) parse(raw.text)?.takeIf { it >= min }?.let(onValueChange)
+            },
+            singleLine = true,
+            textStyle = textStyle.copy(
+                textAlign = TextAlign.Center,
+                fontFeatureSettings = "tnum", // equal-width digits, so the number doesn't jiggle while stepping
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = keyboardType,
+                imeAction = if (style is NumberFieldStyle.Cell) ImeAction.Next else ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            decorationBox = { innerTextField -> Box(contentAlignment = Alignment.Center) { innerTextField() } },
+            modifier = fieldModifier.onFocusChanged {
+                isFocused = it.isFocused
+                if (!it.isFocused) text = format(value).toFieldValue()
+            },
+        )
+    }
 
+    when (style) {
+        is NumberFieldStyle.Stepper -> StepperCard(
+            label = label,
+            step = format(step),
+            shape = style.shape,
+            isFocused = isFocused,
+            onDecrease = { onValueChange((value - step).coerceAtLeast(min)) },
+            canDecrease = value > min,
+            onIncrease = { onValueChange(value + step) },
+            modifier = modifier,
+        ) {
+            textField(
+                MaterialTheme.typography.displaySmall.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                Modifier.weight(1f),
+            )
+        }
+        NumberFieldStyle.Cell -> Surface(
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            // Inherited, so a table row can dim its cells.
+            contentColor = LocalContentColor.current,
+            border = focusBorder(isFocused),
+            modifier = modifier,
+        ) {
+            textField(
+                MaterialTheme.typography.titleMedium.copy(color = LocalContentColor.current),
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 40.dp)
+                    .semantics { contentDescription = label },
+            )
+        }
+    }
+}
+
+/** A card with [label] and the ±[step] on top, then −, the [field] and +. */
+@Composable
+private fun StepperCard(
+    label: String,
+    step: String,
+    shape: Shape,
+    isFocused: Boolean,
+    onDecrease: () -> Unit,
+    canDecrease: Boolean,
+    onIncrease: () -> Unit,
+    modifier: Modifier = Modifier,
+    field: @Composable RowScope.() -> Unit,
+) {
     Surface(
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = if (isFocused) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        border = focusBorder(isFocused),
         modifier = modifier,
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -222,47 +319,20 @@ private fun NumberField(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = "±${format(step)}",
+                    text = "±$step",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                StepButton(onClick = { onValueChange((value - step).coerceAtLeast(min)) }, enabled = value > min) {
+                StepButton(onClick = onDecrease, enabled = canDecrease) {
                     Icon(
                         painter = painterResource(R.drawable.ic_remove),
                         contentDescription = stringResource(R.string.set_decrease, label),
                     )
                 }
-                // shortcut: the value-based overload is deprecated since Foundation 1.13; moving to
-                // TextFieldState needs UI tests first, since it changes when edits get reported.
-                @Suppress("DEPRECATION")
-                BasicTextField(
-                    value = text,
-                    onValueChange = { raw ->
-                        // Also called for cursor moves: only new text is worth reporting.
-                        val isNewText = raw.text != text.text
-                        text = raw
-                        if (isNewText) parse(raw.text)?.takeIf { it >= min }?.let(onValueChange)
-                    },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.displaySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        fontFeatureSettings = "tnum", // equal-width digits, so the number doesn't jiggle while stepping
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    modifier = Modifier
-                        .weight(1f)
-                        .onFocusChanged {
-                            isFocused = it.isFocused
-                            if (!it.isFocused) text = format(value).toFieldValue()
-                        },
-                )
-                StepButton(onClick = { onValueChange(value + step) }) {
+                field()
+                StepButton(onClick = onIncrease) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = stringResource(R.string.set_increase, label),
@@ -272,6 +342,10 @@ private fun NumberField(
         }
     }
 }
+
+@Composable
+private fun focusBorder(isFocused: Boolean): BorderStroke? =
+    if (isFocused) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
 
 /** The text with the cursor at its end. */
 private fun String.toFieldValue() = TextFieldValue(text = this, selection = TextRange(length))

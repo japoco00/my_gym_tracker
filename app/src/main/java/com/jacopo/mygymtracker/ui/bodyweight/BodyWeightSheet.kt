@@ -38,6 +38,7 @@ import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.BodyWeight
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.ui.components.AppBottomSheet
+import com.jacopo.mygymtracker.ui.components.NumberFieldStyle
 import com.jacopo.mygymtracker.ui.components.WeightField
 import com.jacopo.mygymtracker.ui.format.formatDate
 import com.jacopo.mygymtracker.ui.format.label
@@ -127,7 +128,7 @@ private fun BodyWeightEditorContent(
             unit = weightUnit,
             onWeightKgChange = onWeightKgChange,
             label = stringResource(R.string.set_weight, weightUnit.label()),
-            shape = ListItemDefaults.segmentedShapes(index = 0, count = 1).shape,
+            style = NumberFieldStyle.Stepper(ListItemDefaults.segmentedShapes(index = 0, count = 1).shape),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(

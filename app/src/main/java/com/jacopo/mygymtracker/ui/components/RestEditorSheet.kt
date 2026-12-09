@@ -104,7 +104,7 @@ private fun RestEditorContent(
             seconds = restSeconds ?: defaultSeconds,
             onSecondsChange = onRestChange,
             label = stringResource(R.string.rest_editor_label),
-            shape = ListItemDefaults.segmentedShapes(index = 0, count = 1).shape,
+            style = NumberFieldStyle.Stepper(ListItemDefaults.segmentedShapes(index = 0, count = 1).shape),
             modifier = Modifier.padding(top = 16.dp),
             min = UserSettings.REST_STEP_SECONDS,
         )

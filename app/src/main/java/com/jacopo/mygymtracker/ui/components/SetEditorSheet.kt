@@ -173,7 +173,7 @@ private fun SetEditorContent(
                         seconds = durationSeconds,
                         onSecondsChange = onDurationChange,
                         label = stringResource(R.string.set_time),
-                        shape = shapes.shape,
+                        style = NumberFieldStyle.Stepper(shapes.shape),
                     )
                 }
                 TrackingType.WEIGHT_REPS, TrackingType.REPS -> {
@@ -184,7 +184,7 @@ private fun SetEditorContent(
                             unit = weightUnit,
                             onWeightKgChange = onWeightChange,
                             label = stringResource(weightLabel, weightUnit.label()),
-                            shape = shapes.shape,
+                            style = NumberFieldStyle.Stepper(shapes.shape),
                         )
                     }
                     row { shapes ->
@@ -192,7 +192,7 @@ private fun SetEditorContent(
                             reps = reps,
                             onRepsChange = onRepsChange,
                             label = stringResource(R.string.set_reps),
-                            shape = shapes.shape,
+                            style = NumberFieldStyle.Stepper(shapes.shape),
                         )
                     }
                 }
@@ -203,7 +203,7 @@ private fun SetEditorContent(
                         rpe = rpe,
                         onRpeChange = onRpeChange,
                         label = stringResource(R.string.set_rpe),
-                        shape = shapes.shape,
+                        style = NumberFieldStyle.Stepper(shapes.shape),
                     )
                 }
             }
