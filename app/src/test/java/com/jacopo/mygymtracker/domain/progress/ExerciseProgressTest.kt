@@ -121,8 +121,8 @@ class ExerciseProgressTest {
     }
 
     @Test
-    fun repMaxes_stopAtTheEstimateRange() {
-        assertEquals(MAX_ESTIMATE_REPS, listOf(entry(1, day = 1, LoggedSet(20, 50.0))).repMaxes().size)
+    fun repMaxes_stopAtTheTableRange() {
+        assertEquals(MAX_REP_MAX_REPS, listOf(entry(1, day = 1, LoggedSet(20, 50.0))).repMaxes().size)
     }
 
     @Test
