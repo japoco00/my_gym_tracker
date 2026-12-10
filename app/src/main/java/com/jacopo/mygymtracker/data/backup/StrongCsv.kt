@@ -22,8 +22,9 @@ import java.time.format.DateTimeParseException
  *
  * Weights are in [unit] unless the header names one; dates are in the file's timezone, else [zone]. Rest timer and
  * note rows are skipped, as are sets with neither reps nor seconds; distances are dropped, since the app doesn't track
- * them. Each exercise carries a guess of its category and tracking type, used only if the catalog doesn't have it yet.
- * Returns `null` when [text] isn't a Strong export.
+ * them. Workout and exercise notes stay with the workout they were written in; an exercise with several notes there
+ * gets them one per line. Each exercise carries a guess of its category and tracking type, used only if the catalog
+ * doesn't have it yet. Returns `null` when [text] isn't a Strong export.
  */
 fun strongCsvToWorkouts(text: String, unit: WeightUnit, zone: ZoneId): List<WorkoutSession>? {
     val content = text.removePrefix("\uFEFF")
@@ -39,7 +40,8 @@ fun strongCsvToWorkouts(text: String, unit: WeightUnit, zone: ZoneId): List<Work
     val duration = column("duration", "duration (sec)", "workout duration (s)")
     val seconds = column("seconds", "duration (s)")
     val rpe = column("rpe")
-    val notes = column("notes", "exercise notes")
+    val exerciseNotes = column("notes", "exercise notes")
+    val workoutNotes = column("workout notes")
     val timezone = column("timezone")
     val weightUnit = when {
         "kg" in header[weight] -> WeightUnit.KG
@@ -49,8 +51,14 @@ fun strongCsvToWorkouts(text: String, unit: WeightUnit, zone: ZoneId): List<Work
 
     fun List<String>.field(index: Int?) = index?.let(::getOrNull)?.trim().orEmpty()
     val records = rows.drop(1).filter { it.size > 1 }
-    val exerciseNotes = records.filter { it.field(notes).isNotEmpty() }
-        .groupBy({ it.field(exerciseName) }, { it.field(notes) })
+
+    /** Note rows count too, so this reads every record rather than only the sets. */
+    fun <K> notesBy(index: Int?, key: List<String>.() -> K): Map<K, String> = records
+        .filter { it.field(index).isNotEmpty() }
+        .groupBy(key) { it.field(index) }
+        .mapValues { (_, texts) -> texts.distinct().joinToString("\n") }
+    val workoutNoteByKey = notesBy(workoutNotes) { field(date) to field(workoutName) }
+    val exerciseNoteByKey = notesBy(exerciseNotes) { Triple(field(date), field(workoutName), field(exerciseName)) }
     val sets = records.mapNotNull { row ->
         val type = when (row.field(setOrder)) {
             "W" -> SetType.WARM_UP
@@ -76,9 +84,7 @@ fun strongCsvToWorkouts(text: String, unit: WeightUnit, zone: ZoneId): List<Work
             set = set,
         )
     }
-    val exercises = sets.groupBy { it.exerciseName }.mapValues { (name, rows) ->
-        exercise(name, rows.map { it.set }, exerciseNotes[name]?.first())
-    }
+    val exercises = sets.groupBy { it.exerciseName }.mapValues { (name, rows) -> exercise(name, rows.map { it.set }) }
     return sets.groupBy { it.date to it.workoutName }.mapNotNull { (key, rows) ->
         val workoutZone = parseZone(rows.first().timezone) ?: zone
         val startedAt = parseDate(key.first)?.atZone(workoutZone)?.toInstant() ?: return@mapNotNull null
@@ -88,8 +94,13 @@ fun strongCsvToWorkouts(text: String, unit: WeightUnit, zone: ZoneId): List<Work
             startedAt = startedAt,
             finishedAt = startedAt.plusSeconds(rows.first().durationSeconds),
             exercises = rows.groupBy { it.exerciseName }.map { (name, exerciseRows) ->
-                WorkoutExercise(exercises.getValue(name), exerciseRows.map { it.set })
+                WorkoutExercise(
+                    exercise = exercises.getValue(name),
+                    sets = exerciseRows.map { it.set },
+                    note = exerciseNoteByKey[Triple(key.first, key.second, name)],
+                )
             },
+            note = workoutNoteByKey[key],
         )
     }
 }
@@ -104,7 +115,7 @@ private class StrongSet(
 )
 
 /** Used only when the catalog has no exercise with this name: the tracking type follows what the sets logged. */
-private fun exercise(name: String, sets: List<LoggedSet>, note: String?) = Exercise(
+private fun exercise(name: String, sets: List<LoggedSet>) = Exercise(
     name = name,
     category = Category.OTHER,
     trackingType = when {
@@ -112,7 +123,6 @@ private fun exercise(name: String, sets: List<LoggedSet>, note: String?) = Exerc
         sets.all { it.weightKg == 0.0 } -> TrackingType.REPS
         else -> TrackingType.WEIGHT_REPS
     },
-    note = note,
     isBarbell = "(barbell)" in name.lowercase(),
 )
 
