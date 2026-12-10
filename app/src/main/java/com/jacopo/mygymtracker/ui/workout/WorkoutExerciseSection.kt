@@ -101,8 +101,7 @@ fun WorkoutExerciseSection(
     val doneCount = sets.count { it.isCompleted }
     var howToId by rememberSaveable { mutableStateOf<String?>(null) }
     howToId?.let { ExerciseHowToSheet(libraryId = it, onDismiss = { howToId = null }) }
-    // Saved, so a rotation doesn't bring the keyboard back.
-    var isNoteFocusPending by rememberSaveable { mutableStateOf(false) }
+    var isNoteFocusPending by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .padding(top = 20.dp, bottom = 4.dp)
@@ -138,6 +137,7 @@ fun WorkoutExerciseSection(
         }
         exercise.note?.let { note ->
             val focusRequester = remember { FocusRequester() }
+            var wasNoteFocused by remember { mutableStateOf(false) }
             NoteField(
                 value = note,
                 onValueChange = onNoteChange,
@@ -145,7 +145,9 @@ fun WorkoutExerciseSection(
                     .padding(horizontal = 20.dp)
                     .focusRequester(focusRequester)
                     .onFocusChanged { focus ->
-                        if (!focus.isFocused && !isNoteFocusPending && note.isBlank()) onNoteChange(null)
+                        // Only leaving the field counts: it also starts out unfocused, like after a rotation.
+                        if (wasNoteFocused && !focus.isFocused && note.isBlank()) onNoteChange(null)
+                        wasNoteFocused = focus.isFocused
                     },
             )
             if (isNoteFocusPending) {
