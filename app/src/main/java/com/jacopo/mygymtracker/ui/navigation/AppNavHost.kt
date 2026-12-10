@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.jacopo.mygymtracker.ui.components.LocalSharedTransitionScope
@@ -124,11 +125,11 @@ fun AppNavHost(
 }
 
 /**
- * Pops the topmost [T] screen and everything above it, so a double Back or a close racing with Back
- * finds no [T] left and pops nothing, instead of the screen below. Needs at most one [T] on the stack.
+ * Pops the current screen if it is a [T], so a double Back or a close racing with Back finds another
+ * screen on top and pops nothing, instead of the screen below.
  */
 private inline fun <reified T : Any> NavController.close() {
-    popBackStack<T>(inclusive = true)
+    if (currentDestination?.hasRoute<T>() == true) popBackStack()
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
