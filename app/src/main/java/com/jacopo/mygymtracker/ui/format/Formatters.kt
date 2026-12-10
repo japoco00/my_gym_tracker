@@ -19,6 +19,7 @@ import com.jacopo.mygymtracker.domain.model.formatWeight
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -58,6 +59,12 @@ fun formatDate(instant: Instant): String = formatDate(instant.atZone(ZoneId.syst
 
 /** [date] in the device's locale, e.g. `Jul 14, 2025`. */
 fun formatDate(date: LocalDate): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(date)
+
+/** [month] and its year in the device's locale, e.g. `October 2025`. */
+fun formatMonthYear(month: YearMonth): String {
+    val locale = Locale.getDefault()
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMMyyyy"), locale).format(month)
+}
 
 /** `Today`, `Yesterday`, `3 days ago`, then a short date from one week on. */
 fun formatRelativeDay(instant: Instant): String =

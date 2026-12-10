@@ -26,8 +26,11 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
 
 @RunWith(AndroidJUnit4::class)
 class HistoryViewModelTest {
@@ -86,10 +89,25 @@ class HistoryViewModelTest {
         assertEquals(setOf(kept), viewModel.uiState.first { it.workoutCount == 1 }.selectedEntries)
     }
 
-    /** A finished workout with one completed squat set, started [day] days after the epoch. */
-    private suspend fun finishedWorkout(day: Long): Int {
+    @Test
+    fun workoutsByDay_groupsByTheDayTheyStartedOn_newestFirst() = runTest {
+        val morning = finishedWorkout(day = 0)
+        val evening = finishedWorkout(day = 0, hour = 20)
+        val nextDay = finishedWorkout(day = 1)
+
+        val state = loadedViewModel().uiState.value
+
+        assertEquals(
+            mapOf(LocalDate.ofEpochDay(0) to listOf(evening, morning), LocalDate.ofEpochDay(1) to listOf(nextDay)),
+            state.workoutsByDay.mapValues { (_, workouts) -> workouts.map { it.id } },
+        )
+        assertEquals(YearMonth.of(1970, 1), state.firstWorkoutMonth)
+    }
+
+    /** A finished workout with one completed squat set, started [day] days and [hour] hours after the epoch. */
+    private suspend fun finishedWorkout(day: Long, hour: Long = 0): Int {
         val routineId = routines.saveRoutine(routineOf("Push", newExercise("Squat") to listOf(PlannedSet(5, 100.0))))
-        val startedAt = Instant.EPOCH + Duration.ofDays(day)
+        val startedAt = Instant.EPOCH + Duration.ofDays(day) + Duration.ofHours(hour)
         val sessionId = workouts.startWorkout(routines.getRoutine(routineId)!!, startedAt)!!
         workouts.finishWorkout(workouts.getWorkout(sessionId)!!.withAllSetsCompleted(), startedAt.plusSeconds(3_600))
         return sessionId
@@ -102,6 +120,7 @@ class HistoryViewModelTest {
                     workoutRepository = workouts,
                     settingsRepository = SettingsRepository(InMemoryPreferencesDataStore()),
                     bodyWeightRepository = BodyWeightRepository(database),
+                    clock = Clock.systemUTC(),
                 )
             }
         }

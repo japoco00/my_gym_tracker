@@ -189,6 +189,10 @@
     <!-- A workout's start and duration, e.g. "Mon, Jul 14 · 6:30 PM · 52:10". -->
     <string name="history_workout_time">%1$s · %2$s</string>
     <string name="history_day_trained">Trained</string>
+    <string name="history_view_list">List</string>
+    <string name="history_view_calendar">Calendar</string>
+    <string name="history_previous_month">Previous month</string>
+    <string name="history_next_month">Next month</string>
     <plurals name="history_set_count">
         <item quantity="one">%d set</item>
         <item quantity="other">%d sets</item>

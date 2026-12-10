@@ -3,11 +3,14 @@ package com.jacopo.mygymtracker.ui.history
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -34,10 +39,12 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
@@ -48,15 +55,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jacopo.mygymtracker.R
-import com.jacopo.mygymtracker.domain.history.TrainingWeek
+import com.jacopo.mygymtracker.domain.history.groupByDay
+import com.jacopo.mygymtracker.domain.history.groupByWeek
+import com.jacopo.mygymtracker.domain.history.monthWeeks
 import com.jacopo.mygymtracker.domain.model.BodyWeight
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutSummary
+import com.jacopo.mygymtracker.ui.components.AppBottomSheet
 import com.jacopo.mygymtracker.ui.components.AppHeader
+import com.jacopo.mygymtracker.ui.components.ConnectedToggles
 import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.FloatingDockClearance
 import com.jacopo.mygymtracker.ui.components.Pill
@@ -66,13 +78,16 @@ import com.jacopo.mygymtracker.ui.components.TabScreenContainerColor
 import com.jacopo.mygymtracker.ui.components.tabCascade
 import com.jacopo.mygymtracker.ui.format.formatDate
 import com.jacopo.mygymtracker.ui.format.formatDuration
+import com.jacopo.mygymtracker.ui.format.formatMonthYear
 import com.jacopo.mygymtracker.ui.format.formatVolume
 import com.jacopo.mygymtracker.ui.format.formatWeekdayTime
 import com.jacopo.mygymtracker.ui.format.formatWithUnit
 import com.jacopo.mygymtracker.ui.format.shortDateFormatter
 import com.jacopo.mygymtracker.ui.theme.AppTheme
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.TextStyle
 
@@ -89,8 +104,28 @@ fun HistoryScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val haptics = LocalHapticFeedback.current
     var isDeleteDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var isCalendarShown by rememberSaveable { mutableStateOf(false) }
+    // null follows the current month, so the calendar moves on with the date.
+    var shownMonth by rememberSaveable { mutableStateOf<YearMonth?>(null) }
+    var openDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
 
     BackHandler(enabled = uiState.isSelecting, onBack = onClearSelection)
+
+    // Waits for the workouts to load when restored after process death.
+    openDay?.let { day ->
+        uiState.workoutsByDay[day]?.let { workouts ->
+            DayWorkoutsSheet(
+                day = day,
+                workouts = workouts,
+                weightUnit = uiState.weightUnit,
+                onWorkoutClick = { sessionId ->
+                    openDay = null
+                    onWorkoutClick(sessionId)
+                },
+                onDismiss = { openDay = null },
+            )
+        }
+    }
 
     if (isDeleteDialogOpen && uiState.isSelecting) {
         val selectedCount = uiState.selectedEntries.size
@@ -148,12 +183,26 @@ fun HistoryScreen(
                                 contentDescription = stringResource(R.string.action_delete),
                             )
                         }
+                    } else {
+                        ConnectedToggles(
+                            options = listOf(false, true),
+                            selected = isCalendarShown,
+                            onSelect = { isCalendarShown = it },
+                            label = { isCalendar ->
+                                stringResource(
+                                    if (isCalendar) R.string.history_view_calendar else R.string.history_view_list,
+                                )
+                            },
+                            modifier = Modifier.padding(end = 12.dp),
+                        )
                     }
                 },
                 pills = { if (!uiState.isLoading) HeaderPills(uiState.workoutCount, uiState.streakWeeks) },
                 modifier = Modifier.tabCascade(),
             ) {
-                WeekStrip(days = uiState.weekDays, today = uiState.today, trainedDays = uiState.trainedDays)
+                if (!isCalendarShown) {
+                    WeekStrip(days = uiState.weekDays, today = uiState.today, trainedDays = uiState.workoutsByDay.keys)
+                }
             }
         },
         containerColor = TabScreenContainerColor,
@@ -179,8 +228,8 @@ fun HistoryScreen(
                         .padding(bottom = 16.dp),
                 )
             }
-            if (uiState.weeks.isEmpty()) {
-                item(key = "empty") {
+            when {
+                uiState.weeks.isEmpty() -> item(key = "empty") {
                     EmptyStateText(
                         text = stringResource(R.string.history_empty),
                         modifier = Modifier
@@ -188,41 +237,55 @@ fun HistoryScreen(
                             .padding(horizontal = 12.dp),
                     )
                 }
-            }
-            uiState.weeks.forEachIndexed { weekIndex, week ->
-                item(key = "week-${week.start}") {
-                    SectionLabel(
-                        text = weekLabel(week.start, thisWeek = uiState.weekDays.firstOrNull()),
-                        modifier = Modifier
-                            .animateItem()
-                            .tabCascade()
-                            .padding(top = if (weekIndex == 0) 0.dp else 16.dp),
-                    )
-                }
-                segmentedItems(items = week.workouts, key = { it.id }) { workout, shapes ->
-                    val isSelected = workout.id in uiState.selectedEntries
-                    fun toggleWithHaptics() {
-                        val feedback = if (isSelected) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
-                        haptics.performHapticFeedback(feedback)
-                        onToggleSelection(workout.id)
-                    }
-                    WorkoutListItem(
-                        workout = workout,
-                        weightUnit = uiState.weightUnit,
-                        selected = isSelected,
-                        shapes = shapes,
-                        onClick = {
-                            if (uiState.isSelecting) {
-                                toggleWithHaptics()
-                            } else {
-                                onWorkoutClick(workout.id)
-                            }
+                isCalendarShown -> item(key = "calendar") {
+                    MonthCalendar(
+                        uiState = uiState,
+                        month = shownMonth ?: YearMonth.from(uiState.today),
+                        onMonthChange = { shownMonth = it },
+                        onDayClick = { day ->
+                            val workouts = uiState.workoutsByDay.getValue(day)
+                            if (workouts.size == 1) onWorkoutClick(workouts.single().id) else openDay = day
                         },
-                        onLongClick = { toggleWithHaptics() },
                         modifier = Modifier
                             .animateItem()
                             .tabCascade(),
                     )
+                }
+                else -> uiState.weeks.forEachIndexed { weekIndex, week ->
+                    item(key = "week-${week.start}") {
+                        SectionLabel(
+                            text = weekLabel(week.start, thisWeek = uiState.weekDays.firstOrNull()),
+                            modifier = Modifier
+                                .animateItem()
+                                .tabCascade()
+                                .padding(top = if (weekIndex == 0) 0.dp else 16.dp),
+                        )
+                    }
+                    segmentedItems(items = week.workouts, key = { it.id }) { workout, shapes ->
+                        val isSelected = workout.id in uiState.selectedEntries
+                        fun toggleWithHaptics() {
+                            val feedback = if (isSelected) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
+                            haptics.performHapticFeedback(feedback)
+                            onToggleSelection(workout.id)
+                        }
+                        WorkoutListItem(
+                            workout = workout,
+                            weightUnit = uiState.weightUnit,
+                            selected = isSelected,
+                            shapes = shapes,
+                            onClick = {
+                                if (uiState.isSelecting) {
+                                    toggleWithHaptics()
+                                } else {
+                                    onWorkoutClick(workout.id)
+                                }
+                            },
+                            onLongClick = { toggleWithHaptics() },
+                            modifier = Modifier
+                                .animateItem()
+                                .tabCascade(),
+                        )
+                    }
                 }
             }
         }
@@ -243,12 +306,9 @@ private fun HeaderPills(workoutCount: Int, streakWeeks: Int) {
     }
 }
 
-/** The current week, one day per column; trained days get a cookie, today an outline. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** The current week, one day per column. */
 @Composable
 private fun WeekStrip(days: List<LocalDate>, today: LocalDate, trainedDays: Set<LocalDate>) {
-    val trainedDescription = stringResource(R.string.history_day_trained)
-    val cookie = MaterialShapes.Cookie9Sided.toShape()
     val locale = LocalConfiguration.current.locales[0]
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -257,40 +317,143 @@ private fun WeekStrip(days: List<LocalDate>, today: LocalDate, trainedDays: Set<
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
         days.forEach { day ->
-            val isTrained = day in trainedDays
-            val isToday = day == today
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.semantics(mergeDescendants = true) {
-                    if (isTrained) stateDescription = trainedDescription
-                },
+                modifier = Modifier.semantics(mergeDescendants = true) {},
             ) {
                 Text(
                     text = day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val dayModifier = when {
-                    isTrained -> Modifier.background(MaterialTheme.colorScheme.primary, cookie)
-                    isToday -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                    else -> Modifier
-                }
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp).then(dayModifier)) {
-                    Text(
-                        text = day.dayOfMonth.toString(),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isTrained || isToday) FontWeight.SemiBold else null,
-                        color = when {
-                            isTrained -> MaterialTheme.colorScheme.onPrimary
-                            isToday -> MaterialTheme.colorScheme.primary
-                            day.isAfter(today) -> MaterialTheme.colorScheme.outline
-                            else -> MaterialTheme.colorScheme.onSurface
-                        },
-                    )
+                DayCell(day = day, today = today, isTrained = day in trainedDays, modifier = Modifier.size(40.dp))
+            }
+        }
+    }
+}
+
+/**
+ * [month]'s days in weeks starting on the locale's first day; a trained day opens its workouts through [onDayClick].
+ * The arrows stop at the first workout's month and at the current one.
+ */
+@Composable
+private fun MonthCalendar(
+    uiState: HistoryUiState,
+    month: YearMonth,
+    onMonthChange: (YearMonth) -> Unit,
+    onDayClick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val currentMonth = YearMonth.from(uiState.today)
+    val firstMonth = uiState.firstWorkoutMonth ?: currentMonth
+    val weeks = remember(month, uiState.firstDayOfWeek) { monthWeeks(month, uiState.firstDayOfWeek) }
+    val workoutCount = weeks.sumOf { week -> week.sumOf { day -> uiState.workoutsByDay[day]?.size ?: 0 } }
+    val locale = LocalConfiguration.current.locales[0]
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.extraLarge)
+            .padding(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onMonthChange(month.minusMonths(1)) }, enabled = month > firstMonth) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = stringResource(R.string.history_previous_month),
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                Text(
+                    text = formatMonthYear(month),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.history_workout_count, workoutCount, workoutCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = { onMonthChange(month.plusMonths(1)) }, enabled = month < currentMonth) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.history_next_month),
+                )
+            }
+        }
+        Row(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+            repeat(7) { offset ->
+                Text(
+                    text = uiState.firstDayOfWeek.plus(offset.toLong()).getDisplayName(TextStyle.NARROW, locale),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        weeks.forEach { week ->
+            Row {
+                week.forEach { day ->
+                    val cellModifier = Modifier
+                        .weight(1f)
+                        .padding(2.dp)
+                        .aspectRatio(1f)
+                    if (day == null) {
+                        Spacer(modifier = cellModifier)
+                    } else {
+                        val isTrained = day in uiState.workoutsByDay
+                        DayCell(
+                            day = day,
+                            today = uiState.today,
+                            isTrained = isTrained,
+                            modifier = cellModifier,
+                            onClick = { onDayClick(day) }.takeIf { isTrained },
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+/** A day in the [WeekStrip] or [MonthCalendar]: a cookie when trained, an outline for today, muted when still ahead. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DayCell(
+    day: LocalDate,
+    today: LocalDate,
+    isTrained: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val trainedDescription = stringResource(R.string.history_day_trained)
+    val cookie = MaterialShapes.Cookie9Sided.toShape()
+    val isToday = day == today
+    val decoration = when {
+        isTrained -> Modifier.background(MaterialTheme.colorScheme.primary, cookie)
+        isToday -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+        else -> Modifier
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .then(decoration)
+            .then(if (onClick != null) Modifier.clip(cookie).clickable(onClick = onClick) else Modifier)
+            .semantics { if (isTrained) stateDescription = trainedDescription },
+    ) {
+        Text(
+            text = day.dayOfMonth.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (isTrained || isToday) FontWeight.SemiBold else null,
+            color = when {
+                isTrained -> MaterialTheme.colorScheme.onPrimary
+                isToday -> MaterialTheme.colorScheme.primary
+                day.isAfter(today) -> MaterialTheme.colorScheme.outline
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+        )
     }
 }
 
@@ -333,6 +496,7 @@ private fun BodyWeightItem(
     }
 }
 
+/** A finished workout in the list: a tap opens it, or toggles it while selecting; a long press toggles it. */
 @Composable
 private fun WorkoutListItem(
     workout: WorkoutSummary,
@@ -343,43 +507,94 @@ private fun WorkoutListItem(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val durationSeconds = Duration.between(workout.startedAt, workout.finishedAt).seconds
     SegmentedListItem(
         checked = selected,
         onCheckedChange = { onClick() },
         onLongClick = onLongClick,
         shapes = shapes,
         modifier = modifier,
-        overlineContent = {
-            Text(
-                text = stringResource(
-                    R.string.history_workout_time,
-                    formatWeekdayTime(workout.startedAt),
-                    formatDuration(durationSeconds),
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        trailingContent = {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = pluralStringResource(R.plurals.history_set_count, workout.setCount, workout.setCount),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (workout.volumeKg > 0.0) Text(weightUnit.formatVolume(workout.volumeKg))
-            }
-        },
+        overlineContent = { WorkoutTime(workout) },
+        trailingContent = { WorkoutTotals(workout, weightUnit) },
     ) {
-        Text(
-            text = workout.routineName,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        WorkoutName(workout)
     }
+}
+
+/** The workouts of a [day] that has more than one; a tap opens one. */
+@Composable
+private fun DayWorkoutsSheet(
+    day: LocalDate,
+    workouts: List<WorkoutSummary>,
+    weightUnit: WeightUnit,
+    onWorkoutClick: (sessionId: Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AppBottomSheet(onDismissRequest = onDismiss) { hideThen ->
+        Text(
+            text = formatDate(day),
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            contentPadding = PaddingValues(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 40.dp),
+            modifier = Modifier.weight(1f, fill = false),
+        ) {
+            segmentedItems(items = workouts, key = { it.id }) { workout, shapes ->
+                SegmentedListItem(
+                    onClick = { hideThen { onWorkoutClick(workout.id) } },
+                    shapes = shapes,
+                    overlineContent = { WorkoutTime(workout) },
+                    trailingContent = { WorkoutTotals(workout, weightUnit) },
+                ) {
+                    WorkoutName(workout)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutTime(workout: WorkoutSummary) {
+    val durationSeconds = Duration.between(workout.startedAt, workout.finishedAt).seconds
+    Text(
+        text = stringResource(
+            R.string.history_workout_time,
+            formatWeekdayTime(workout.startedAt),
+            formatDuration(durationSeconds),
+        ),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun WorkoutTotals(workout: WorkoutSummary, weightUnit: WeightUnit) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text(
+            text = pluralStringResource(R.plurals.history_set_count, workout.setCount, workout.setCount),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (workout.volumeKg > 0.0) Text(weightUnit.formatVolume(workout.volumeKg))
+    }
+}
+
+@Composable
+private fun WorkoutName(workout: WorkoutSummary) {
+    Text(
+        text = workout.routineName,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+private fun previewWorkout(id: Int, routineName: String, day: LocalDate, minutes: Long): WorkoutSummary {
+    val startedAt = day.atTime(18, 30).atZone(ZoneId.systemDefault()).toInstant()
+    return WorkoutSummary(id, routineName, startedAt, startedAt.plusSeconds(minutes * 60), 18, 4_320.0)
 }
 
 @Preview(showBackground = true)
@@ -387,21 +602,19 @@ private fun WorkoutListItem(
 private fun HistoryScreenPreview() {
     val today = LocalDate.of(2025, 10, 15)
     val thisWeek = today.minusDays(2)
-    fun workout(id: Int, routineName: String, day: LocalDate, minutes: Long): WorkoutSummary {
-        val startedAt = day.atTime(18, 30).atZone(ZoneId.systemDefault()).toInstant()
-        return WorkoutSummary(id, routineName, startedAt, startedAt.plusSeconds(minutes * 60), 18, 4_320.0)
-    }
+    val workouts = listOf(
+        previewWorkout(3, "Push Day", today, 62),
+        previewWorkout(2, "Leg Day", thisWeek, 55),
+        previewWorkout(1, "Pull Day", thisWeek.minusDays(4), 48),
+    )
     AppTheme {
         HistoryScreen(
             uiState = HistoryUiState(
-                weeks = listOf(
-                    TrainingWeek(thisWeek, listOf(workout(3, "Push Day", today, 62), workout(2, "Leg Day", thisWeek, 55))),
-                    TrainingWeek(thisWeek.minusWeeks(1), listOf(workout(1, "Pull Day", thisWeek.minusDays(4), 48))),
-                ),
+                weeks = groupByWeek(workouts, ZoneId.systemDefault(), DayOfWeek.MONDAY),
                 streakWeeks = 2,
                 today = today,
                 weekDays = (0L..6L).map(thisWeek::plusDays),
-                trainedDays = setOf(today, thisWeek),
+                workoutsByDay = groupByDay(workouts, ZoneId.systemDefault()),
                 latestBodyWeight = BodyWeight(date = today, weightKg = 78.4),
                 isLoading = false,
             ),
@@ -410,6 +623,23 @@ private fun HistoryScreenPreview() {
             onToggleSelection = {},
             onClearSelection = {},
             onDeleteSelected = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MonthCalendarPreview() {
+    val today = LocalDate.of(2025, 10, 15)
+    val workouts = listOf(15, 13, 10, 8, 8, 6, 3, 1).mapIndexed { id, dayOfMonth ->
+        previewWorkout(id, "Push Day", today.withDayOfMonth(dayOfMonth), 60)
+    }
+    AppTheme {
+        MonthCalendar(
+            uiState = HistoryUiState(today = today, workoutsByDay = groupByDay(workouts, ZoneId.systemDefault())),
+            month = YearMonth.from(today),
+            onMonthChange = {},
+            onDayClick = {},
         )
     }
 }
