@@ -112,6 +112,7 @@ fun AppNavHost(
 
                 exerciseProgressDestination(
                     onNavigateBack = { navController.close<ExerciseProgressRoute>() },
+                    onOpenWorkoutDetail = { sessionId -> navController.navigateToWorkoutDetail(sessionId) },
                 )
 
                 settingsDestination(

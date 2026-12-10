@@ -157,3 +157,20 @@ fun ExerciseHistoryEntry.toSessionProgress(trackingType: TrackingType): SessionP
  */
 fun List<SessionProgress>.recordFor(metric: ProgressMetric): SessionProgress? =
     maxByOrNull { it.valueOf(metric) ?: 0.0 }?.takeIf { (it.valueOf(metric) ?: 0.0) > 0 }
+
+/** The heaviest weight lifted for at least [reps] reps, in the workout [sessionId]. */
+data class RepMax(val reps: Int, val weightKg: Double, val sessionId: Int, val performedAt: Instant)
+
+/**
+ * The [RepMax] for every rep count from 1 to [MAX_ESTIMATE_REPS] of [this] chronological history, the first
+ * time it was lifted. A set counts for every rep count up to its own, so the weights never rise down the list,
+ * which stops at the most reps done with load. Warm-ups don't count.
+ */
+fun List<ExerciseHistoryEntry>.repMaxes(): List<RepMax> {
+    val loaded = flatMap { entry -> entry.sets.filter { !it.isWarmUp && it.weightKg > 0 }.map { entry to it } }
+    return (1..MAX_ESTIMATE_REPS).mapNotNull { reps ->
+        loaded.filter { (_, set) -> set.reps >= reps }
+            .maxByOrNull { (_, set) -> set.weightKg }
+            ?.let { (entry, set) -> RepMax(reps, set.weightKg, entry.sessionId, entry.performedAt) }
+    }
+}

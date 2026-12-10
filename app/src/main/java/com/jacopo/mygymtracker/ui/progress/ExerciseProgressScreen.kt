@@ -45,6 +45,7 @@ import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.progress.MAX_ESTIMATE_REPS
 import com.jacopo.mygymtracker.domain.progress.MetricQuantity
 import com.jacopo.mygymtracker.domain.progress.ProgressMetric
+import com.jacopo.mygymtracker.domain.progress.RepMax
 import com.jacopo.mygymtracker.domain.progress.SessionProgress
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
@@ -59,6 +60,7 @@ import com.jacopo.mygymtracker.ui.format.formatDate
 import com.jacopo.mygymtracker.ui.format.formatDuration
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.formatWhole
+import com.jacopo.mygymtracker.ui.format.formatWithUnit
 import com.jacopo.mygymtracker.ui.format.label
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 import java.time.Duration
@@ -69,6 +71,7 @@ fun ExerciseProgressScreen(
     uiState: ExerciseProgressUiState,
     onBack: () -> Unit,
     onMetricSelect: (ProgressMetric) -> Unit,
+    onWorkoutClick: (sessionId: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -98,6 +101,7 @@ fun ExerciseProgressScreen(
             else -> ProgressContent(
                 uiState = uiState,
                 onMetricSelect = onMetricSelect,
+                onWorkoutClick = onWorkoutClick,
                 modifier = Modifier.padding(innerPadding),
             )
         }
@@ -156,13 +160,16 @@ private fun ProgressHeader(
     )
 }
 
+/** The metric toggles and chart, then the records, rep maxes and workouts, each row opening its workout. */
 @Composable
 private fun ProgressContent(
     uiState: ExerciseProgressUiState,
     onMetricSelect: (ProgressMetric) -> Unit,
+    onWorkoutClick: (sessionId: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sessions = uiState.sessions.asReversed()
+    val sectionLabelModifier = Modifier.padding(top = 22.dp)
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         contentPadding = PaddingValues(16.dp),
@@ -178,16 +185,48 @@ private fun ProgressContent(
             )
         }
         item(key = "chart") {
-            ChartCard(uiState = uiState, modifier = Modifier.padding(top = 14.dp, bottom = 22.dp))
+            ChartCard(uiState = uiState, modifier = Modifier.padding(top = 14.dp))
+        }
+        if (uiState.records.isNotEmpty()) {
+            item(key = "records") {
+                SectionLabel(text = stringResource(R.string.progress_records), modifier = sectionLabelModifier)
+            }
+            segmentedItems(
+                items = uiState.records.toList(),
+                key = { (metric, _) -> metric },
+            ) { (metric, session), shapes ->
+                RecordListItem(
+                    title = metric.label(),
+                    value = metric.format(session.valueOf(metric), uiState.weightUnit),
+                    performedAt = session.performedAt,
+                    shapes = shapes,
+                    onClick = { onWorkoutClick(session.sessionId) },
+                )
+            }
+        }
+        if (uiState.repMaxes.isNotEmpty()) {
+            item(key = "repMaxes") {
+                SectionLabel(text = stringResource(R.string.progress_rep_maxes), modifier = sectionLabelModifier)
+            }
+            segmentedItems(items = uiState.repMaxes, key = { "repMax${it.reps}" }) { repMax, shapes ->
+                RecordListItem(
+                    title = pluralStringResource(R.plurals.reps_count, repMax.reps, repMax.reps),
+                    value = uiState.weightUnit.formatWithUnit(repMax.weightKg),
+                    performedAt = repMax.performedAt,
+                    shapes = shapes,
+                    onClick = { onWorkoutClick(repMax.sessionId) },
+                )
+            }
         }
         item(key = "sessions") {
-            SectionLabel(text = stringResource(R.string.progress_sessions))
+            SectionLabel(text = stringResource(R.string.progress_sessions), modifier = sectionLabelModifier)
         }
         segmentedItems(items = sessions, key = { it.sessionId }) { session, shapes ->
             SessionListItem(
                 session = session,
                 uiState = uiState,
                 shapes = shapes,
+                onClick = { onWorkoutClick(session.sessionId) },
             )
         }
     }
@@ -235,10 +274,12 @@ private fun SessionListItem(
     session: SessionProgress,
     uiState: ExerciseProgressUiState,
     shapes: ListItemShapes,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isRecord = session.sessionId == uiState.record?.sessionId
     SegmentedListItem(
+        onClick = onClick,
         shapes = shapes,
         overlineContent = { Text(text = formatDate(session.performedAt)) },
         supportingContent = {
@@ -275,6 +316,29 @@ private fun SessionListItem(
             text = uiState.metric.format(session.valueOf(uiState.metric), uiState.weightUnit),
             fontWeight = FontWeight.SemiBold,
         )
+    }
+}
+
+/** What a record is of, e.g. a metric or a rep count, over the day it was set, with its [value] at the end. */
+@Composable
+private fun RecordListItem(
+    title: String,
+    value: String,
+    performedAt: Instant,
+    shapes: ListItemShapes,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        supportingContent = { Text(text = formatDate(performedAt)) },
+        trailingContent = {
+            Text(text = value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        },
+        modifier = modifier,
+    ) {
+        Text(text = title)
     }
 }
 
@@ -351,10 +415,12 @@ private fun ExerciseProgressScreenPreview() {
                 exerciseName = "Bench Press",
                 category = Category.CHEST,
                 sessions = sessions,
+                repMaxes = listOf(100.0, 95.0, 90.0).mapIndexed { index, kg -> RepMax(index + 1, kg, 1, now) },
                 isLoading = false,
             ),
             onBack = {},
             onMetricSelect = {},
+            onWorkoutClick = {},
         )
     }
 }

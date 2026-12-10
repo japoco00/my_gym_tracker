@@ -255,6 +255,8 @@
     </plurals>
     <string name="progress_no_chart_data">Nothing to chart for this metric yet.</string>
     <string name="progress_sessions">Sessions</string>
+    <string name="progress_records">Records</string>
+    <string name="progress_rep_maxes">Rep maxes</string>
     <string name="progress_best_set">Best set %1$s</string>
     <!-- Read aloud for the header badge, e.g. "Best e1RM: 116.7 kg". -->
     <string name="progress_best_description">Best %1$s: %2$s</string>

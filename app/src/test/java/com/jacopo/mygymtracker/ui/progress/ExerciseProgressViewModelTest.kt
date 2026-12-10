@@ -17,6 +17,7 @@ import com.jacopo.mygymtracker.data.routineOf
 import com.jacopo.mygymtracker.domain.model.PlannedSet
 import com.jacopo.mygymtracker.domain.model.Routine
 import com.jacopo.mygymtracker.domain.progress.ProgressMetric
+import com.jacopo.mygymtracker.domain.progress.RepMax
 import com.jacopo.mygymtracker.ui.MainDispatcherRule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -66,6 +67,19 @@ class ExerciseProgressViewModelTest {
         assertEquals(ProgressMetric.ESTIMATED_ONE_REP_MAX, state.metric)
         assertEquals(listOf(100.0, 110.0), state.sessions.map { it.heaviestKg })
         assertEquals(state.sessions.last(), state.record)
+    }
+
+    @Test
+    fun recordsAndRepMaxes_pointAtTheWorkoutThatSetThem() = runTest {
+        val legs = savedRoutine()
+        finishWorkout(legs, at = start, weightKg = 100.0)
+        finishWorkout(legs, at = start + Duration.ofDays(2), weightKg = 90.0)
+
+        val state = loadedViewModel(legs.squatId()).uiState.first { it.sessions.size == 2 }
+
+        val first = state.sessions.first().sessionId
+        assertEquals(state.metrics.associateWith { first }, state.records.mapValues { it.value.sessionId })
+        assertEquals((1..5).map { RepMax(it, 100.0, first, start) }, state.repMaxes)
     }
 
     @Test

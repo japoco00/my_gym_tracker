@@ -94,6 +94,38 @@ class ExerciseProgressTest {
     }
 
     @Test
+    fun repMaxes_areTheHeaviestSetsOfAtLeastThatManyReps() {
+        val history = listOf(
+            entry(1, day = 1, LoggedSet(5, 100.0), LoggedSet(3, 110.0)),
+            entry(2, day = 2, LoggedSet(1, 120.0), LoggedSet(6, 80.0)),
+        )
+
+        val repMaxes = history.repMaxes()
+
+        assertEquals(listOf(120.0, 110.0, 110.0, 100.0, 100.0, 80.0), repMaxes.map { it.weightKg })
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), repMaxes.map { it.reps })
+        assertEquals(listOf(2, 1, 1, 1, 1, 2), repMaxes.map { it.sessionId })
+    }
+
+    @Test
+    fun repMaxes_keepTheFirstTimeAndSkipWarmUpsAndUnloadedSets() {
+        val history = listOf(
+            entry(1, day = 1, LoggedSet(2, 200.0, type = SetType.WARM_UP), LoggedSet(2, 100.0)),
+            entry(2, day = 2, LoggedSet(2, 100.0), LoggedSet(20, 0.0)),
+        )
+
+        assertEquals(
+            listOf(RepMax(1, 100.0, 1, day(1)), RepMax(2, 100.0, 1, day(1))),
+            history.repMaxes(),
+        )
+    }
+
+    @Test
+    fun repMaxes_stopAtTheEstimateRange() {
+        assertEquals(MAX_ESTIMATE_REPS, listOf(entry(1, day = 1, LoggedSet(20, 50.0))).repMaxes().size)
+    }
+
+    @Test
     fun prSetIndex_isTheBestSetWhenItBeatsEveryEarlierSet() {
         val earlier = listOf(LoggedSet(5, 100.0), LoggedSet(8, 90.0))
         val sets = listOf(LoggedSet(5, 100.0), LoggedSet(5, 105.0), LoggedSet(4, 105.0))

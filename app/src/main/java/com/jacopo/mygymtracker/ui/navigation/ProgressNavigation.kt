@@ -16,6 +16,7 @@ data class ExerciseProgressRoute(val exerciseId: Int)
 
 fun NavGraphBuilder.exerciseProgressDestination(
     onNavigateBack: () -> Unit,
+    onOpenWorkoutDetail: (sessionId: Int) -> Unit,
 ) {
     composable<ExerciseProgressRoute> { backStackEntry ->
         val route = backStackEntry.toRoute<ExerciseProgressRoute>()
@@ -26,6 +27,7 @@ fun NavGraphBuilder.exerciseProgressDestination(
             uiState = uiState,
             onBack = onNavigateBack,
             onMetricSelect = viewModel::selectMetric,
+            onWorkoutClick = onOpenWorkoutDetail,
         )
     }
 }
