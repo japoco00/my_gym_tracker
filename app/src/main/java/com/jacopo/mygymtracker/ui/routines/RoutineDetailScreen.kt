@@ -1,7 +1,6 @@
 package com.jacopo.mygymtracker.ui.routines
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalContentColor
@@ -32,12 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +48,7 @@ import com.jacopo.mygymtracker.domain.model.supersetLetters
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
+import com.jacopo.mygymtracker.ui.components.BorderlessTextField
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.EmptyStateText
 import com.jacopo.mygymtracker.ui.components.ExerciseEditorSheet
@@ -236,7 +233,7 @@ private fun RoutineHeader(
         title = { expanded ->
             if (expanded) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    HeaderTextField(
+                    BorderlessTextField(
                         value = name,
                         onValueChange = onNameChange,
                         placeholder = untitled,
@@ -254,7 +251,7 @@ private fun RoutineHeader(
                             isNameFocusPending = false
                         }
                     }
-                    HeaderTextField(
+                    BorderlessTextField(
                         value = note,
                         onValueChange = onNoteChange,
                         placeholder = stringResource(R.string.routine_note_hint),
@@ -289,40 +286,6 @@ private fun RoutineHeader(
         collapsedSubtitle = { Text(text = exercises) },
         // Default height plus the note line.
         expandedHeight = 196.dp,
-    )
-}
-
-/** A borderless single-line field that looks like the text it edits, with a [placeholder] when empty. */
-@Composable
-private fun HeaderTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    textStyle: TextStyle,
-    keyboardOptions: KeyboardOptions,
-    modifier: Modifier = Modifier,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-) {
-    // shortcut: the value-based overload is deprecated since Foundation 1.13; moving to
-    // TextFieldState means the view model owns the name and note state.
-    @Suppress("DEPRECATION")
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        textStyle = textStyle,
-        singleLine = true,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        decorationBox = { innerTextField ->
-            Box {
-                if (value.isEmpty()) {
-                    Text(text = placeholder, style = textStyle, color = MaterialTheme.colorScheme.outline)
-                }
-                innerTextField()
-            }
-        },
-        modifier = modifier.fillMaxWidth(),
     )
 }
 
