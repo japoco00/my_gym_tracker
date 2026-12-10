@@ -12,6 +12,7 @@ import com.jacopo.mygymtracker.domain.plates.BarbellSetup
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.toLoggedSet
+import com.jacopo.mygymtracker.ui.components.toSavedNote
 import com.jacopo.mygymtracker.ui.components.toUiState
 
 /**
@@ -90,7 +91,7 @@ fun Exercise.toUiState(): ExerciseUiState = ExerciseUiState(
 fun RoutineDetailUiState.toDomain(untitledName: String): Routine = Routine(
     id = id,
     name = name.trim().ifEmpty { untitledName },
-    note = note?.trim()?.takeIf { it.isNotEmpty() },
+    note = note.toSavedNote(),
     exercises = exercises.map { it.toDomain() },
 )
 

@@ -12,7 +12,8 @@ import kotlin.uuid.Uuid
  * unique even when the same catalog exercise appears twice.
  * [restSeconds] is the rest after each of its sets; null uses the default from the settings.
  * Exercises sharing a [supersetId] are done as a superset; null when not in one.
- * [note] is the exercise's note in a workout; routines don't have one, so it stays null there.
+ * [note] is the exercise's note in a workout, as typed: "" shows an empty one. Routines don't have one, so it stays
+ * null there.
  */
 data class ExerciseUiState(
     val key: String = Uuid.random().toString(),
@@ -162,7 +163,7 @@ fun ExerciseUiState.toWorkoutExercise(): WorkoutExercise = WorkoutExercise(
     sets = sets.map { it.toLoggedSet() },
     restSeconds = restSeconds,
     supersetId = supersetId,
-    note = note,
+    note = note.toSavedNote(),
 )
 
 fun SetUiState.toLoggedSet(): LoggedSet = LoggedSet(

@@ -18,6 +18,7 @@ import com.jacopo.mygymtracker.resttimer.RestTimer
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.toLoggedSet
+import com.jacopo.mygymtracker.ui.components.toSavedNote
 import com.jacopo.mygymtracker.ui.components.toUiState
 import com.jacopo.mygymtracker.ui.components.toWorkoutExercise
 import java.time.Instant
@@ -25,6 +26,7 @@ import java.time.Instant
 /**
  * @property previousSets sets performed last time, by catalog exercise id, shown as a reference.
  * @property earlierSets sets of every finished workout before this one, by catalog exercise id: the records to beat.
+ * @property note the workout's note, as typed.
  * @property restTimer the running rest between sets, or null.
  * @property overlay the sheet or dialog covering the screen, or null.
  * @property barbell the bar and plates in [weightUnit], for the plates hint and the overload step of barbell exercises.
@@ -176,7 +178,7 @@ fun WorkoutUiState.toDomain(sessionId: Int): WorkoutSession = WorkoutSession(
     routineName = routineName,
     startedAt = startedAt,
     exercises = exercises.map { it.toWorkoutExercise() },
-    note = note,
+    note = note.toSavedNote(),
 )
 
 /** The set at [WorkoutUiState.nextSetKey], for the rest timer's notification. */

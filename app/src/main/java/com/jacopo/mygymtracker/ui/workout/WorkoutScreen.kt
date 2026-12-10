@@ -65,6 +65,7 @@ import com.jacopo.mygymtracker.domain.model.supersetLetters
 import com.jacopo.mygymtracker.resttimer.RestTimer
 import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.NoteField
 import com.jacopo.mygymtracker.ui.components.ReorderExercisesSheet
 import com.jacopo.mygymtracker.ui.components.RestEditorSheet
 import com.jacopo.mygymtracker.ui.components.SetEdit
@@ -103,6 +104,8 @@ fun WorkoutScreen(
     onStartRest: (exerciseKey: String) -> Unit,
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
     onEditSet: (SetEdit) -> Unit,
+    onNoteChange: (String) -> Unit,
+    onExerciseNoteChange: (exerciseKey: String, note: String) -> Unit,
     onAdjustRest: (deltaSeconds: Int) -> Unit,
     onSkipRest: () -> Unit,
     onConfirmFinish: () -> Unit,
@@ -173,6 +176,13 @@ fun WorkoutScreen(
                 // Scrolling away from a set being typed in closes the keyboard.
                 .nestedScroll(rememberClearFocusOnDrag()),
         ) {
+            item(key = "note") {
+                NoteField(
+                    value = uiState.note.orEmpty(),
+                    onValueChange = onNoteChange,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+                )
+            }
             itemsIndexed(items = uiState.exercises, key = { _, exercise -> exercise.key }) { index, exercise ->
                 val exerciseKey = exercise.key
                 WorkoutExerciseSection(
@@ -192,6 +202,7 @@ fun WorkoutScreen(
                     onEditRest = { onOpenRestEditor(exerciseKey) },
                     onStartRest = if (uiState.autoStartRest) null else { { onStartRest(exerciseKey) } },
                     onEditSet = onEditSet,
+                    onNoteChange = { onExerciseNoteChange(exerciseKey, it) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .animateItem(),
@@ -540,6 +551,8 @@ private fun WorkoutScreenSample(restTimer: RestTimer?) {
             onStartRest = {},
             onRestChange = { _, _ -> },
             onEditSet = {},
+            onNoteChange = {},
+            onExerciseNoteChange = { _, _ -> },
             onAdjustRest = {},
             onSkipRest = {},
             onConfirmFinish = {},

@@ -348,6 +348,8 @@
     <string name="superset_picker_hint">Pick an exercise to alternate sets with %1$s, resting after each round.</string>
     <!-- Marks an exercise of a superset, e.g. "Superset A". -->
     <string name="superset_label">Superset %1$s</string>
+    <string name="note_add">Add note</string>
+    <string name="note_hint">Add a note</string>
 
     <!-- Exercise catalog -->
     <string name="exercises_title">Exercises</string>

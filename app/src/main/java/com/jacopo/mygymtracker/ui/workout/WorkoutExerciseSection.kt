@@ -17,12 +17,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -35,10 +39,12 @@ import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.plates.BarbellSetup
+import com.jacopo.mygymtracker.ui.components.AddNoteMenuItem
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.NoteField
 import com.jacopo.mygymtracker.ui.components.RemoveFromSupersetMenuItem
 import com.jacopo.mygymtracker.ui.components.RestChip
 import com.jacopo.mygymtracker.ui.components.SetEdit
@@ -66,6 +72,7 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
  * @param onStartRest starts this exercise's rest by hand; null hides the button, as the rest starts on its own.
  * @param onWarmUp opens the warm-up sets for this exercise; null hides the menu item, as there's no weight to warm up for.
  * @param onSupersetWith opens the superset picker; null hides the menu item, as there's no other exercise.
+ * @param onNoteChange sets the exercise's note; "Add note" sets it to "" to show an empty one.
  */
 @Composable
 fun WorkoutExerciseSection(
@@ -85,12 +92,15 @@ fun WorkoutExerciseSection(
     onEditRest: () -> Unit,
     onStartRest: (() -> Unit)?,
     onEditSet: (SetEdit) -> Unit,
+    onNoteChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sets = exercise.sets
     val doneCount = sets.count { it.isCompleted }
     var howToId by rememberSaveable { mutableStateOf<String?>(null) }
     howToId?.let { ExerciseHowToSheet(libraryId = it, onDismiss = { howToId = null }) }
+    // Saved, so a rotation doesn't bring the keyboard back.
+    var isNoteFocusPending by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = modifier
             .padding(top = 20.dp, bottom = 4.dp)
@@ -104,6 +114,12 @@ fun WorkoutExerciseSection(
         ) {
             DestructiveOverflowMenu(action = stringResource(R.string.action_remove_exercise), onAction = onRemove) { close ->
                 exercise.exercise.libraryId?.let { id -> HowToMenuItem(close = close, onClick = { howToId = id }) }
+                if (exercise.note == null) {
+                    AddNoteMenuItem(close = close) {
+                        isNoteFocusPending = true
+                        onNoteChange("")
+                    }
+                }
                 if (onWarmUp != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.warm_up_add)) },
@@ -116,6 +132,22 @@ fun WorkoutExerciseSection(
                 }
                 if (onSupersetWith != null) SupersetWithMenuItem(close = close, onClick = onSupersetWith)
                 if (exercise.supersetId != null) RemoveFromSupersetMenuItem(close = close, onClick = onRemoveFromSuperset)
+            }
+        }
+        exercise.note?.let { note ->
+            val focusRequester = remember { FocusRequester() }
+            NoteField(
+                value = note,
+                onValueChange = onNoteChange,
+                modifier = Modifier
+                    .padding(horizontal = 20.dp)
+                    .focusRequester(focusRequester),
+            )
+            if (isNoteFocusPending) {
+                LaunchedEffect(Unit) {
+                    focusRequester.requestFocus()
+                    isNoteFocusPending = false
+                }
             }
         }
         if (overloadKg != null) {
@@ -194,6 +226,7 @@ private fun WorkoutExerciseSectionPreview() {
                     next,
                     SetUiState(reps = 8, weightKg = 80.0),
                 ),
+                note = "Seat on 4, elbows tucked",
             ),
             previousSets = listOf(LoggedSet(reps = 8, weightKg = 77.5, isCompleted = true)),
             prSetKeys = setOf(record.key),
@@ -210,6 +243,7 @@ private fun WorkoutExerciseSectionPreview() {
             onEditRest = {},
             onStartRest = null,
             onEditSet = {},
+            onNoteChange = {},
         )
     }
 }

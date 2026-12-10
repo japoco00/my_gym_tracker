@@ -470,6 +470,19 @@ class WorkoutViewModelTest {
         assertEquals(150, saved)
     }
 
+    @Test
+    fun notes_areSavedTrimmed_andDroppedWhenBlank() = runTest {
+        val viewModel = loadedViewModel(startWorkout())
+        val squat = viewModel.uiState.value.exercises.single()
+
+        viewModel.setNote("  ")
+        viewModel.setExerciseNote(squat.key, " Belt on ")
+
+        val saved = workouts.observeActiveWorkout().first { it?.exercises?.single()?.note != null }!!
+        assertEquals("Belt on", saved.exercises.single().note)
+        assertNull(saved.note)
+    }
+
     /** Starts a workout from a "Push" routine planning two squat sets of 5 x 100 kg. */
     private suspend fun startWorkout(): Int = workouts.startWorkout(pushRoutine())!!
 

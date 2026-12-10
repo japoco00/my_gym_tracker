@@ -196,6 +196,16 @@ class WorkoutViewModel(
         updateExercise(exerciseKey) { it.copy(restSeconds = seconds) }
     }
 
+    /** Sets the workout's note. It's saved trimmed, and dropped when blank. */
+    fun setNote(note: String) {
+        editWorkout { it.copy(note = note) }
+    }
+
+    /** Sets an exercise's note; "" shows an empty one to type in. It's saved trimmed, and dropped when blank. */
+    fun setExerciseNote(exerciseKey: String, note: String) {
+        updateExercise(exerciseKey) { it.copy(note = note) }
+    }
+
     /**
      * Applies [edit] to the workout's sets. Ticking a set-off starts the rest before the next one,
      * unless auto-start is off in the settings. Mid superset round, the next exercise follows instead:
