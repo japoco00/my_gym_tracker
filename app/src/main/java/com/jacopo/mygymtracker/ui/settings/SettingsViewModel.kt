@@ -89,6 +89,11 @@ class SettingsViewModel(
         settings.copy(plates = settings.plates + (settings.weightUnit to toggled))
     }
 
+    /** Sets the bar's weight in the current unit. */
+    fun setBarWeight(weight: Double) = update { settings ->
+        settings.copy(barWeights = settings.barWeights + (settings.weightUnit to weight))
+    }
+
     fun setAutoStartRest(enabled: Boolean) = update { it.copy(autoStartRest = enabled) }
 
     fun setKeepScreenOn(enabled: Boolean) = update { it.copy(keepScreenOn = enabled) }

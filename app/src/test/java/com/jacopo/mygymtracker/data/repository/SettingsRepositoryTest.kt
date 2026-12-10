@@ -82,4 +82,13 @@ class SettingsRepositoryTest {
         val settings = repository.observeSettings().first().copy(weightUnit = WeightUnit.LB)
         assertEquals(emptyList<Double>(), settings.currentPlates)
     }
+
+    @Test
+    fun barWeights_persistPerUnit_andFallBackToTheDefaultOutsideTheOptions() = runTest {
+        repository.update { it.copy(barWeights = mapOf(WeightUnit.KG to 15.0, WeightUnit.LB to 20.0)) }
+
+        val barWeights = repository.observeSettings().first().barWeights
+        assertEquals(15.0, barWeights.getValue(WeightUnit.KG), 0.0)
+        assertEquals(WeightUnit.LB.defaultBar, barWeights.getValue(WeightUnit.LB), 0.0)
+    }
 }

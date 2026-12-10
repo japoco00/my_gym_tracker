@@ -32,8 +32,9 @@ data class BackupFile(
          * 5 added the seed colour.
          * 6 added the exercise library link and the forearms category.
          * 7 added supersets.
+         * 8 added bar weights.
          */
-        const val CURRENT_FORMAT_VERSION = 7
+        const val CURRENT_FORMAT_VERSION = 8
     }
 }
 
@@ -43,6 +44,7 @@ data class BackupSettings(
     val weightUnit: WeightUnit,
     val restSeconds: Int,
     val plates: Map<WeightUnit, List<Double>>,
+    val barWeights: Map<WeightUnit, Double> = Defaults.barWeights,
     val themeMode: ThemeMode = Defaults.themeMode,
     val dynamicColor: Boolean = Defaults.dynamicColor,
     val seedColor: Int = Defaults.seedColor,

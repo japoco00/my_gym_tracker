@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -51,6 +52,7 @@ class SettingsRepository(
                     ?.sortedDescending()
                     ?: defaults.plates.getValue(unit)
             },
+            barWeights = WeightUnit.entries.associateWith { unit -> this[barKey(unit)] ?: unit.defaultBar },
             themeMode = this[THEME_MODE]
                 ?.let { name -> ThemeMode.entries.find { it.name == name } }
                 ?: defaults.themeMode,
@@ -64,7 +66,8 @@ class SettingsRepository(
 
     /**
      * Writes every setting, normalised: rest at least one [UserSettings.REST_STEP_SECONDS] step,
-     * plates limited to each unit's [WeightUnit.plateOptions], an opaque seed, a trimmed name.
+     * plates and bars limited to each unit's [WeightUnit.plateOptions] and [WeightUnit.barOptions], an opaque seed,
+     * a trimmed name.
      */
     private fun MutablePreferences.store(settings: UserSettings) {
         this[WEIGHT_UNIT] = settings.weightUnit.name
@@ -74,6 +77,7 @@ class SettingsRepository(
                 .filter { it in unit.plateOptions }
                 .map { it.toString() }
                 .toSet()
+            this[barKey(unit)] = settings.barWeights[unit]?.takeIf { it in unit.barOptions } ?: unit.defaultBar
         }
         this[THEME_MODE] = settings.themeMode.name
         this[DYNAMIC_COLOR] = settings.dynamicColor
@@ -98,5 +102,8 @@ class SettingsRepository(
 
         /** Plates as `Double.toString()` texts; a missing key means the [WeightUnit.defaultPlates]. */
         fun platesKey(unit: WeightUnit) = stringSetPreferencesKey("plates_${unit.name.lowercase()}")
+
+        /** The bar's weight in that unit; a missing key means the [WeightUnit.defaultBar]. */
+        fun barKey(unit: WeightUnit) = doublePreferencesKey("bar_${unit.name.lowercase()}")
     }
 }

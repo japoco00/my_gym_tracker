@@ -9,24 +9,32 @@ import kotlin.math.abs
  * @property step increment used by weight steppers, expressed in this unit.
  * @property plateOptions plate sizes the settings offer, heaviest first.
  * @property defaultPlates the plates a typical gym has, owned until the user picks their own.
+ * @property barOptions bar weights the settings offer, lightest first.
+ * @property defaultBar the standard Olympic bar, used until the user picks another.
  */
 enum class WeightUnit(
     private val kgPerUnit: Double,
     val step: Double,
     val plateOptions: List<Double>,
     val defaultPlates: List<Double>,
+    val barOptions: List<Double>,
+    val defaultBar: Double,
 ) {
     KG(
         kgPerUnit = 1.0,
         step = 2.5,
         plateOptions = listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 2.0, 1.25, 1.0, 0.5),
         defaultPlates = listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25),
+        barOptions = listOf(10.0, 15.0, 20.0, 25.0),
+        defaultBar = 20.0,
     ),
     LB(
         kgPerUnit = 0.45359237,
         step = 5.0,
         plateOptions = listOf(55.0, 45.0, 35.0, 25.0, 10.0, 5.0, 2.5, 1.25),
         defaultPlates = listOf(45.0, 35.0, 25.0, 10.0, 5.0, 2.5),
+        barOptions = listOf(15.0, 25.0, 35.0, 45.0),
+        defaultBar = 45.0,
     ),
     ;
 

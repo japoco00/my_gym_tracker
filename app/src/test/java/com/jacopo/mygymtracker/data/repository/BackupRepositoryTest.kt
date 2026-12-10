@@ -78,6 +78,7 @@ class BackupRepositoryTest {
 
         val defaults = UserSettings()
         val expected = app.settings.observeSettings().first().copy(
+            barWeights = defaults.barWeights,
             themeMode = defaults.themeMode,
             dynamicColor = defaults.dynamicColor,
             seedColor = defaults.seedColor,
@@ -209,6 +210,7 @@ class BackupRepositoryTest {
                     weightUnit = WeightUnit.LB,
                     restSeconds = 120,
                     plates = current.plates + (WeightUnit.KG to WeightUnit.KG.defaultPlates - 25.0),
+                    barWeights = current.barWeights + (WeightUnit.KG to 15.0),
                     themeMode = ThemeMode.DARK,
                     dynamicColor = false,
                     seedColor = 0xFF2E7D32.toInt(),

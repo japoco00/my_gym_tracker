@@ -88,6 +88,18 @@ class SettingsViewModelTest {
         assertEquals(WeightUnit.KG.defaultPlates, plates[WeightUnit.KG])
     }
 
+    @Test
+    fun setBarWeight_usesTheStoredUnit() = runTest {
+        settings.update { it.copy(weightUnit = WeightUnit.LB) }
+        val viewModel = createViewModel(applicationScope = backgroundScope)
+
+        viewModel.setBarWeight(35.0)
+
+        val stored = settings.observeSettings().first()
+        assertEquals(35.0, stored.currentBar, 0.0)
+        assertEquals(WeightUnit.KG.defaultBar, stored.barWeights.getValue(WeightUnit.KG), 0.0)
+    }
+
     private fun createViewModel(applicationScope: CoroutineScope): SettingsViewModel {
         val factory = viewModelFactory {
             initializer {

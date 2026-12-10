@@ -4,6 +4,7 @@ package com.jacopo.mygymtracker.domain.model
  * User preferences that affect how workouts are logged and how the app looks.
  *
  * @property plates the plates owned, per unit, heaviest first; each unit keeps its own set.
+ * @property barWeights the bar's weight, per unit, expressed in that unit.
  * @property dynamicColor colours from the wallpaper, on Android 12+.
  * @property seedColor the ARGB colour the palette is built from when [dynamicColor] is off or unavailable.
  * @property autoStartRest ticking a set starts the rest; otherwise it is started by hand.
@@ -14,6 +15,7 @@ data class UserSettings(
     val weightUnit: WeightUnit = WeightUnit.KG,
     val restSeconds: Int = DEFAULT_REST_SECONDS,
     val plates: Map<WeightUnit, List<Double>> = WeightUnit.entries.associateWith { it.defaultPlates },
+    val barWeights: Map<WeightUnit, Double> = WeightUnit.entries.associateWith { it.defaultBar },
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val seedColor: Int = DEFAULT_SEED_COLOR,
@@ -23,6 +25,9 @@ data class UserSettings(
 ) {
     /** The plates owned in the current [weightUnit]. */
     val currentPlates: List<Double> get() = plates[weightUnit].orEmpty()
+
+    /** The bar's weight in the current [weightUnit]. */
+    val currentBar: Double get() = barWeights[weightUnit] ?: weightUnit.defaultBar
 
     companion object {
         const val DEFAULT_REST_SECONDS = 90

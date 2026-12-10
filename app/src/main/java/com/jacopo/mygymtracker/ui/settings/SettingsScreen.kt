@@ -78,6 +78,7 @@ fun SettingsScreen(
     onAutoStartRestChange: (Boolean) -> Unit,
     onKeepScreenOnChange: (Boolean) -> Unit,
     onOpenRestAlertSettings: () -> Unit,
+    onBarWeightChange: (Double) -> Unit,
     onPlateToggle: (Double) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
@@ -247,6 +248,23 @@ fun SettingsScreen(
 
             SectionLabel(text = stringResource(R.string.settings_plates), modifier = Modifier.padding(top = 16.dp))
             SegmentedColumn {
+                row { shapes ->
+                    SegmentedListItem(
+                        shapes = shapes,
+                        supportingContent = {
+                            ConnectedToggles(
+                                options = settings.weightUnit.barOptions,
+                                selected = settings.currentBar,
+                                onSelect = onBarWeightChange,
+                                label = { formatWeight(it) },
+                                fillWidth = true,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        },
+                    ) {
+                        Text(text = stringResource(R.string.settings_bar_weight, settings.weightUnit.label()))
+                    }
+                }
                 row { shapes ->
                     SegmentedListItem(
                         shapes = shapes,
@@ -524,6 +542,7 @@ private fun SettingsScreenPreview() {
             onNameChange = {},
             onWeightUnitChange = {},
             onRestSecondsChange = {},
+            onBarWeightChange = {},
             onPlateToggle = {},
             onAutoStartRestChange = {},
             onKeepScreenOnChange = {},
