@@ -201,8 +201,11 @@ class WorkoutViewModel(
         editWorkout { it.copy(note = note) }
     }
 
-    /** Sets an exercise's note; "" shows an empty one to type in. It's saved trimmed, and dropped when blank. */
-    fun setExerciseNote(exerciseKey: String, note: String) {
+    /**
+     * Sets an exercise's note: "" shows an empty one to type in, null removes it.
+     * It's saved trimmed, and dropped when blank.
+     */
+    fun setExerciseNote(exerciseKey: String, note: String?) {
         updateExercise(exerciseKey) { it.copy(note = note) }
     }
 

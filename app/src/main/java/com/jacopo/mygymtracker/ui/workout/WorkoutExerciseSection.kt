@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -72,7 +73,8 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
  * @param onStartRest starts this exercise's rest by hand; null hides the button, as the rest starts on its own.
  * @param onWarmUp opens the warm-up sets for this exercise; null hides the menu item, as there's no weight to warm up for.
  * @param onSupersetWith opens the superset picker; null hides the menu item, as there's no other exercise.
- * @param onNoteChange sets the exercise's note; "Add note" sets it to "" to show an empty one.
+ * @param onNoteChange sets the exercise's note: "Add note" sets it to "" to show an empty one, and leaving it blank
+ * sets it to null to remove it.
  */
 @Composable
 fun WorkoutExerciseSection(
@@ -92,7 +94,7 @@ fun WorkoutExerciseSection(
     onEditRest: () -> Unit,
     onStartRest: (() -> Unit)?,
     onEditSet: (SetEdit) -> Unit,
-    onNoteChange: (String) -> Unit,
+    onNoteChange: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sets = exercise.sets
@@ -141,7 +143,10 @@ fun WorkoutExerciseSection(
                 onValueChange = onNoteChange,
                 modifier = Modifier
                     .padding(horizontal = 20.dp)
-                    .focusRequester(focusRequester),
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { focus ->
+                        if (!focus.isFocused && !isNoteFocusPending && note.isBlank()) onNoteChange(null)
+                    },
             )
             if (isNoteFocusPending) {
                 LaunchedEffect(Unit) {

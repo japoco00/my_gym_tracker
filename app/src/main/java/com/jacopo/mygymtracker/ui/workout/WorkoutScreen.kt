@@ -105,7 +105,7 @@ fun WorkoutScreen(
     onRestChange: (exerciseKey: String, seconds: Int?) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     onNoteChange: (String) -> Unit,
-    onExerciseNoteChange: (exerciseKey: String, note: String) -> Unit,
+    onExerciseNoteChange: (exerciseKey: String, note: String?) -> Unit,
     onAdjustRest: (deltaSeconds: Int) -> Unit,
     onSkipRest: () -> Unit,
     onConfirmFinish: () -> Unit,
