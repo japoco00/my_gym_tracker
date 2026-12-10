@@ -88,7 +88,7 @@ class WorkoutViewModel(
                     it.copy(
                         weightUnit = settings.weightUnit,
                         defaultRestSeconds = settings.restSeconds,
-                        plates = settings.currentPlates,
+                        barbell = settings.currentBarbell,
                         autoStartRest = settings.autoStartRest,
                         keepScreenOn = settings.keepScreenOn,
                     )

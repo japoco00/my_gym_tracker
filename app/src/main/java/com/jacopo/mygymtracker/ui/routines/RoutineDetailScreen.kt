@@ -130,7 +130,7 @@ fun RoutineDetailScreen(
                     exercise = exercise,
                     supersetLetter = supersetLetters[index],
                     weightUnit = uiState.weightUnit,
-                    plates = uiState.plates,
+                    barbell = uiState.barbell,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
                     onSupersetWith = { onOpenSupersetPicker(exerciseKey) }.takeIf { uiState.exercises.size > 1 },

@@ -20,6 +20,7 @@ import com.jacopo.mygymtracker.R
 import com.jacopo.mygymtracker.domain.model.Category
 import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.WeightUnit
+import com.jacopo.mygymtracker.domain.plates.BarbellSetup
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
@@ -42,7 +43,7 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
  * One exercise of the routine, laid out like the workout: a [SetTable] row per planned set.
  * Type a set's values in place, swipe it to delete it.
  *
- * @param plates the plates owned in [weightUnit], for the plates hint.
+ * @param barbell the bar and plates in [weightUnit], for the plates hint.
  * @param supersetLetter the superset the exercise is done in, if any.
  * @param onSupersetWith opens the superset picker; null hides the menu item, as there's no other exercise.
  */
@@ -51,7 +52,7 @@ fun RoutineExerciseSection(
     exercise: ExerciseUiState,
     supersetLetter: Char?,
     weightUnit: WeightUnit,
-    plates: List<Double>,
+    barbell: BarbellSetup,
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
     onSupersetWith: (() -> Unit)?,
@@ -86,7 +87,7 @@ fun RoutineExerciseSection(
                 if (exercise.supersetId != null) RemoveFromSupersetMenuItem(close = close, onClick = onRemoveFromSuperset)
             }
         }
-        SetTable(exercise = exercise, weightUnit = weightUnit, plates = plates, mode = SetTableMode.Plan, onEditSet = onEditSet)
+        SetTable(exercise = exercise, weightUnit = weightUnit, barbell = barbell, mode = SetTableMode.Plan, onEditSet = onEditSet)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -112,7 +113,7 @@ private fun RoutineExerciseSectionPreview() {
             ),
             supersetLetter = 'A',
             weightUnit = WeightUnit.KG,
-            plates = WeightUnit.KG.defaultPlates,
+            barbell = BarbellSetup.defaultFor(WeightUnit.KG),
             defaultRestSeconds = 90,
             onRemove = {},
             onSupersetWith = {},

@@ -3,6 +3,7 @@ package com.jacopo.mygymtracker.ui.history
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
+import com.jacopo.mygymtracker.domain.plates.BarbellSetup
 import com.jacopo.mygymtracker.domain.progress.volumeKg
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.toWorkoutExercise
@@ -13,7 +14,7 @@ import java.time.Duration
  * @property prSetIndexes per exercise of [workout], the set that was a personal record, if any.
  * @property editedExercises the unsaved changes while editing, `null` otherwise.
  * @property overlay the sheet or dialog covering the screen, or null.
- * @property plates the plates owned in [weightUnit], for the plates hint of barbell exercises.
+ * @property barbell the bar and plates in [weightUnit], for the plates hint of barbell exercises.
  * @property isClosed the workout was deleted or doesn't exist: leave the screen.
  */
 data class WorkoutDetailUiState(
@@ -22,7 +23,7 @@ data class WorkoutDetailUiState(
     val editedExercises: List<ExerciseUiState>? = null,
     val overlay: WorkoutDetailOverlay? = null,
     val weightUnit: WeightUnit = WeightUnit.KG,
-    val plates: List<Double> = WeightUnit.KG.defaultPlates,
+    val barbell: BarbellSetup = BarbellSetup.defaultFor(WeightUnit.KG),
     val isClosed: Boolean = false,
 ) {
     val isEditing: Boolean = editedExercises != null

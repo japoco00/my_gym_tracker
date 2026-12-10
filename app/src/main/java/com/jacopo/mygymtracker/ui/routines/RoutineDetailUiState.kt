@@ -8,6 +8,7 @@ import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.isSameExerciseName
 import com.jacopo.mygymtracker.domain.model.toLoggedSet
 import com.jacopo.mygymtracker.domain.model.toPlannedSet
+import com.jacopo.mygymtracker.domain.plates.BarbellSetup
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
 import com.jacopo.mygymtracker.ui.components.SetUiState
 import com.jacopo.mygymtracker.ui.components.toLoggedSet
@@ -16,7 +17,7 @@ import com.jacopo.mygymtracker.ui.components.toUiState
 /**
  * @property id the routine's id in the database: null until a new routine is first saved, and once it's deleted.
  * @property overlay the sheet covering the screen, or null.
- * @property plates the plates owned in [weightUnit], for the plates hint of barbell exercises.
+ * @property barbell the bar and plates in [weightUnit], for the plates hint of barbell exercises.
  * @property isDeleted the user deleted the routine: the screen closes and stops saving it. If [id] is still
  * set, the routine was kept for the routines list to delete behind its undo snackbar.
  */
@@ -29,7 +30,7 @@ data class RoutineDetailUiState(
     val overlay: RoutineDetailOverlay? = null,
     val weightUnit: WeightUnit = WeightUnit.KG,
     val defaultRestSeconds: Int = UserSettings.DEFAULT_REST_SECONDS,
-    val plates: List<Double> = WeightUnit.KG.defaultPlates,
+    val barbell: BarbellSetup = BarbellSetup.defaultFor(WeightUnit.KG),
     val isLoading: Boolean = true,
     val isDeleted: Boolean = false,
 ) {

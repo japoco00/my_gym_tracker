@@ -84,7 +84,7 @@ class RoutineDetailViewModel(
                     it.copy(
                         weightUnit = settings.weightUnit,
                         defaultRestSeconds = settings.restSeconds,
-                        plates = settings.currentPlates,
+                        barbell = settings.currentBarbell,
                     )
                 }
             }

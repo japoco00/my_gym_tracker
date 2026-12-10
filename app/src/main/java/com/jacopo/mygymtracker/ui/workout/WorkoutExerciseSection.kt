@@ -34,6 +34,7 @@ import com.jacopo.mygymtracker.domain.model.Exercise
 import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.SetType
 import com.jacopo.mygymtracker.domain.model.WeightUnit
+import com.jacopo.mygymtracker.domain.plates.BarbellSetup
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
@@ -61,7 +62,7 @@ import com.jacopo.mygymtracker.ui.theme.AppTheme
  * @param nextSetKey the key of the workout's next set to do, or null when every set is ticked.
  * @param supersetLetter the superset the exercise is done in, if any.
  * @param overloadKg the weight to add to the sets still to do, as last time beat them all; null hides the hint.
- * @param plates the plates owned in [weightUnit], for the plates hint.
+ * @param barbell the bar and plates in [weightUnit], for the plates hint.
  * @param onStartRest starts this exercise's rest by hand; null hides the button, as the rest starts on its own.
  * @param onWarmUp opens the warm-up sets for this exercise; null hides the menu item, as there's no weight to warm up for.
  * @param onSupersetWith opens the superset picker; null hides the menu item, as there's no other exercise.
@@ -75,7 +76,7 @@ fun WorkoutExerciseSection(
     supersetLetter: Char?,
     overloadKg: Double?,
     weightUnit: WeightUnit,
-    plates: List<Double>,
+    barbell: BarbellSetup,
     defaultRestSeconds: Int,
     onRemove: () -> Unit,
     onWarmUp: (() -> Unit)?,
@@ -127,7 +128,7 @@ fun WorkoutExerciseSection(
         SetTable(
             exercise = exercise,
             weightUnit = weightUnit,
-            plates = plates,
+            barbell = barbell,
             mode = SetTableMode.Live(previousSets = previousSets, nextSetKey = nextSetKey, prSetKeys = prSetKeys),
             onEditSet = onEditSet,
         )
@@ -200,7 +201,7 @@ private fun WorkoutExerciseSectionPreview() {
             supersetLetter = null,
             overloadKg = null,
             weightUnit = WeightUnit.KG,
-            plates = WeightUnit.KG.defaultPlates,
+            barbell = BarbellSetup.defaultFor(WeightUnit.KG),
             defaultRestSeconds = 90,
             onRemove = {},
             onWarmUp = {},

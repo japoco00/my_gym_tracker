@@ -1,5 +1,7 @@
 package com.jacopo.mygymtracker.domain.model
 
+import com.jacopo.mygymtracker.domain.plates.BarbellSetup
+
 /**
  * User preferences that affect how workouts are logged and how the app looks.
  *
@@ -28,6 +30,9 @@ data class UserSettings(
 
     /** The bar's weight in the current [weightUnit]. */
     val currentBar: Double get() = barWeights[weightUnit] ?: weightUnit.defaultBar
+
+    /** The bar and plates in the current [weightUnit], for the plates hint. */
+    val currentBarbell: BarbellSetup get() = BarbellSetup(currentBar, currentPlates)
 
     companion object {
         const val DEFAULT_REST_SECONDS = 90

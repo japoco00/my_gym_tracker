@@ -71,6 +71,7 @@ import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.formatWeight
 import com.jacopo.mygymtracker.domain.model.matchLastTime
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
+import com.jacopo.mygymtracker.domain.plates.BarbellSetup
 import com.jacopo.mygymtracker.domain.plates.platesPerSide
 import com.jacopo.mygymtracker.ui.format.formatSet
 import com.jacopo.mygymtracker.ui.format.label
@@ -114,13 +115,13 @@ sealed interface SetTableMode {
  * Tap a set's marker to change its type or delete it, or swipe the row away. While a barbell's weight has focus,
  * the plates to load per side show under it.
  *
- * @param plates the plates owned in [weightUnit], for the plates hint.
+ * @param barbell the bar and plates in [weightUnit], for the plates hint.
  */
 @Composable
 fun SetTable(
     exercise: ExerciseUiState,
     weightUnit: WeightUnit,
-    plates: List<Double>,
+    barbell: BarbellSetup,
     mode: SetTableMode,
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
@@ -141,7 +142,7 @@ fun SetTable(
                         previous = lastTime?.get(index),
                         columns = columns,
                         weightUnit = weightUnit,
-                        plates = plates,
+                        barbell = barbell,
                         mode = mode,
                         onEditSet = onEditSet,
                     )
@@ -233,7 +234,7 @@ private fun SetLine(
     previous: LoggedSet?,
     columns: List<ValueColumn>,
     weightUnit: WeightUnit,
-    plates: List<Double>,
+    barbell: BarbellSetup,
     mode: SetTableMode,
     onEditSet: (SetEdit) -> Unit,
 ) {
@@ -321,7 +322,7 @@ private fun SetLine(
                 if (live != null) LivePrTag(visible = set.key in live.prSetKeys)
                 val showsPlates = isWeightFocused && exercise.exercise.isBarbell &&
                     trackingType == TrackingType.WEIGHT_REPS && set.weightKg > 0
-                if (showsPlates) PlatesPerSide(weightKg = set.weightKg, unit = weightUnit, plates = plates)
+                if (showsPlates) PlatesPerSide(weightKg = set.weightKg, unit = weightUnit, barbell = barbell)
             }
         }
     }
@@ -385,18 +386,28 @@ private fun PreviousCell(
     )
 }
 
-/** "Per side: 25 · 10 · 2.5", plus what the owned [plates] can't make up, if anything. */
+/**
+ * "Per side: 25 · 10 · 2.5", plus what the owned plates can't make up, if anything; "Just the bar" when no plates
+ * are needed, or a warning when the weight is lighter than the bar.
+ */
 @Composable
-private fun PlatesPerSide(weightKg: Double, unit: WeightUnit, plates: List<Double>) {
-    val breakdown = platesPerSide(unit.fromKg(weightKg), plates)
-    val loaded = breakdown.plates.joinToString(stringResource(R.string.list_separator)) { formatWeight(it) }
-        .ifEmpty { stringResource(R.string.plates_none) }
+private fun PlatesPerSide(weightKg: Double, unit: WeightUnit, barbell: BarbellSetup) {
+    val breakdown = platesPerSide(unit.fromKg(weightKg), barbell)
+    val text = when {
+        breakdown == null -> stringResource(R.string.plates_under_bar, formatWeight(barbell.bar), unit.label())
+        breakdown.plates.isEmpty() && breakdown.remainder == 0.0 -> stringResource(R.string.plates_just_bar)
+        else -> {
+            val loaded = breakdown.plates.joinToString(stringResource(R.string.list_separator)) { formatWeight(it) }
+                .ifEmpty { stringResource(R.string.plates_none) }
+            if (breakdown.remainder == 0.0) {
+                stringResource(R.string.plates_per_side, loaded)
+            } else {
+                stringResource(R.string.plates_per_side_short, loaded, formatWeight(breakdown.remainder), unit.label())
+            }
+        }
+    }
     Text(
-        text = if (breakdown.remainder == 0.0) {
-            stringResource(R.string.plates_per_side, loaded)
-        } else {
-            stringResource(R.string.plates_per_side_short, loaded, formatWeight(breakdown.remainder), unit.label())
-        },
+        text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -502,7 +513,7 @@ private fun SetTablePreview() {
                 ),
             ),
             weightUnit = WeightUnit.KG,
-            plates = WeightUnit.KG.defaultPlates,
+            barbell = BarbellSetup.defaultFor(WeightUnit.KG),
             mode = SetTableMode.Log,
             onEditSet = {},
         )

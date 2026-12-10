@@ -8,6 +8,7 @@ import com.jacopo.mygymtracker.domain.model.UserSettings
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutSession
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
+import com.jacopo.mygymtracker.domain.plates.BarbellSetup
 import com.jacopo.mygymtracker.domain.progress.earnedOverload
 import com.jacopo.mygymtracker.domain.progress.overloadStepKg
 import com.jacopo.mygymtracker.domain.progress.prSetIndex
@@ -26,7 +27,7 @@ import java.time.Instant
  * @property earlierSets sets of every finished workout before this one, by catalog exercise id: the records to beat.
  * @property restTimer the running rest between sets, or null.
  * @property overlay the sheet or dialog covering the screen, or null.
- * @property plates the plates owned in [weightUnit], for the plates hint of barbell exercises.
+ * @property barbell the bar and plates in [weightUnit], for the plates hint and the overload step of barbell exercises.
  * @property autoStartRest whether ticking a set starts the rest; if not, each exercise offers a start button.
  * @property keepScreenOn whether the screen stays awake while the workout is open.
  * @property lastToggledSetKey the key of the set last ticked or unticked, where the search for [nextSetKey] starts.
@@ -41,7 +42,7 @@ data class WorkoutUiState(
     val earlierSets: Map<Int, List<LoggedSet>> = emptyMap(),
     val weightUnit: WeightUnit = WeightUnit.KG,
     val defaultRestSeconds: Int = UserSettings.DEFAULT_REST_SECONDS,
-    val plates: List<Double> = WeightUnit.KG.defaultPlates,
+    val barbell: BarbellSetup = BarbellSetup.defaultFor(WeightUnit.KG),
     val autoStartRest: Boolean = true,
     val keepScreenOn: Boolean = true,
     val restTimer: RestTimer? = null,
@@ -75,7 +76,7 @@ data class WorkoutUiState(
                 exercise.sets.any { !it.isCompleted && it.type != SetType.WARM_UP } &&
                 earnedOverload(exercise.sets.map { it.toLoggedSet() }, previousSets[exercise.exercise.id].orEmpty())
         }
-        .associate { it.key to overloadStepKg(it.exercise.isBarbell, plates, weightUnit) }
+        .associate { it.key to overloadStepKg(it.exercise.isBarbell, barbell.plates, weightUnit) }
 
     /**
      * Key of the one set to do next across the whole workout: the first unticked set from the last one toggled,

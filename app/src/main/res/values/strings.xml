@@ -322,6 +322,8 @@
     <!-- e.g. "Per side: 25 · 10, 0.5 kg short": the owned plates can't make up 0.5 kg per side. -->
     <string name="plates_per_side_short">Per side: %1$s, %2$s %3$s short</string>
     <string name="plates_none">no plates</string>
+    <string name="plates_just_bar">Just the bar</string>
+    <string name="plates_under_bar">Lighter than the %1$s %2$s bar</string>
     <string name="set_summary">%1$s %2$s × %3$d</string>
     <string name="set_summary_added">+%1$s %2$s × %3$d</string>
     <!-- A set's summary with its RPE, e.g. "80 kg × 8 · RPE 8.5". -->

@@ -183,7 +183,7 @@ fun WorkoutScreen(
                     supersetLetter = supersetLetters[index],
                     overloadKg = uiState.overloadKg[exerciseKey],
                     weightUnit = uiState.weightUnit,
-                    plates = uiState.plates,
+                    barbell = uiState.barbell,
                     defaultRestSeconds = uiState.defaultRestSeconds,
                     onRemove = { onRemoveExercise(exerciseKey) },
                     onWarmUp = if (exercise.warmUpTargetKg == null) null else { { onOpenWarmUp(exerciseKey) } },

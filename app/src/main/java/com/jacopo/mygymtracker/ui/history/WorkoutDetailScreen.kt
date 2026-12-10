@@ -195,7 +195,7 @@ fun WorkoutDetailScreen(
                         exercise = exercise,
                         supersetLetter = supersetLetters[index],
                         weightUnit = uiState.weightUnit,
-                        plates = uiState.plates,
+                        barbell = uiState.barbell,
                         onEditSet = onEditSet,
                         modifier = Modifier
                             .fillMaxWidth()

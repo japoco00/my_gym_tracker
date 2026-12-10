@@ -22,6 +22,7 @@ import com.jacopo.mygymtracker.domain.model.LoggedSet
 import com.jacopo.mygymtracker.domain.model.WeightUnit
 import com.jacopo.mygymtracker.domain.model.WorkoutExercise
 import com.jacopo.mygymtracker.domain.model.normalSetNumbers
+import com.jacopo.mygymtracker.domain.plates.BarbellSetup
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
@@ -80,14 +81,14 @@ fun LoggedExerciseSection(
  * Type a set's values in place, swipe it to delete it.
  *
  * @param supersetLetter the superset the exercise was done in, if any.
- * @param plates the plates owned in [weightUnit], for the plates hint.
+ * @param barbell the bar and plates in [weightUnit], for the plates hint.
  */
 @Composable
 fun EditableExerciseSection(
     exercise: ExerciseUiState,
     supersetLetter: Char?,
     weightUnit: WeightUnit,
-    plates: List<Double>,
+    barbell: BarbellSetup,
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -103,7 +104,7 @@ fun EditableExerciseSection(
             supersetLetter = supersetLetter,
             onClick = null,
         )
-        SetTable(exercise = exercise, weightUnit = weightUnit, plates = plates, mode = SetTableMode.Log, onEditSet = onEditSet)
+        SetTable(exercise = exercise, weightUnit = weightUnit, barbell = barbell, mode = SetTableMode.Log, onEditSet = onEditSet)
         AddSetButton(onClick = { onEditSet(SetEdit.Add(exercise.key)) }, modifier = Modifier.padding(start = 52.dp))
     }
 }
