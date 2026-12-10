@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
  * A catalog exercise cannot be deleted while it appears in a workout.
  * [restSeconds] is copied from the routine; `null` means the default from the settings.
  * Exercises sharing a [supersetId] are done as a superset; `null` when not in one.
+ * [note] is the user's note on the exercise in this workout, `null` when there's none.
  */
 @Entity(
     tableName = "workout_exercises",
@@ -37,4 +38,5 @@ data class WorkoutExerciseEntity(
     val position: Int,
     val restSeconds: Int? = null,
     val supersetId: Int? = null,
+    val note: String? = null,
 )

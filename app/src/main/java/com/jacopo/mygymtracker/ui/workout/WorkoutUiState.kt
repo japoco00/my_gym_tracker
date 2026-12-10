@@ -37,6 +37,7 @@ data class WorkoutUiState(
     val routineId: Int? = null,
     val routineName: String = "",
     val startedAt: Instant = Instant.EPOCH,
+    val note: String? = null,
     val exercises: List<ExerciseUiState> = emptyList(),
     val previousSets: Map<Int, List<LoggedSet>> = emptyMap(),
     val earlierSets: Map<Int, List<LoggedSet>> = emptyMap(),
@@ -162,6 +163,7 @@ fun WorkoutUiState.withWorkout(
     routineId = workout.routineId,
     routineName = workout.routineName,
     startedAt = workout.startedAt,
+    note = workout.note,
     exercises = workout.exercises.map { it.toUiState() },
     previousSets = previousSets,
     earlierSets = earlierSets,
@@ -174,6 +176,7 @@ fun WorkoutUiState.toDomain(sessionId: Int): WorkoutSession = WorkoutSession(
     routineName = routineName,
     startedAt = startedAt,
     exercises = exercises.map { it.toWorkoutExercise() },
+    note = note,
 )
 
 /** The set at [WorkoutUiState.nextSetKey], for the rest timer's notification. */

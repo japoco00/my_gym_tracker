@@ -150,6 +150,7 @@ internal suspend fun WorkoutDao.writeExercises(
                 position = position,
                 restSeconds = workoutExercise.restSeconds,
                 supersetId = workoutExercise.supersetId,
+                note = workoutExercise.note,
             ),
         ).toInt()
         insertLoggedSets(

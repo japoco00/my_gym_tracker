@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 /**
  * A workout, started from a routine or empty ([routineId] `null`). [finishedAtEpochMs] is `null` while it is in progress.
  * [routineName] is a snapshot, so history keeps its label after the routine is renamed or deleted.
+ * [note] is the user's note on this workout, `null` when there's none.
  */
 @Entity(
     tableName = "workout_sessions",
@@ -28,4 +29,5 @@ data class WorkoutSessionEntity(
     val routineName: String,
     val startedAtEpochMs: Long,
     val finishedAtEpochMs: Long? = null,
+    val note: String? = null,
 )

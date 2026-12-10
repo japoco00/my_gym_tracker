@@ -32,7 +32,7 @@ data class BackupFile(
          * 5 added the seed colour.
          * 6 added the exercise library link and the forearms category.
          * 7 added supersets.
-         * 8 added bar weights.
+         * 8 added bar weights, and notes on workouts and on their exercises.
          */
         const val CURRENT_FORMAT_VERSION = 8
     }
@@ -82,11 +82,13 @@ data class BackupWorkout(
     val startedAtEpochMs: Long,
     val finishedAtEpochMs: Long,
     val exercises: List<BackupExerciseSets>,
+    val note: String? = null,
 )
 
 /**
  * A catalog exercise, by name, with its ordered sets: planned in a routine, performed in a workout.
  * [supersetId] groups the exercises of one routine or workout into supersets.
+ * [note] is only ever set on a workout's exercises.
  */
 @Serializable
 data class BackupExerciseSets(
@@ -94,6 +96,7 @@ data class BackupExerciseSets(
     val restSeconds: Int?,
     val sets: List<BackupSet>,
     val supersetId: Int? = null,
+    val note: String? = null,
 )
 
 /** [rpe] is only ever set on a workout's sets. */

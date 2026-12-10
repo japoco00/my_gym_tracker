@@ -5,6 +5,7 @@ import java.time.Instant
 /**
  * A workout, started from a routine or empty ([routineId] `null`). It is in progress while [finishedAt] is `null`.
  * [routineName] is a snapshot taken at start, so history keeps it after the routine changes.
+ * [note] is about this workout only, `null` when there's none; the routine's note isn't copied.
  */
 data class WorkoutSession(
     val id: Int? = null,
@@ -13,17 +14,20 @@ data class WorkoutSession(
     val startedAt: Instant,
     val finishedAt: Instant? = null,
     val exercises: List<WorkoutExercise> = emptyList(),
+    val note: String? = null,
 )
 
 /**
  * [restSeconds] is copied from the routine and can change mid-workout; `null` means the default.
  * [supersetId] is copied from the routine too, as in [RoutineExercise].
+ * [note] is about the exercise in this workout only, unlike the catalog [Exercise.note]; `null` when there's none.
  */
 data class WorkoutExercise(
     val exercise: Exercise,
     val sets: List<LoggedSet>,
     val restSeconds: Int? = null,
     val supersetId: Int? = null,
+    val note: String? = null,
 )
 
 /**

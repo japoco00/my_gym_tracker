@@ -160,6 +160,24 @@ class MigrationsTest {
         }
     }
 
+    @Test
+    fun migrate9To10_leavesWorkoutsWithoutNotes() {
+        helper.createDatabase(DB_NAME, 9).use { db ->
+            db.execSQL("INSERT INTO exercises (exerciseId, name, category) VALUES (1, 'Squat', 'LEGS')")
+            db.execSQL("INSERT INTO workout_sessions (sessionId, routineName, startedAtEpochMs) VALUES (1, 'Legs', 0)")
+            db.execSQL("INSERT INTO workout_exercises (workoutExerciseId, sessionId, exerciseId, position) VALUES (1, 1, 1, 0)")
+        }
+
+        val db = helper.runMigrationsAndValidate(DB_NAME, 10, true, MIGRATION_9_10)
+
+        for (table in listOf("workout_sessions", "workout_exercises")) {
+            db.query("SELECT note FROM $table").use { cursor ->
+                cursor.moveToFirst()
+                assertTrue("$table rows start without a note", cursor.isNull(0))
+            }
+        }
+    }
+
     private companion object {
         const val DB_NAME = "migration-test"
     }

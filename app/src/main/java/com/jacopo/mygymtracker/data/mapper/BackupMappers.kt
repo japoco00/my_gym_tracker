@@ -104,8 +104,10 @@ fun WorkoutSession.toBackup() = BackupWorkout(
             restSeconds = workoutExercise.restSeconds,
             sets = workoutExercise.sets.map { BackupSet(it.reps, it.weightKg, it.durationSeconds, it.type, it.rpe) },
             supersetId = workoutExercise.supersetId,
+            note = workoutExercise.note,
         )
     },
+    note = note,
 )
 
 /**
@@ -125,8 +127,10 @@ fun BackupWorkout.toDomain(exercises: Map<String, Exercise>, routineIds: Map<Int
             },
             restSeconds = backup.restSeconds,
             supersetId = backup.supersetId,
+            note = backup.note,
         )
     },
+    note = note,
 )
 
 fun BodyWeight.toBackup() = BackupBodyWeight(dateEpochDay = date.toEpochDay(), weightKg = weightKg)

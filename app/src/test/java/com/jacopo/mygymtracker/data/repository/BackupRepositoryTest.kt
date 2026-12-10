@@ -237,7 +237,10 @@ class BackupRepositoryTest {
             routines.saveRoutine(routine)
             val sessionId = workouts.startWorkout(routines.observeRoutines().first().single(), Instant.ofEpochMilli(1_000))!!
             val workout = workouts.getWorkout(sessionId)!!.withAllSetsCompleted()
-            val rated = workout.copy(exercises = workout.exercises.map { e -> e.copy(sets = e.sets.map { it.copy(rpe = 8.5) }) })
+            val rated = workout.copy(
+                note = "Felt strong",
+                exercises = workout.exercises.map { e -> e.copy(sets = e.sets.map { it.copy(rpe = 8.5) }, note = "Belt on") },
+            )
             workouts.finishWorkout(rated, Instant.ofEpochMilli(2_000))
             database.bodyWeightDao().upsert(BodyWeightEntity(dateEpochDay = 20_000, weightKg = 80.5))
         }

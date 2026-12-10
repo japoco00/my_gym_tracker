@@ -80,3 +80,11 @@ internal val MIGRATION_8_9 = object : Migration(8, 9) {
         db.execSQL("ALTER TABLE workout_exercises ADD COLUMN supersetId INTEGER")
     }
 }
+
+/** Adds notes to workouts and to their exercises (`NULL` = none). */
+internal val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE workout_sessions ADD COLUMN note TEXT")
+        db.execSQL("ALTER TABLE workout_exercises ADD COLUMN note TEXT")
+    }
+}

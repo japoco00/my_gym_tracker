@@ -33,11 +33,36 @@ class WorkoutCsvTest {
         val csv = workoutsToCsv(listOf(workout), ZoneOffset.ofHours(2))
 
         assertEquals(
-            "date,workout,exercise,set,type,weight_kg,reps,duration_s,rpe\r\n" +
-                "2024-05-01 18:30,Push,Squat,1,WARM_UP,40.0,5,0,\r\n" +
-                "2024-05-01 18:30,Push,Squat,2,NORMAL,102.5,5,0,8.5\r\n" +
-                "2024-05-01 18:30,Push,Plank,1,NORMAL,0.0,0,60,\r\n",
+            "date,workout,exercise,set,type,weight_kg,reps,duration_s,rpe,workout_note,exercise_note\r\n" +
+                "2024-05-01 18:30,Push,Squat,1,WARM_UP,40.0,5,0,,,\r\n" +
+                "2024-05-01 18:30,Push,Squat,2,NORMAL,102.5,5,0,8.5,,\r\n" +
+                "2024-05-01 18:30,Push,Plank,1,NORMAL,0.0,0,60,,,\r\n",
             csv,
+        )
+    }
+
+    @Test
+    fun repeatsNotesOnEveryRowOfTheirWorkoutAndExercise() {
+        val workout = WorkoutSession(
+            routineId = null,
+            routineName = "Legs",
+            startedAt = Instant.parse("2024-05-01T16:30:00Z"),
+            exercises = listOf(
+                WorkoutExercise(newExercise("Squat"), listOf(LoggedSet(reps = 5), LoggedSet(reps = 5)), note = "Belt on"),
+                WorkoutExercise(newExercise("Lunge"), listOf(LoggedSet(reps = 8))),
+            ),
+            note = "Slept badly, kept it light",
+        )
+
+        val rows = workoutsToCsv(listOf(workout), ZoneOffset.UTC).split("\r\n").drop(1).filter { it.isNotEmpty() }
+
+        assertEquals(
+            listOf(
+                "2024-05-01 16:30,Legs,Squat,1,NORMAL,0.0,5,0,,\"Slept badly, kept it light\",Belt on",
+                "2024-05-01 16:30,Legs,Squat,2,NORMAL,0.0,5,0,,\"Slept badly, kept it light\",Belt on",
+                "2024-05-01 16:30,Legs,Lunge,1,NORMAL,0.0,8,0,,\"Slept badly, kept it light\",",
+            ),
+            rows,
         )
     }
 
@@ -52,6 +77,6 @@ class WorkoutCsvTest {
 
         val row = workoutsToCsv(listOf(workout), ZoneOffset.UTC).split("\r\n")[1]
 
-        assertEquals("2024-05-01 16:30,\"Legs, \"\"heavy\"\"\",Squat,1,NORMAL,0.0,5,0,", row)
+        assertEquals("2024-05-01 16:30,\"Legs, \"\"heavy\"\"\",Squat,1,NORMAL,0.0,5,0,,,", row)
     }
 }

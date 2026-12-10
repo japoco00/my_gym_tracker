@@ -28,7 +28,7 @@ import com.jacopo.mygymtracker.data.local.entity.WorkoutSessionEntity
         LoggedSetEntity::class,
         BodyWeightEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -46,7 +46,7 @@ abstract class AppDatabase : RoomDatabase() {
                 // Versions 1-3 were development schemas with no data worth keeping.
                 // From version 4 on, every schema change MUST ship a Migration.
                 .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1, 2, 3)
-                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .build()
     }
 }

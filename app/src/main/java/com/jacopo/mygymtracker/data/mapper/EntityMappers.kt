@@ -99,6 +99,7 @@ fun WorkoutSession.toEntity(): WorkoutSessionEntity = WorkoutSessionEntity(
     routineName = routineName,
     startedAtEpochMs = startedAt.toEpochMilli(),
     finishedAtEpochMs = finishedAt?.toEpochMilli(),
+    note = note,
 )
 
 fun WorkoutSessionWithExercises.toDomain(): WorkoutSession = WorkoutSession(
@@ -110,6 +111,7 @@ fun WorkoutSessionWithExercises.toDomain(): WorkoutSession = WorkoutSession(
     exercises = exercises
         .sortedBy { it.workoutExercise.position }
         .map { it.toDomain() },
+    note = session.note,
 )
 
 fun WorkoutExerciseWithDetails.toDomain(): WorkoutExercise = WorkoutExercise(
@@ -117,6 +119,7 @@ fun WorkoutExerciseWithDetails.toDomain(): WorkoutExercise = WorkoutExercise(
     sets = sets.sortedBy { it.position }.map { it.toDomain() },
     restSeconds = workoutExercise.restSeconds,
     supersetId = workoutExercise.supersetId,
+    note = workoutExercise.note,
 )
 
 fun LoggedSet.toEntity(workoutExerciseId: Int, position: Int): LoggedSetEntity = LoggedSetEntity(

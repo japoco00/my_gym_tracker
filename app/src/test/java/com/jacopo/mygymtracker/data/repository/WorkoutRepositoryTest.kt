@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +76,20 @@ class WorkoutRepositoryTest {
         val finished = workouts.finishWorkout(workouts.getWorkout(id)!!)!!.exercises.single()
 
         assertEquals(120 to 2, finished.restSeconds to finished.supersetId)
+    }
+
+    @Test
+    fun notes_startEmptyEvenFromNotedRoutine_andSurviveDraftAndFinish() = runTest {
+        val id = workouts.startWorkout(savedRoutine().copy(note = "Heavy day"))!!
+        val started = workouts.getWorkout(id)!!
+        assertNull(started.note)
+        assertTrue(started.exercises.all { it.note == null })
+
+        val draft = started.completeFirstSetOfFirstExercise()
+        workouts.saveDraft(draft.copy(note = "Slept badly", exercises = draft.exercises.map { it.copy(note = "Belt on") }))
+        val finished = workouts.finishWorkout(workouts.getWorkout(id)!!)!!
+
+        assertEquals("Slept badly" to "Belt on", finished.note to finished.exercises.single().note)
     }
 
     @Test
