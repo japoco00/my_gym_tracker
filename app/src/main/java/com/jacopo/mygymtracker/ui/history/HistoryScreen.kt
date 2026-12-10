@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -239,8 +240,11 @@ fun HistoryScreen(
                 }
                 isCalendarShown -> item(key = "calendar") {
                     MonthCalendar(
-                        uiState = uiState,
                         month = shownMonth ?: YearMonth.from(uiState.today),
+                        today = uiState.today,
+                        firstDayOfWeek = uiState.firstDayOfWeek,
+                        firstWorkoutMonth = uiState.firstWorkoutMonth,
+                        workoutsByDay = uiState.workoutsByDay,
                         onMonthChange = { shownMonth = it },
                         onDayClick = { day ->
                             val workouts = uiState.workoutsByDay.getValue(day)
@@ -334,21 +338,26 @@ private fun WeekStrip(days: List<LocalDate>, today: LocalDate, trainedDays: Set<
 }
 
 /**
- * [month]'s days in weeks starting on the locale's first day; a trained day opens its workouts through [onDayClick].
- * The arrows stop at the first workout's month and at the current one.
+ * [month]'s days in weeks starting on [firstDayOfWeek]; a trained day opens its workouts through [onDayClick].
+ * The arrows stop at [firstWorkoutMonth] and at the current one.
+ *
+ * @param firstWorkoutMonth the month of the first workout, or null without any.
  */
 @Composable
 private fun MonthCalendar(
-    uiState: HistoryUiState,
     month: YearMonth,
+    today: LocalDate,
+    firstDayOfWeek: DayOfWeek,
+    firstWorkoutMonth: YearMonth?,
+    workoutsByDay: Map<LocalDate, List<WorkoutSummary>>,
     onMonthChange: (YearMonth) -> Unit,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val currentMonth = YearMonth.from(uiState.today)
-    val firstMonth = uiState.firstWorkoutMonth ?: currentMonth
-    val weeks = remember(month, uiState.firstDayOfWeek) { monthWeeks(month, uiState.firstDayOfWeek) }
-    val workoutCount = weeks.sumOf { week -> week.sumOf { day -> uiState.workoutsByDay[day]?.size ?: 0 } }
+    val currentMonth = YearMonth.from(today)
+    val firstMonth = firstWorkoutMonth ?: currentMonth
+    val weeks = remember(month, firstDayOfWeek) { monthWeeks(month, firstDayOfWeek) }
+    val workoutCount = weeks.sumOf { week -> week.sumOf { day -> workoutsByDay[day]?.size ?: 0 } }
     val locale = LocalConfiguration.current.locales[0]
     Column(
         modifier = modifier
@@ -385,7 +394,7 @@ private fun MonthCalendar(
         Row(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
             repeat(7) { offset ->
                 Text(
-                    text = uiState.firstDayOfWeek.plus(offset.toLong()).getDisplayName(TextStyle.NARROW, locale),
+                    text = firstDayOfWeek.plus(offset.toLong()).getDisplayName(TextStyle.NARROW, locale),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -403,10 +412,10 @@ private fun MonthCalendar(
                     if (day == null) {
                         Spacer(modifier = cellModifier)
                     } else {
-                        val isTrained = day in uiState.workoutsByDay
+                        val isTrained = day in workoutsByDay
                         DayCell(
                             day = day,
-                            today = uiState.today,
+                            today = today,
                             isTrained = isTrained,
                             modifier = cellModifier,
                             onClick = { onDayClick(day) }.takeIf { isTrained },
@@ -440,7 +449,7 @@ private fun DayCell(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .then(decoration)
-            .then(if (onClick != null) Modifier.clip(cookie).clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clip(cookie).clickable(role = Role.Button, onClick = onClick) else Modifier)
             .semantics { if (isTrained) stateDescription = trainedDescription },
     ) {
         Text(
@@ -636,8 +645,11 @@ private fun MonthCalendarPreview() {
     }
     AppTheme {
         MonthCalendar(
-            uiState = HistoryUiState(today = today, workoutsByDay = groupByDay(workouts, ZoneId.systemDefault())),
             month = YearMonth.from(today),
+            today = today,
+            firstDayOfWeek = DayOfWeek.MONDAY,
+            firstWorkoutMonth = YearMonth.from(today),
+            workoutsByDay = groupByDay(workouts, ZoneId.systemDefault()),
             onMonthChange = {},
             onDayClick = {},
         )
