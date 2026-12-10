@@ -59,7 +59,7 @@ class WorkoutDetailViewModelTest {
     fun saveEdits_storesChangesAndLeavesEditMode() = runTest {
         val sessionId = finishedWorkout()
         val viewModel = editingViewModel(sessionId)
-        val squat = viewModel.uiState.value.editedExercises!!.single()
+        val squat = viewModel.uiState.value.edits!!.exercises.single()
         val firstSet = squat.sets.first().key
         viewModel.editSet(SetEdit.Reps(squat.key, firstSet, 7))
         viewModel.editSet(SetEdit.Type(squat.key, firstSet, SetType.FAILURE))
@@ -80,7 +80,7 @@ class WorkoutDetailViewModelTest {
         val sessionId = finishedWorkout()
         val viewModel = editingViewModel(sessionId)
         val before = viewModel.uiState.value.workout
-        val squat = viewModel.uiState.value.editedExercises!!.single()
+        val squat = viewModel.uiState.value.edits!!.exercises.single()
         viewModel.editSet(SetEdit.Reps(squat.key, squat.sets.first().key, 7))
 
         viewModel.cancelEditing()
@@ -93,7 +93,7 @@ class WorkoutDetailViewModelTest {
     @Test
     fun requestCancelEditing_asksOnlyWhenThereAreChanges() = runTest {
         val viewModel = editingViewModel(finishedWorkout())
-        val squat = viewModel.uiState.value.editedExercises!!.single()
+        val squat = viewModel.uiState.value.edits!!.exercises.single()
         val firstSet = squat.sets.first().key
 
         viewModel.editSet(SetEdit.Reps(squat.key, firstSet, 7))
@@ -109,11 +109,45 @@ class WorkoutDetailViewModelTest {
     }
 
     @Test
+    fun saveEdits_storesNotesTrimmed_andBlankOnesAsNone() = runTest {
+        val sessionId = finishedWorkout()
+        val viewModel = editingViewModel(sessionId)
+        val squat = viewModel.uiState.value.edits!!.exercises.single()
+
+        viewModel.setNote("  Felt strong \n")
+        viewModel.setExerciseNote(squat.key, "Belt on ")
+        viewModel.saveEdits()
+        viewModel.uiState.first { !it.isEditing }
+
+        assertEquals("Felt strong", workouts.getWorkout(sessionId)!!.note)
+        assertEquals("Belt on", workouts.getWorkout(sessionId)!!.exercises.single().note)
+
+        viewModel.startEditing()
+        viewModel.setNote(" ")
+        viewModel.setExerciseNote(viewModel.uiState.value.edits!!.exercises.single().key, "")
+        viewModel.saveEdits()
+        viewModel.uiState.first { !it.isEditing }
+
+        assertNull(workouts.getWorkout(sessionId)!!.note)
+        assertNull(workouts.getWorkout(sessionId)!!.exercises.single().note)
+    }
+
+    @Test
+    fun requestCancelEditing_asksWhenOnlyTheNoteChanged() = runTest {
+        val viewModel = editingViewModel(finishedWorkout())
+
+        viewModel.setNote("Felt strong")
+        viewModel.requestCancelEditing()
+
+        assertEquals(WorkoutDetailOverlay.ConfirmDiscard, viewModel.uiState.value.overlay)
+    }
+
+    @Test
     fun saveEdits_withoutSets_staysInEditMode() = runTest {
         val sessionId = finishedWorkout()
         val viewModel = editingViewModel(sessionId)
         val before = viewModel.uiState.value.workout
-        val squat = viewModel.uiState.value.editedExercises!!.single()
+        val squat = viewModel.uiState.value.edits!!.exercises.single()
         squat.sets.forEach { viewModel.editSet(SetEdit.Delete(squat.key, it.key)) }
 
         viewModel.saveEdits()
@@ -129,7 +163,7 @@ class WorkoutDetailViewModelTest {
         val sessionId = finishedWorkout(startedAt = Instant.EPOCH.plusSeconds(86_400))
         val viewModel = editingViewModel(sessionId)
         assertEquals(listOf(null), viewModel.uiState.value.prSetIndexes)
-        val squat = viewModel.uiState.value.editedExercises!!.single()
+        val squat = viewModel.uiState.value.edits!!.exercises.single()
 
         viewModel.editSet(SetEdit.Weight(squat.key, squat.sets.last().key, 105.0))
         viewModel.saveEdits()
@@ -141,7 +175,7 @@ class WorkoutDetailViewModelTest {
     fun addExercises_appendsNewOnesAndSkipsDuplicates() = runTest {
         val sessionId = finishedWorkout()
         val viewModel = editingViewModel(sessionId)
-        val squat = viewModel.uiState.value.editedExercises!!.single().exercise
+        val squat = viewModel.uiState.value.edits!!.exercises.single().exercise
         val bench = database.exerciseRepository().let { repository ->
             repository.saveExercise(newExercise("Bench"))
             repository.observeCatalog().first().single { it.name == "Bench" }
@@ -149,7 +183,7 @@ class WorkoutDetailViewModelTest {
 
         viewModel.addExercises(listOf(squat, bench))
 
-        val edited = viewModel.uiState.first { it.editedExercises!!.size == 2 }.editedExercises!!
+        val edited = viewModel.uiState.first { it.edits!!.exercises.size == 2 }.edits!!.exercises
         assertEquals(listOf("Squat", "Bench"), edited.map { it.exercise.name })
         assertEquals(1, edited.last().sets.size)
         assertNull(viewModel.uiState.value.overlay)

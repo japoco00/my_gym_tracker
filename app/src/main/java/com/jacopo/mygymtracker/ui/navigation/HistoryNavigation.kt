@@ -68,6 +68,8 @@ fun NavGraphBuilder.workoutDetailDestination(
             onOpenAddExercises = viewModel::openAddExercisesSheet,
             onConfirmAddExercises = viewModel::addExercises,
             onEditSet = viewModel::editSet,
+            onNoteChange = viewModel::setNote,
+            onExerciseNoteChange = viewModel::setExerciseNote,
             onCloseOverlay = viewModel::closeOverlay,
             celebrate = route.celebrate,
         )

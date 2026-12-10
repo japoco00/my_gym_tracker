@@ -15,8 +15,10 @@ import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.apply
 import com.jacopo.mygymtracker.ui.components.exerciseIds
 import com.jacopo.mygymtracker.ui.components.plusExercises
+import com.jacopo.mygymtracker.ui.components.toSavedNote
 import com.jacopo.mygymtracker.ui.components.toUiState
 import com.jacopo.mygymtracker.ui.components.toWorkoutExercise
+import com.jacopo.mygymtracker.ui.components.updateExercise
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,7 +76,8 @@ class WorkoutDetailViewModel(
 
     fun startEditing() {
         val workout = _uiState.value.workout ?: return
-        _uiState.update { it.copy(editedExercises = workout.exercises.map { exercise -> exercise.toUiState() }) }
+        val edits = WorkoutEdits(note = workout.note.orEmpty(), exercises = workout.exercises.map { it.toUiState() })
+        _uiState.update { it.copy(edits = edits) }
     }
 
     /** Leaves edit mode, asking first if that would drop changes. */
@@ -88,7 +91,7 @@ class WorkoutDetailViewModel(
 
     /** Leaves edit mode, dropping the unsaved changes. */
     fun cancelEditing() {
-        _uiState.update { it.copy(editedExercises = null, overlay = null) }
+        _uiState.update { it.copy(edits = null, overlay = null) }
     }
 
     fun openAddExercisesSheet() {
@@ -98,38 +101,55 @@ class WorkoutDetailViewModel(
     /** Adds the catalog exercises not in the workout yet, pre-filled with last time's sets. */
     fun addExercises(selected: List<Exercise>) {
         closeOverlay()
-        val ids = selected.mapNotNull { it.id }.toSet() - _uiState.value.editedExercises.orEmpty().exerciseIds()
+        val ids = selected.mapNotNull { it.id }.toSet() - _uiState.value.edits?.exercises.orEmpty().exerciseIds()
         if (ids.isEmpty()) return
         viewModelScope.launch {
             val lastTime = workoutRepository.getLastPerformance(ids)
-            _uiState.update { it.copy(editedExercises = it.editedExercises?.plusExercises(selected, lastTime)) }
+            updateEdits { it.copy(exercises = it.exercises.plusExercises(selected, lastTime)) }
         }
     }
 
     fun editSet(edit: SetEdit) {
-        _uiState.update { it.copy(editedExercises = it.editedExercises?.apply(edit)) }
+        updateEdits { it.copy(exercises = it.exercises.apply(edit)) }
     }
 
-    /** Stores the edits; exercises left without sets are dropped. */
+    fun setNote(note: String) {
+        updateEdits { it.copy(note = note) }
+    }
+
+    fun setExerciseNote(exerciseKey: String, note: String) {
+        updateEdits { edits -> edits.copy(exercises = edits.exercises.updateExercise(exerciseKey) { it.copy(note = note) }) }
+    }
+
+    /** Stores the edits; exercises left without sets are dropped, notes left blank too. */
     fun saveEdits() {
         val state = _uiState.value
-        val edited = state.editedExercises ?: return
+        val edits = state.edits ?: return
         if (!state.canSave || saveJob?.isActive == true) return
         saveJob = viewModelScope.launch {
             val saved = withContext(NonCancellable) {
-                workoutRepository.updateFinishedWorkout(sessionId, edited.map { it.toWorkoutExercise() })
+                workoutRepository.updateFinishedWorkout(
+                    sessionId = sessionId,
+                    note = edits.note.toSavedNote(),
+                    exercises = edits.exercises.map { it.toWorkoutExercise() },
+                )
             }
             val prSetIndexes = saved?.let { prSetIndexes(it) }.orEmpty()
             _uiState.update {
                 it.copy(
                     workout = saved,
                     prSetIndexes = prSetIndexes,
-                    editedExercises = null,
+                    edits = null,
                     overlay = null,
                     isClosed = saved == null,
                 )
             }
         }
+    }
+
+    /** Applies [transform] to the unsaved changes; ignored when not editing. */
+    private fun updateEdits(transform: (WorkoutEdits) -> WorkoutEdits) {
+        _uiState.update { it.copy(edits = it.edits?.let(transform)) }
     }
 
     /** Per exercise of [workout], the set that beat everything done before this workout, if any. */

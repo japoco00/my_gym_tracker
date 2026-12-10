@@ -73,18 +73,19 @@ class WorkoutRepository(private val database: AppDatabase) {
     }
 
     /**
-     * Replaces the exercises and sets of a finished workout; its times and routine stay as they were.
+     * Replaces the note, exercises and sets of a finished workout; its times and routine stay as they were.
      * Every set counts as completed, and exercises left without sets are dropped.
      *
      * @return the workout as stored, or `null` if it was deleted or isn't finished.
      */
-    suspend fun updateFinishedWorkout(sessionId: Int, exercises: List<WorkoutExercise>): WorkoutSession? {
+    suspend fun updateFinishedWorkout(sessionId: Int, note: String?, exercises: List<WorkoutExercise>): WorkoutSession? {
         val kept = exercises
             .filter { it.sets.isNotEmpty() }
             .map { exercise -> exercise.copy(sets = exercise.sets.map { it.copy(isCompleted = true) }) }
         require(kept.isNotEmpty()) { "A workout needs at least one set" }
         return database.withTransaction {
             if (!workoutDao.isFinished(sessionId)) return@withTransaction null
+            workoutDao.setNote(sessionId, note)
             workoutDao.writeExercises(sessionId, kept, exerciseDao)
             getWorkout(sessionId)
         }

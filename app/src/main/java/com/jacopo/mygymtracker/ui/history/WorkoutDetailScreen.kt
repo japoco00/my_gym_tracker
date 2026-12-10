@@ -63,6 +63,8 @@ import com.jacopo.mygymtracker.ui.components.AddExercisesButton
 import com.jacopo.mygymtracker.ui.components.AppHeader
 import com.jacopo.mygymtracker.ui.components.BackButton
 import com.jacopo.mygymtracker.ui.components.DestructiveOverflowMenu
+import com.jacopo.mygymtracker.ui.components.NoteField
+import com.jacopo.mygymtracker.ui.components.NoteText
 import com.jacopo.mygymtracker.ui.components.Pill
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.ShapeBadge
@@ -102,6 +104,8 @@ fun WorkoutDetailScreen(
     onOpenAddExercises: () -> Unit,
     onConfirmAddExercises: (List<Exercise>) -> Unit,
     onEditSet: (SetEdit) -> Unit,
+    onNoteChange: (String) -> Unit,
+    onExerciseNoteChange: (exerciseKey: String, note: String) -> Unit,
     onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
     celebrate: Boolean = false,
@@ -157,7 +161,7 @@ fun WorkoutDetailScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { innerPadding ->
         val workout = uiState.workout ?: return@Scaffold
-        val editedExercises = uiState.editedExercises
+        val edits = uiState.edits
         LazyColumn(
             contentPadding = PaddingValues(bottom = 16.dp),
             modifier = Modifier
@@ -168,7 +172,11 @@ fun WorkoutDetailScreen(
                 // Scrolling away from a set being typed in closes the keyboard.
                 .nestedScroll(rememberClearFocusOnDrag()),
         ) {
-            if (editedExercises == null) {
+            val noteModifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)
+            if (edits == null) {
+                workout.note?.let { note ->
+                    item(key = "note") { NoteText(note = note, modifier = noteModifier) }
+                }
                 val supersetLetters = workout.exercises.map { it.supersetId }.supersetLetters()
                 itemsIndexed(workout.exercises) { index, exercise ->
                     LoggedExerciseSection(
@@ -180,6 +188,7 @@ fun WorkoutDetailScreen(
                     )
                 }
             } else {
+                item(key = "note") { NoteField(value = edits.note, onValueChange = onNoteChange, modifier = noteModifier) }
                 if (!uiState.canSave) {
                     item(key = "needs-set") {
                         Text(
@@ -189,13 +198,15 @@ fun WorkoutDetailScreen(
                         )
                     }
                 }
-                val supersetLetters = editedExercises.map { it.supersetId }.supersetLetters()
-                itemsIndexed(items = editedExercises, key = { _, exercise -> exercise.key }) { index, exercise ->
+                val supersetLetters = edits.exercises.map { it.supersetId }.supersetLetters()
+                itemsIndexed(items = edits.exercises, key = { _, exercise -> exercise.key }) { index, exercise ->
+                    val exerciseKey = exercise.key
                     EditableExerciseSection(
                         exercise = exercise,
                         supersetLetter = supersetLetters[index],
                         weightUnit = uiState.weightUnit,
                         barbell = uiState.barbell,
+                        onNoteChange = { onExerciseNoteChange(exerciseKey, it) },
                         onEditSet = onEditSet,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -367,6 +378,7 @@ private fun WorkoutDetailScreenPreview() {
                             ),
                         ),
                     ),
+                    note = "Shoulder felt fine today",
                 ),
                 prSetIndexes = listOf(1),
             ),
@@ -381,6 +393,8 @@ private fun WorkoutDetailScreenPreview() {
             onOpenAddExercises = {},
             onConfirmAddExercises = {},
             onEditSet = {},
+            onNoteChange = {},
+            onExerciseNoteChange = { _, _ -> },
             onCloseOverlay = {},
         )
     }

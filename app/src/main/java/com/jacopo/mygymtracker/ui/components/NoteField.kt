@@ -32,6 +32,17 @@ fun NoteField(value: String, onValueChange: (String) -> Unit, modifier: Modifier
     )
 }
 
+/** A saved note, read-only, styled like the [NoteField] it was typed in. */
+@Composable
+fun NoteText(note: String, modifier: Modifier = Modifier) {
+    Text(
+        text = note,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
 /** The ⋮ menu item that adds a note; [close] closes the menu first. */
 @Composable
 fun AddNoteMenuItem(close: () -> Unit, onClick: () -> Unit) {

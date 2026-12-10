@@ -116,19 +116,21 @@ class WorkoutRepositoryTest {
     }
 
     @Test
-    fun updateFinishedWorkout_replacesSetsAndKeepsTimes() = runTest {
+    fun updateFinishedWorkout_replacesNoteAndSetsAndKeepsTimes() = runTest {
         val sessionId = finishWorkout(savedRoutine(), at = 1)
         val squat = workouts.getWorkout(sessionId)!!.exercises.single()
         val edits = listOf(
-            squat.copy(sets = listOf(LoggedSet(6, 102.5), LoggedSet(4, 102.5))),
+            squat.copy(sets = listOf(LoggedSet(6, 102.5), LoggedSet(4, 102.5)), note = "Belt on"),
             squat.copy(exercise = newExercise("Curl"), sets = emptyList()),
         )
 
-        val updated = workouts.updateFinishedWorkout(sessionId, edits)!!
+        val updated = workouts.updateFinishedWorkout(sessionId, note = "Felt strong", exercises = edits)!!
 
         assertEquals(time(1), updated.startedAt)
         assertEquals(time(2), updated.finishedAt)
+        assertEquals("Felt strong", updated.note)
         assertEquals(listOf("Squat"), updated.exercises.map { it.exercise.name })
+        assertEquals("Belt on", updated.exercises.single().note)
         assertEquals(
             listOf(LoggedSet(6, 102.5, isCompleted = true), LoggedSet(4, 102.5, isCompleted = true)),
             updated.exercises.single().sets,
@@ -140,7 +142,7 @@ class WorkoutRepositoryTest {
         val id = workouts.startWorkout(savedRoutine())!!
         val draft = workouts.getWorkout(id)!!
 
-        assertNull(workouts.updateFinishedWorkout(id, draft.exercises))
+        assertNull(workouts.updateFinishedWorkout(id, note = "Edited", exercises = draft.exercises))
         assertEquals(draft, workouts.getWorkout(id))
     }
 

@@ -26,6 +26,8 @@ import com.jacopo.mygymtracker.domain.plates.BarbellSetup
 import com.jacopo.mygymtracker.ui.components.AddSetButton
 import com.jacopo.mygymtracker.ui.components.ExerciseTitle
 import com.jacopo.mygymtracker.ui.components.ExerciseUiState
+import com.jacopo.mygymtracker.ui.components.NoteField
+import com.jacopo.mygymtracker.ui.components.NoteText
 import com.jacopo.mygymtracker.ui.components.PrTag
 import com.jacopo.mygymtracker.ui.components.SetEdit
 import com.jacopo.mygymtracker.ui.components.SetMarker
@@ -39,7 +41,7 @@ import com.jacopo.mygymtracker.ui.format.setMarker
 import com.jacopo.mygymtracker.ui.theme.AppTheme
 
 /**
- * One exercise of a finished workout, read-only: its numbered sets, the personal-record one
+ * One exercise of a finished workout, read-only: its note and numbered sets, the personal-record one
  * starred. [onClick] on the name opens the exercise's progress.
  *
  * @param supersetLetter the superset the exercise was done in, if any.
@@ -64,6 +66,7 @@ fun LoggedExerciseSection(
             supersetLetter = supersetLetter,
             onClick = onClick,
         )
+        exercise.note?.let { NoteText(note = it, modifier = Modifier.padding(horizontal = 20.dp)) }
         val numbers = exercise.sets.map { it.type }.normalSetNumbers()
         exercise.sets.forEachIndexed { index, set ->
             SetRow(
@@ -77,7 +80,7 @@ fun LoggedExerciseSection(
 }
 
 /**
- * One exercise of a finished workout being edited: a [SetTable] row per set.
+ * One exercise of a finished workout being edited: its note, then a [SetTable] row per set.
  * Type a set's values in place, swipe it to delete it.
  *
  * @param supersetLetter the superset the exercise was done in, if any.
@@ -89,6 +92,7 @@ fun EditableExerciseSection(
     supersetLetter: Char?,
     weightUnit: WeightUnit,
     barbell: BarbellSetup,
+    onNoteChange: (String) -> Unit,
     onEditSet: (SetEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -103,6 +107,11 @@ fun EditableExerciseSection(
             setCount = exercise.sets.size,
             supersetLetter = supersetLetter,
             onClick = null,
+        )
+        NoteField(
+            value = exercise.note.orEmpty(),
+            onValueChange = onNoteChange,
+            modifier = Modifier.padding(horizontal = 20.dp),
         )
         SetTable(exercise = exercise, weightUnit = weightUnit, barbell = barbell, mode = SetTableMode.Log, onEditSet = onEditSet)
         AddSetButton(onClick = { onEditSet(SetEdit.Add(exercise.key)) }, modifier = Modifier.padding(start = 52.dp))
@@ -142,6 +151,7 @@ private fun LoggedExerciseSectionPreview() {
                     LoggedSet(reps = 8, weightKg = 80.0, isCompleted = true),
                     LoggedSet(reps = 6, weightKg = 85.0, isCompleted = true),
                 ),
+                note = "Pause on the chest",
             ),
             supersetLetter = 'A',
             prSetIndex = 1,
